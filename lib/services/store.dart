@@ -41,9 +41,13 @@ class Store extends ChangeNotifier {
 
   void _sort() {
     expenses.sort((a, b) {
-      if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+      if (a.pinned != b.pinned) {
+        return a.pinned ? -1 : 1;
+      }
       final byDate = b.date.compareTo(a.date);
-      if (byDate != 0) return byDate;
+      if (byDate != 0) {
+        return byDate;
+      }
       return b.createdAt.compareTo(a.createdAt);
     });
   }
