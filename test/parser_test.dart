@@ -1,37 +1,66 @@
 // ignore_for_file: type=lint
-// Style-only lints off for this file: CI analyze fails on info lints,
-// real errors/warnings still show. See analysis_options.yaml.
-// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, prefer_const_constructors_in_immutables, avoid_unnecessary_containers, sized_box_for_whitespace, sort_child_properties_last, use_build_context_synchronously, deprecated_member_use, unnecessary_string_escapes, avoid_function_literals_in_foreach_calls, unused_import, unused_local_variable, unused_field, unused_element, dead_code, unnecessary_null_comparison, invalid_null_aware_operator, dead_null_aware_expression, unnecessary_import
-
 import 'package:flutter_test/flutter_test.dart';
+import 'package:khoroch/models/expense.dart';
 import 'package:khoroch/services/parser.dart';
 
 void main() {
   test('banglish rickshaw', () {
-    final p = parseLocally('ajke 120 taka rickshaw');
-    expect(p, isNotNull);
-    expect(p!.amount, 120);
-    expect(p.categoryId, 'transport');
+    final entries = parseLocallyAll('ajke 120 taka rickshaw');
+    expect(entries.length, 1);
+    expect(entries.first.amount, 120);
+    expect(entries.first.categoryId, 'transport');
   });
 
-  test('bangla digit + khawa', () {
-    final p = parseLocally('আজকে ২৫০ টাকা বিরিয়ানি');
-    expect(p!.amount, 250);
-    expect(p.categoryId, 'food');
+  test('bangla digit + food', () {
+    final entries = parseLocallyAll('আজকে ২৫০ টাকা বিরিয়ানি');
+    expect(entries.first.amount, 250);
+    expect(entries.first.categoryId, 'food');
   });
 
-  test('shobdo diye number', () {
-    final p = parseLocally('pachsho taka bazar');
-    expect(p!.amount, 500);
-    expect(p.categoryId, 'bazar');
+  test('number words', () {
+    final entries = parseLocallyAll('pachsho taka bazar');
+    expect(entries.first.amount, 500);
+    expect(entries.first.categoryId, 'groceries');
   });
 
-  test('hajar', () {
-    final p = parseLocally('2 hajar taka basha vara');
-    expect(p!.amount, 2000);
+  test('hajar multiplier', () {
+    final entries = parseLocallyAll('2 hajar taka basha vara');
+    expect(entries.first.amount, 2000);
   });
 
-  test('amount na thakle null', () {
-    expect(parseLocally('rickshaw diye gelam'), isNull);
+  test('self-correction keeps only final intent', () {
+    final entries =
+        parseLocallyAll('gari bhara na na na cigarette 60 taka');
+    expect(entries.length, 1);
+    expect(entries.first.amount, 60);
+    expect(entries.first.categoryId, 'smoking');
+  });
+
+  test('multiple expenses in one utterance', () {
+    final entries = parseLocallyAll('120 taka rickshaw ar 50 taka cha');
+    expect(entries.length, 2);
+    expect(entries[0].amount, 120);
+    expect(entries[1].amount, 50);
+  });
+
+  test('debt owed to me', () {
+    final entries = parseLocallyAll('Rahim ke 500 taka dhar dilam');
+    expect(entries.length, 1);
+    expect(entries.first.kind, EntryKind.debt);
+    expect(entries.first.direction, DebtDirection.owedToMe);
+    expect(entries.first.person, 'Rahim');
+    expect(entries.first.amount, 500);
+  });
+
+  test('debt I owe', () {
+    final entries =
+        parseLocallyAll('Rahim er kach theke 500 taka dhar nilam');
+    expect(entries.first.kind, EntryKind.debt);
+    expect(entries.first.direction, DebtDirection.iOwe);
+    expect(entries.first.person, 'Rahim');
+  });
+
+  test('no amount means no entries', () {
+    expect(parseLocallyAll('rickshaw diye gelam'), isEmpty);
   });
 }
