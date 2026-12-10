@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'models/expense.dart';
 import 'pages/home_page.dart';
+import 'pages/onboarding_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
 import 'widgets/motion.dart';
@@ -124,8 +125,11 @@ class _SplashGateState extends State<_SplashGate> {
           child: child,
         ),
       ),
-      child: _done
-          ? HomePage(key: const ValueKey('home'), store: widget.store)
+      child: _done && widget.store.loaded
+          ? (widget.store.onboarded
+              ? HomePage(key: const ValueKey('home'), store: widget.store)
+              : OnboardingPage(
+                  key: const ValueKey('onboarding'), store: widget.store))
           : Scaffold(
               key: const ValueKey('splash'),
               body: SafeArea(
@@ -207,7 +211,7 @@ class _SplashGateState extends State<_SplashGate> {
                                     ?.copyWith(
                                   fontSize: 19,
                                   fontStyle: FontStyle.italic,
-                                  color: ink.primary,
+                                  color: ink.accent,
                                 ),
                               ),
                               const TextSpan(text: '.'),
