@@ -81,7 +81,9 @@ class _EditPageState extends State<EditPage> {
       await widget.store.update(expense);
     }
     HapticFeedback.mediumImpact();
-    if (mounted) Navigator.of(context).pop(true);
+    if (mounted) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   @override
