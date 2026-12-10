@@ -459,7 +459,7 @@ class _SaluPainter extends CustomPainter {
     final (paths, dot) = _geometry(kind);
     for (var i = 0; i < paths.length; i++) {
       // Stagger sub-strokes slightly so the icon draws itself.
-      final local = ((t * 1.25) - i * 0.07).clamp(0.0, 1.0);
+      final local = ((t * 1.25) - i * 0.07).clamp(0.0, 1.0).toDouble();
       if (local <= 0) continue;
       for (final metric in paths[i].computeMetrics()) {
         canvas.drawPath(
@@ -467,7 +467,7 @@ class _SaluPainter extends CustomPainter {
       }
     }
     // Signature ink dot pops in last.
-    final dt = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
+    final dt = ((t - 0.55) / 0.45).clamp(0.0, 1.0).toDouble();
     if (dt > 0) {
       final r = 1.35 * Curves.easeOutBack.transform(dt);
       canvas.drawCircle(
