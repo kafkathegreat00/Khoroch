@@ -1,4 +1,4 @@
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khoroch/models/expense.dart';
 import 'package:khoroch/services/parser.dart';
