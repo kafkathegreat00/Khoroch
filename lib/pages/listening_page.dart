@@ -49,7 +49,9 @@ class _ListeningPageState extends State<ListeningPage>
         }
       },
     );
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     if (!available) {
       setState(() => _failed = true);
       return;
@@ -59,13 +61,19 @@ class _ListeningPageState extends State<ListeningPage>
       localeId: 'bn_BD',
       listenFor: const Duration(seconds: 30),
       pauseFor: const Duration(seconds: 4),
-      partialResults: true,
-      cancelOnError: false,
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        cancelOnError: false,
+      ),
       onSoundLevelChange: (level) {
-        if (mounted) setState(() => _level = level);
+        if (mounted) {
+          setState(() => _level = level);
+        }
       },
       onResult: (result) {
-        if (!mounted) return;
+        if (!mounted) {
+          return;
+        }
         setState(() => _transcript = result.recognizedWords);
         if (result.finalResult && _transcript.isNotEmpty) {
           Navigator.of(context).pop(_transcript);
@@ -86,7 +94,7 @@ class _ListeningPageState extends State<ListeningPage>
     final ink = Ink.of(context);
     final theme = Theme.of(context);
     // Sound level sadharonoto -2..10 range e ashe.
-    final energy = ((_level + 2) / 12).clamp(0.0, 1.0);
+    final energy = ((_level + 2) / 12).clamp(0.0, 1.0).toDouble();
     return Scaffold(
       body: SafeArea(
         child: Padding(
