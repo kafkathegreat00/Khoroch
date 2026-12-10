@@ -61,9 +61,9 @@ class InkTone {
   // Contrast on bg: text 17.2:1, textMuted 6.1:1, primary 9.1:1,
   // onPrimary on primary 8.9:1, onAccent on accent 8.3:1.
   static const light = InkTone(
-    bg: Color(0xFFF7F2E9), // warm porcelain
-    surface: Color(0xFFEEE6D8),
-    surface2: Color(0xFFDFD2BC),
+    bg: Color(0xFFF6F1E7), // warm paper
+    surface: Color(0xFFFFFCF4), // warm white card
+    surface2: Color(0xFFE9DFCE),
     text: Color(0xFF1B1712), // espresso ink
     textMuted: Color(0xFF6E6252),
     line: Color(0x141B1712),
@@ -74,15 +74,15 @@ class InkTone {
     warning: Color(0xFF8A5A00),
     accent: Color(0xFFC05621), // burnt clay
     onAccent: Color(0xFFFFF6EC),
-    primarySoft: Color(0xFFE7DCC6),
+    primarySoft: Color(0xFFEFE3CF),
   );
 
   // Contrast on bg: text 17.0:1, textMuted 8.4:1, primary 8.6:1,
   // onPrimary on primary 8.1:1, accent 10.2:1.
   static const dark = InkTone(
-    bg: Color(0xFF14110D),
-    surface: Color(0xFF201B14),
-    surface2: Color(0xFF2D261B),
+    bg: Color(0xFF12100D),
+    surface: Color(0xFF1F1A15),
+    surface2: Color(0xFF2C251C),
     text: Color(0xFFF3EBDC),
     textMuted: Color(0xFFB9A98F),
     line: Color(0x1AF3EBDC),
@@ -282,6 +282,37 @@ ThemeData khorochTheme(Brightness brightness) {
       cursorColor: ink.accent,
       selectionColor: ink.accent.withValues(alpha: 0.28),
       selectionHandleColor: ink.accent,
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: ink.bg,
+      surfaceTintColor: Colors.transparent,
+      headerBackgroundColor: ink.primary,
+      headerForegroundColor: ink.onPrimary,
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? ink.onAccent
+            : ink.text,
+      ),
+      dayBackgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? ink.accent
+            : Colors.transparent,
+      ),
+      todayForegroundColor: WidgetStateProperty.all(ink.accent),
+      todayBorder: BorderSide(color: ink.accent, width: 1.4),
+      yearForegroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? ink.onAccent
+            : ink.text,
+      ),
+      yearBackgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? ink.accent
+            : Colors.transparent,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(K.r28),
+      ),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: ZoomPageTransitionsBuilder(),

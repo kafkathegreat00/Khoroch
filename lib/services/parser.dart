@@ -192,7 +192,11 @@ String applyCorrections(String text) {
 }
 
 double? extractAmount(String text) {
-  final normalized = normalizeDigits(text).replaceAll(',', '');
+  // Date numbers are not money: "3 tarikh e 200 taka cha" is 200,
+  // not 3. Strip every date phrase (tarikh, month names, ISO,
+  // "2 din age", quantities) before looking for an amount.
+  final cleaned = _stripDatePhrases(text);
+  final normalized = normalizeDigits(cleaned).replaceAll(',', '');
   final digitMatch = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(normalized);
   if (digitMatch != null) {
     var value = double.parse(digitMatch.group(1)!);
@@ -217,7 +221,7 @@ double? extractAmount(String text) {
     }
     return value;
   }
-  final words = text.toLowerCase().split(RegExp(r'\s+'));
+  final words = cleaned.toLowerCase().split(RegExp(r'\s+'));
   const scales = <String, double>{
     'লক্ষ': 100000, 'লাখ': 100000, 'lakh': 100000, 'lokkho': 100000,
     'কোটি': 10000000, 'crore': 10000000, 'koti': 10000000,
@@ -282,24 +286,332 @@ String extractCategoryId(String text) {
   return 'other';
 }
 
-DateTime extractDate(String text) {
-  final lower = text.toLowerCase();
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  if (lower.contains('gotokal') ||
-      lower.contains('গতকাল') ||
-      lower.contains('yesterday')) {
+/// Gregorian month names: English, abbreviations, Bangla script
+/// and romanised Bangla.
+const _monthNames = <String, int>{
+  'january': 1, 'jan': 1, 'february': 2, 'feb': 2,
+  'march': 3, 'mar': 3, 'april': 4, 'apr': 4, 'may': 5,
+  'june': 6, 'jun': 6, 'july': 7, 'jul': 7,
+  'august': 8, 'aug': 8, 'september': 9, 'sept': 9, 'sep': 9,
+  'october': 10, 'oct': 10, 'november': 11, 'nov': 11,
+  'december': 12, 'dec': 12,
+  'জানুয়ারি': 1, 'জানুয়ারী': 1, 'januyari': 1, 'janwari': 1,
+  'ফেব্রুয়ারি': 2, 'ফেব্রুয়ারী': 2, 'februyari': 2,
+  'মার্চ': 3, 'এপ্রিল': 4, 'মে': 5, 'জুন': 6, 'জুলাই': 7,
+  'আগস্ট': 8, 'সেপ্টেম্বর': 9, 'অক্টোবর': 10, 'নভেম্বর': 11,
+  'ডিসেম্বর': 12, 'disembor': 12, 'decembor': 12,
+};
+
+/// Bangla calendar months -> (Gregorian month, day it starts).
+/// "5 boishakh" is about 18 April; the year closest to today wins.
+const _banglaCalendarMonths = <String, (int, int)>{
+  'boishakh': (4, 14), 'বৈশাখ': (4, 14),
+  'joishtho': (5, 15), 'jyoishtho': (5, 15), 'জ্যৈষ্ঠ': (5, 15),
+  'ashar': (6, 15), 'আষাঢ়': (6, 15),
+  'srabon': (7, 16), 'shrabon': (7, 16), 'শ্রাবণ': (7, 16),
+  'bhadro': (8, 16), 'ভাদ্র': (8, 16),
+  'ashwin': (9, 16), 'ashshin': (9, 16), 'আশ্বিন': (9, 16),
+  'kartik': (10, 17), 'কার্তিক': (10, 17),
+  'ogrohayon': (11, 16), 'agrahayan': (11, 16), 'অগ্রহায়ণ': (11, 16),
+  'poush': (12, 16), 'পৌষ': (12, 16),
+  'magh': (1, 15), 'মাঘ': (1, 15),
+  'falgun': (2, 14), 'ফাল্গুন': (2, 14),
+  'chaitro': (3, 15), 'choitro': (3, 15), 'চৈত্র': (3, 15),
+};
+
+/// Number words that can name a day ("tin tarikh", "dui din age").
+final _dayWords = <String, int>{
+  for (final e in _numberWords.entries)
+    if (e.value >= 1 &&
+        e.value <= 31 &&
+        e.value == e.value.roundToDouble())
+      e.key: e.value.toInt(),
+  'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
+  'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
+  'eleven': 11, 'twelve': 12,
+};
+
+String _alternation(Iterable<String> words) {
+  final sorted = words.toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  return sorted.map(RegExp.escape).join('|');
+}
+
+final _monthPattern = _alternation(_monthNames.keys);
+final _banglaMonthPattern = _alternation(_banglaCalendarMonths.keys);
+final _dayWordPattern = _alternation(_dayWords.keys);
+
+/// "tarikh" / "তারিখ" with an attached postposition:
+/// tarikhe, tarikher, তারিখে, তারিখের.
+const _tarikhPattern = r'(?:tarikh|তারিখ)(?:er|e|te|ের|ে|তে)?';
+
+/// A real day of the month, so "cha 50 december e" keeps 50 as
+/// the amount instead of reading it as a date.
+const _dayDigitPattern = r'(?:[1-9]|[12][0-9]|3[01])';
+
+/// Optional explicit year after a month-day. A year directly
+/// followed by taka/tk is money ("5 december 2025 taka cha"),
+/// not a year, so it is left for the amount parser.
+const _yearPattern =
+    r'(?:\s*,?\s*((?:19|20)\d{2})(?!\s*(?:taka|tk|টাকা)))?';
+const _yearStripPattern =
+    r'(?:\s*,?\s*(?:(?:19|20)\d{2})(?!\s*(?:taka|tk|টাকা)))?';
+
+/// Removes date phrases (and other non-money numbers: durations,
+/// quantities) so amount extraction and title cleanup never
+/// mistake "3" in "3 tarikh" for 3 taka. Bangla digits are
+/// normalised first, so ৩ তারিখ works too.
+String _stripDatePhrases(String text) {
+  var out = normalizeDigits(text);
+  final patterns = <RegExp>[
+    // ISO / numeric: 2026-12-05, 2026/12/5, 05-12-2026
+    RegExp(r'(?<![0-9])\d{4}[-/]\d{1,2}[-/]\d{1,2}(?![0-9])'),
+    RegExp(r'(?<![0-9])\d{1,2}[-/]\d{1,2}[-/]\d{4}(?![0-9])'),
+    // 5 December / 5 tarikh December / pach december 2025
+    RegExp(
+        '(?<![a-z0-9])(?:$_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
+        '\\s+(?:$_tarikhPattern\\s+)?'
+        '(?:$_monthPattern|$_banglaMonthPattern)(?:ের|তে|ে)?'
+        '$_yearStripPattern'
+        '(?![a-z0-9])',
+        caseSensitive: false),
+    // December 5 / December er 5 tarikh / ডিসেম্বরের ৫ তারিখ
+    RegExp(
+        '(?<![a-z0-9])(?:$_monthPattern|$_banglaMonthPattern)'
+        '(?:ের|তে|ে)?\\s+(?:er\\s+|এর\\s+)?'
+        '(?:$_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
+        '(?:\\s*$_tarikhPattern)?'
+        '$_yearStripPattern'
+        '(?![a-z0-9])',
+        caseSensitive: false),
+    // 3 tarikh / ৩ তারিখে / tin tarikh / tarikh 3
+    RegExp(
+        '(?<![a-z0-9])(?:$_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
+        '\\s*$_tarikhPattern(?![a-z])',
+        caseSensitive: false),
+    RegExp(
+        '(?<![a-z0-9])$_tarikhPattern\\s*'
+        '(?:$_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?(?![a-z0-9])',
+        caseSensitive: false),
+    // Bare ordinal: 3rd / 5th (day of this month)
+    RegExp('(?<![a-z0-9])$_dayDigitPattern(?:st|nd|rd|th)(?![a-z])',
+        caseSensitive: false),
+    // 2 din age / dui soptaho age / 3 days ago / 2 din pore
+    RegExp(
+        '(?<![a-z0-9])(?:\\d+|$_dayWordPattern)\\s*'
+        '(?:din|দিন|days?|soptaho|সপ্তাহ|weeks?|mash|মাস|months?)\\s*'
+        '(?:age|ago|আগে|por|pore|পরে|later)(?![a-z])',
+        caseSensitive: false),
+    // last week / goto soptaho / agami mash / soptaho age
+    RegExp(
+        r'(?<![a-z])(?:last|goto|গত|agami|আগামী|next)\s+'
+        r'(?:week|soptaho|সপ্তাহ|mash|মাস|month)(?![a-z])',
+        caseSensitive: false),
+    RegExp(
+        r'(?<![a-z0-9])(?:soptaho|সপ্তাহ|week|mash|মাস|month)\s*'
+        r'(?:age|ago|আগে)(?![a-z])',
+        caseSensitive: false),
+    // Relative day words, longest first so gotokal/agamikal are
+    // consumed whole, never as kalke/kal.
+    RegExp(
+        r'(?<![a-z])(?:goto|গত)\s+(?:porshu|পরশু(?:দিন)?)(?![a-z])',
+        caseSensitive: false),
+    RegExp(
+        r'(?<![a-z0-9])(?:day after tomorrow|day before yesterday|'
+        r'gotokal|গতকাল|yesterday|agamikal|আগামীকাল|kalke|কালকে|'
+        r'tomorrow|porshu|পরশু(?:দিন)?|ajke|আজকে|today|aaj|আজ|kal|কাল)'
+        r'(?![a-z])',
+        caseSensitive: false),
+    // Durations and quantities are not money either:
+    // "hotel 2 din 3000", "2 ta cigarette 40 taka".
+    RegExp(
+        r'(?<![a-z0-9])\d+\s*(?:din|দিন|days?|soptaho|সপ্তাহ|weeks?|'
+        r'mash|মাস|months?)(?![a-z])',
+        caseSensitive: false),
+    RegExp(
+        '(?<![a-z0-9])(?:\\d+\\s*|(?:$_dayWordPattern)\\s+)'
+        // Not টা inside টাকা: a Bangla letter may not follow.
+        '(?:ta|টি|টা)(?![a-zঀ-৿])',
+        caseSensitive: false),
+  ];
+  for (final pattern in patterns) {
+    out = out.replaceAll(pattern, ' ');
+  }
+  return out;
+}
+
+/// The date an utterance refers to. [now] is injectable for tests.
+/// Handles ajke/today, gotokal/yesterday (-1), kalke/agamikal/
+/// tomorrow (+1), porshu (+2; goto porshu = -2), "3 tarikh" /
+/// "৩ তারিখ" / "3rd" / "tarikh 3" (that day this month, past or
+/// future), "5 December" / "December 5" / "5 dec" and Bangla
+/// month names, "2 din age", "last week"/"goto soptaho" (-7)
+/// and ISO dates. Default today.
+DateTime extractDate(String text, {DateTime? now}) {
+  final ref = now ?? DateTime.now();
+  final today = DateTime(ref.year, ref.month, ref.day);
+  final lower = normalizeDigits(text).toLowerCase();
+
+  DateTime clampDay(int year, int month, int day) {
+    final last = DateTime(year, month + 1, 0).day;
+    final d = day < 1 ? 1 : (day > last ? last : day);
+    return DateTime(year, month, d);
+  }
+
+  int? dayValue(String s) => int.tryParse(s) ?? _dayWords[s];
+
+  DateTime? resolveMonth(String name, int day, int? year) {
+    final month = _monthNames[name];
+    if (month != null) return clampDay(year ?? today.year, month, day);
+    final bangla = _banglaCalendarMonths[name];
+    if (bangla != null) {
+      DateTime inYear(int y) =>
+          DateTime(y, bangla.$1, bangla.$2).add(Duration(days: day - 1));
+      if (year != null) return inYear(year);
+      var best = inYear(today.year);
+      for (final y in [today.year - 1, today.year + 1]) {
+        final candidate = inYear(y);
+        if (candidate.difference(today).inDays.abs() <
+            best.difference(today).inDays.abs()) {
+          best = candidate;
+        }
+      }
+      return best;
+    }
+    return null;
+  }
+
+  // ISO: 2026-12-05 (also 2026/12/5), then 05-12-2026.
+  var match = RegExp(r'(?<![0-9])(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?![0-9])')
+      .firstMatch(lower);
+  if (match != null) {
+    final y = int.parse(match.group(1)!);
+    final m = int.parse(match.group(2)!);
+    final d = int.parse(match.group(3)!);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return clampDay(y, m, d);
+  }
+  match = RegExp(r'(?<![0-9])(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?![0-9])')
+      .firstMatch(lower);
+  if (match != null) {
+    final d = int.parse(match.group(1)!);
+    final m = int.parse(match.group(2)!);
+    final y = int.parse(match.group(3)!);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return clampDay(y, m, d);
+  }
+
+  // Day + month: "5 December", "pach december", "৫ ডিসেম্বর".
+  match = RegExp(
+          '(?<![a-z0-9])($_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
+          '\\s+(?:$_tarikhPattern\\s+)?'
+          '($_monthPattern|$_banglaMonthPattern)(?:ের|তে|ে)?'
+          '$_yearPattern(?![a-z0-9])')
+      .firstMatch(lower);
+  if (match != null) {
+    final day = dayValue(match.group(1)!);
+    final year = match.group(3) == null
+        ? null
+        : int.tryParse(match.group(3)!);
+    if (day != null && day >= 1 && day <= 31) {
+      final resolved = resolveMonth(match.group(2)!, day, year);
+      if (resolved != null) return resolved;
+    }
+  }
+
+  // Month + day: "December 5", "December er 5 tarikh".
+  match = RegExp(
+          '(?<![a-z0-9])($_monthPattern|$_banglaMonthPattern)'
+          '(?:ের|তে|ে)?\\s+(?:er\\s+|এর\\s+)?'
+          '($_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
+          '(?:\\s*$_tarikhPattern)?$_yearPattern(?![a-z0-9])')
+      .firstMatch(lower);
+  if (match != null) {
+    final day = dayValue(match.group(2)!);
+    final year = match.group(3) == null
+        ? null
+        : int.tryParse(match.group(3)!);
+    if (day != null && day >= 1 && day <= 31) {
+      final resolved = resolveMonth(match.group(1)!, day, year);
+      if (resolved != null) return resolved;
+    }
+  }
+
+  // Tarikh / bare ordinal: that day this month, past or future.
+  for (final pattern in [
+    RegExp('(?<![a-z0-9])($_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
+        '\\s*$_tarikhPattern(?![a-z])'),
+    RegExp('(?<![a-z0-9])$_tarikhPattern\\s*'
+        '($_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?(?![a-z0-9])'),
+    RegExp('(?<![a-z0-9])($_dayDigitPattern)(?:st|nd|rd|th)(?![a-z])'),
+  ]) {
+    match = pattern.firstMatch(lower);
+    if (match != null) {
+      final day = dayValue(match.group(1)!);
+      if (day != null && day >= 1 && day <= 31) {
+        return clampDay(today.year, today.month, day);
+      }
+    }
+  }
+
+  bool hasWord(String w) =>
+      RegExp('(?<![a-z])${RegExp.escape(w)}(?![a-z])').hasMatch(lower);
+  bool hasAny(List<String> words) => words.any((w) =>
+      w.codeUnits.every((c) => c < 128) ? hasWord(w) : lower.contains(w));
+
+  // Porshu is the day after tomorrow; only "goto porshu" is past.
+  if (RegExp(r'(?:goto|গত)\s+(?:porshu|পরশু)').hasMatch(lower) ||
+      hasWord('day before yesterday')) {
+    return today.subtract(const Duration(days: 2));
+  }
+  if (hasAny(['porshu', 'পরশু', 'day after tomorrow'])) {
+    return today.add(const Duration(days: 2));
+  }
+  if (hasAny(['gotokal', 'গতকাল', 'yesterday'])) {
     return today.subtract(const Duration(days: 1));
   }
-  if (lower.contains('kalke') ||
-      lower.contains('কালকে') ||
-      lower.contains('tomorrow')) {
+  if (hasAny(
+      ['kalke', 'agamikal', 'কালকে', 'আগামীকাল', 'tomorrow', 'kal', 'কাল'])) {
     return today.add(const Duration(days: 1));
   }
-  final ago = RegExp(r'(\d+)\s*(din|days?)\s*(age|ago)').firstMatch(lower);
-  if (ago != null) {
-    final n = int.tryParse(ago.group(1)!) ?? 0;
-    return today.subtract(Duration(days: n));
+  if (hasAny(['ajke', 'aaj', 'আজকে', 'আজ', 'today'])) return today;
+
+  // "2 din age", "dui soptaho age", "3 days ago", "2 din pore".
+  match = RegExp(
+          '(?<![a-z0-9])(\\d+|$_dayWordPattern)\\s*'
+          '(din|দিন|days?|soptaho|সপ্তাহ|weeks?|mash|মাস|months?)\\s*'
+          '(age|ago|আগে|por|pore|পরে|later)(?![a-z])')
+      .firstMatch(lower);
+  if (match != null) {
+    final n = dayValue(match.group(1)!) ?? 0;
+    final unit = match.group(2)!;
+    final dir = match.group(3)!;
+    final future = dir == 'por' || dir == 'pore' || dir == 'পরে' ||
+        dir == 'later';
+    final sign = future ? 1 : -1;
+    if (unit == 'mash' || unit == 'মাস' || unit.startsWith('month')) {
+      return clampDay(today.year, today.month + sign * n, today.day);
+    }
+    final per = (unit == 'soptaho' || unit == 'সপ্তাহ' ||
+            unit.startsWith('week'))
+        ? 7
+        : 1;
+    return today.add(Duration(days: sign * n * per));
+  }
+
+  // "last week" / "goto soptaho" / "soptaho age" = a week ago.
+  if (RegExp(r'(?:last|goto|গত)\s+(?:week|soptaho|সপ্তাহ)').hasMatch(lower) ||
+      RegExp(r'(?:soptaho|সপ্তাহ|week)\s*(?:age|ago|আগে)').hasMatch(lower)) {
+    return today.subtract(const Duration(days: 7));
+  }
+  if (RegExp(r'(?:agami|আগামী|next)\s+(?:week|soptaho|সপ্তাহ)')
+      .hasMatch(lower)) {
+    return today.add(const Duration(days: 7));
+  }
+  if (RegExp(r'(?:last|goto|গত)\s+(?:mash|মাস|month)').hasMatch(lower) ||
+      RegExp(r'(?:mash|মাস|month)\s*(?:age|ago|আগে)').hasMatch(lower)) {
+    return clampDay(today.year, today.month - 1, today.day);
+  }
+  if (RegExp(r'(?:agami|আগামী|next)\s+(?:mash|মাস|month)').hasMatch(lower)) {
+    return clampDay(today.year, today.month + 1, today.day);
   }
   return today;
 }
@@ -307,7 +619,7 @@ DateTime extractDate(String text) {
 /// Words that carry no title meaning: pronouns, date/time words,
 /// money verbs and Banglish postpositions. Stripped so a messy
 /// utterance becomes an organized title, not a transcript.
-const _noteFiller = <String>{
+final _noteFiller = <String>{
   // pronouns / particles
   'ami', 'amar', 'amake', 'tumi', 'se', 'eta', 'oita', 'eita', 'oi',
   'ei', 'je', 'na', 'ni', 'ki', 'ke', 'er', 'te', 'e', 'theke',
@@ -324,9 +636,13 @@ const _noteFiller = <String>{
   'khaisi', 'kheyechi', 'kheye', 'khawa', 'খাওয়া', 'dhar', 'ধার',
   'spent', 'spend', 'paid', 'pay', 'bought', 'buy', 'cost', 'costs',
   'add', 'koro', 'korun', 'dao', 'rakho', 'likho',
-  // dates / times
-  'ajke', 'aaj', 'aj', 'gotokal', 'kalke', 'porshu', 'today',
-  'yesterday', 'tomorrow', 'sokale', 'sokal', 'dupure', 'dupur',
+  // dates / times (month names spread in below)
+  'ajke', 'aaj', 'aj', 'gotokal', 'kalke', 'agamikal', 'kal', 'porshu',
+  'today', 'yesterday', 'tomorrow', 'tarikh', 'তারিখ', 'goto', 'গত',
+  'agami', 'আগামী', 'soptaho', 'সপ্তাহ', 'week', 'weeks', 'mash', 'মাস',
+  'month', 'months', 'por', 'পরে', 'আগে', 'দিন', 'day', 'days',
+  'পরশু', 'পরশুদিন', 'আগামীকাল', 'কাল', 'তে', 'ের',
+  'sokale', 'sokal', 'dupure', 'dupur',
   'bikele', 'bikel', 'rate', 'raat', 'din', 'age', 'ago', 'last',
   'আজকে', 'আজ', 'গতকাল', 'কালকে', 'সকালে', 'দুপুরে', 'বিকেলে', 'রাতে',
   'কিনতে', 'কিনলাম', 'কিনছি', 'লাগছে', 'লেগেছে', 'প্রায়', 'প্রায়', 'আমার',
@@ -334,6 +650,8 @@ const _noteFiller = <String>{
   // number words (amounts spoken, not written)
   'der', 'arai', 'hajar', 'হাজার', 'thousand', 'sho', 'শো',
   'লক্ষ', 'লাখ', 'কোটি', 'lakh', 'lokkho', 'crore', 'koti', 'lac',
+  ..._monthNames.keys,
+  ..._banglaCalendarMonths.keys,
 };
 
 /// Banglish/Bangla item words -> the tidy English title word.
@@ -392,10 +710,11 @@ const _fareWords = {'Rickshaw', 'Bus', 'CNG', 'Car'};
 /// Proper nouns survive; filler, amounts and date words do not.
 String cleanNote(String text) {
   final corrected = applyCorrections(text.trim());
-  final stripped = normalizeDigits(corrected)
-      // amounts: 120, 1.5k, 500 taka, ৳500
+  final stripped = normalizeDigits(_stripDatePhrases(corrected))
+      // amounts: 120, 1.5k, 500 taka, ৳500, ordinals: 3rd
       .replaceAll(
-          RegExp(r'৳?\s*\d+(?:\.\d+)?\s*(?:k|taka|tk|টাকা)?\b',
+          RegExp(
+              r'৳?\s*\d+(?:\.\d+)?\s*(?:st|nd|rd|th|k|taka|tk|টাকা)?\b',
               caseSensitive: false),
           ' ')
       .replaceAll(RegExp(r'[.,;:!?()\[\]{}"“”]'), ' ');
@@ -555,7 +874,7 @@ List<ParsedEntry> parseLocallyAll(String text) {
   // 20 / Singara Puri 40.
   final segments = <String>[];
   for (final part in corrected.split(RegExp(
-      r'\s+(?:ar|and|plus|\+|pore|tarpor|tar pore|erpor|then|after that)\s+|;\s*|,\s+',
+      r'\s+(?:ar|and|plus|\+|pore|tarpor|tar pore|erpor|then|after that)\s+|;\s*|,\s+(?!(?:19|20)\d{2}(?![0-9]))',
       caseSensitive: false))) {
     segments.addAll(_splitByAmounts(part));
   }
@@ -595,6 +914,9 @@ List<ParsedEntry> parseLocallyAll(String text) {
 /// between the amount tokens so each amount keeps its nearest
 /// words. One amount (or none) passes through untouched.
 List<String> _splitByAmounts(String segment) {
+  // "3 tarikh e 200 taka cha" holds ONE amount, not two: the
+  // tarikh number must not trigger a split.
+  segment = _stripDatePhrases(segment);
   final tokens = segment.trim().split(RegExp(r'\s+'));
   final amountAt = <int>[];
   for (var i = 0; i < tokens.length; i++) {

@@ -35,11 +35,13 @@ class _Draft {
   final TextEditingController amount;
   final TextEditingController note;
   String categoryId;
+  DateTime date;
 
   _Draft(this.source, this.categoryId)
       : amount =
             TextEditingController(text: source.amount.round().toString()),
-        note = TextEditingController(text: source.note);
+        note = TextEditingController(text: source.note),
+        date = source.date;
 
   void dispose() {
     amount.dispose();
@@ -315,7 +317,7 @@ class _ListeningPageState extends State<ListeningPage>
           note: d.note.text.trim().isEmpty
               ? store.categoryById(d.categoryId).label
               : d.note.text.trim(),
-          date: d.source.date,
+          date: d.date,
           person: d.source.person,
           direction: d.source.direction,
         ));
@@ -820,11 +822,10 @@ class _ListeningPageState extends State<ListeningPage>
                         _DraftCard(
                           store: store,
                           draft: _drafts[i],
-                          onTouched: () {
-                            if (!_draftTouched) {
-                              setState(() => _draftTouched = true);
-                            }
-                          },
+                          // Always rebuild: a date change after an
+                          // earlier edit must repaint the card too.
+                          onTouched: () =>
+                              setState(() => _draftTouched = true),
                           onCategory: (id) => setState(() {
                             _drafts[i].categoryId = id;
                             _draftTouched = true;
@@ -945,12 +946,86 @@ class _DraftCard extends StatelessWidget {
     required this.onCategory,
   });
 
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Move the draft to [day], keeping its time of day, and mark
+  /// it touched so a transcript resync cannot overwrite the date.
+  void _setDate(DateTime day) {
+    draft.date = DateTime(day.year, day.month, day.day, draft.date.hour,
+        draft.date.minute, draft.date.second);
+    onTouched();
+  }
+
+  Future<void> _pickDate(BuildContext context) async {
+    final ink = InkTone.of(context);
+    final first = DateTime(2020);
+    final last = DateTime.now().add(const Duration(days: 365));
+    var initial = draft.date;
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
+      // Warm ink/clay only — pin the picker roles so no blue leaks.
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        return Theme(
+          data: theme.copyWith(
+            colorScheme: theme.colorScheme.copyWith(
+              primary: ink.accent,
+              onPrimary: ink.onAccent,
+              secondary: ink.accent,
+              onSecondary: ink.onAccent,
+              surface: ink.bg,
+              onSurface: ink.text,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) _setDate(picked);
+  }
+
+  Widget _quickChip(BuildContext context, String label, DateTime day) {
+    final ink = InkTone.of(context);
+    final selected = _isSameDay(draft.date, day);
+    return PressScale(
+      shrink: 0.92,
+      onTap: () => _setDate(day),
+      child: AnimatedContainer(
+        duration: K.fast,
+        curve: K.ease,
+        padding:
+            const EdgeInsets.symmetric(horizontal: K.s12, vertical: K.s8),
+        decoration: BoxDecoration(
+          color: selected ? ink.primary : ink.bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: selected ? ink.primary : ink.line),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: selected ? ink.onPrimary : ink.textMuted,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     final cat = store.categoryById(draft.categoryId);
     final isDebt = draft.source.kind == EntryKind.debt;
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
     return AnimatedContainer(
       duration: K.med,
       curve: K.ease,
@@ -1021,14 +1096,57 @@ class _DraftCard extends StatelessWidget {
               ),
             ],
           ),
+          if (isDebt) ...[
+            const SizedBox(height: K.s8),
+            Text(
+              draft.source.direction == DebtDirection.iOwe
+                  ? 'Debt — you owe ${draft.source.person ?? 'someone'}'
+                  : 'Debt — ${draft.source.person ?? 'someone'} owes you',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: K.s12),
+          PressScale(
+            onTap: () => _pickDate(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: K.s12, vertical: K.s8),
+              decoration: BoxDecoration(
+                color: ink.bg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: ink.line),
+              ),
+              child: Row(
+                children: [
+                  SaluIcon(SaluIconKind.calendar,
+                      size: 18, color: ink.accent),
+                  const SizedBox(width: K.s8),
+                  Expanded(
+                    child: Text(
+                      dayLabel(draft.date),
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Text(
+                    'Change',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: ink.accent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: K.s8),
-          Text(
-            isDebt
-                ? (draft.source.direction == DebtDirection.iOwe
-                    ? 'Debt — you owe ${draft.source.person ?? 'someone'} · ${dayLabel(draft.source.date)}'
-                    : 'Debt — ${draft.source.person ?? 'someone'} owes you · ${dayLabel(draft.source.date)}')
-                : dayLabel(draft.source.date),
-            style: theme.textTheme.bodySmall,
+          Row(
+            children: [
+              _quickChip(context, 'Today', now),
+              const SizedBox(width: K.s8),
+              _quickChip(context, 'Yesterday', yesterday),
+            ],
           ),
           if (!isDebt) ...[
             const SizedBox(height: K.s12),

@@ -121,4 +121,153 @@ void main() {
   test('no amount means no entries', () {
     expect(parseLocallyAll('rickshaw diye gelam'), isEmpty);
   });
+
+  group('date parsing', () {
+    final fixedNow = DateTime(2026, 12, 10);
+    DateTime on(String text) => extractDate(text, now: fixedNow);
+
+    test('relative day words', () {
+      expect(on('ajke cha 50'), DateTime(2026, 12, 10));
+      expect(on('today cha 50'), DateTime(2026, 12, 10));
+      expect(on('gotokal cha 50'), DateTime(2026, 12, 9));
+      expect(on('গতকাল চা ৫০'), DateTime(2026, 12, 9));
+      expect(on('yesterday cha 50'), DateTime(2026, 12, 9));
+      expect(on('kalke cha 50'), DateTime(2026, 12, 11));
+      expect(on('agamikal cha 50'), DateTime(2026, 12, 11));
+      expect(on('আগামীকাল চা ৫০'), DateTime(2026, 12, 11));
+      expect(on('tomorrow cha 50'), DateTime(2026, 12, 11));
+      expect(on('cha 50'), DateTime(2026, 12, 10));
+    });
+
+    test('porshu is day after tomorrow, goto porshu is past', () {
+      expect(on('porshu cha 50'), DateTime(2026, 12, 12));
+      expect(on('পরশু চা ৫০'), DateTime(2026, 12, 12));
+      expect(on('goto porshu cha 50'), DateTime(2026, 12, 8));
+      expect(on('গত পরশু চা ৫০'), DateTime(2026, 12, 8));
+    });
+
+    test('tarikh means that day this month', () {
+      expect(on('3 tarikh e cha 200'), DateTime(2026, 12, 3));
+      expect(on('৩ তারিখে চা ২০০'), DateTime(2026, 12, 3));
+      expect(on('3rd cha 200'), DateTime(2026, 12, 3));
+      expect(on('tarikh 3 cha 200'), DateTime(2026, 12, 3));
+      expect(on('tin tarikh cha 200'), DateTime(2026, 12, 3));
+      // Future day still stays in this month.
+      expect(on('15 tarikh cha 200'), DateTime(2026, 12, 15));
+      // Clamped to the end of a short month, never rolling over.
+      expect(extractDate('31 tarikh', now: DateTime(2026, 2, 10)),
+          DateTime(2026, 2, 28));
+    });
+
+    test('month names, english and bangla', () {
+      expect(on('5 December cha 200'), DateTime(2026, 12, 5));
+      expect(on('December 5 cha 200'), DateTime(2026, 12, 5));
+      expect(on('5 dec cha 200'), DateTime(2026, 12, 5));
+      expect(on('৫ ডিসেম্বর চা ২০০'), DateTime(2026, 12, 5));
+      expect(on('ডিসেম্বরের ৫ তারিখ চা ২০০'), DateTime(2026, 12, 5));
+      expect(on('December 5, 2025 cha 200'), DateTime(2025, 12, 5));
+      // Bangla calendar month: 5 Boishakh is about 18 April.
+      final boishakh = on('5 boishakh cha 200');
+      expect(boishakh.month, 4);
+      expect(boishakh.day, 18);
+    });
+
+    test('din age, last week, iso', () {
+      expect(on('2 din age cha 200'), DateTime(2026, 12, 8));
+      expect(on('২ দিন আগে চা ২০০'), DateTime(2026, 12, 8));
+      expect(on('dui din age cha 200'), DateTime(2026, 12, 8));
+      expect(on('3 days ago cha 200'), DateTime(2026, 12, 7));
+      expect(on('2 din pore cha 200'), DateTime(2026, 12, 12));
+      expect(on('last week cha 200'), DateTime(2026, 12, 3));
+      expect(on('goto soptaho cha 200'), DateTime(2026, 12, 3));
+      expect(on('গত সপ্তাহ চা ২০০'), DateTime(2026, 12, 3));
+      expect(on('2026-11-25 cha 200'), DateTime(2026, 11, 25));
+    });
+
+    test('gotokal 200 taka', () {
+      final entries = parseLocallyAll('gotokal 200 taka');
+      final now = DateTime.now();
+      final yesterday =
+          DateTime(now.year, now.month, now.day)
+              .subtract(const Duration(days: 1));
+      expect(entries.length, 1);
+      expect(entries.first.amount, 200);
+      expect(entries.first.date, yesterday);
+    });
+
+    test('tarikh number is a date, not the amount', () {
+      final entries = parseLocallyAll('3 tarikh e 200 taka cha');
+      final now = DateTime.now();
+      expect(entries.length, 1);
+      expect(entries.first.amount, 200);
+      expect(entries.first.note, 'Tea');
+      expect(entries.first.categoryId, 'food');
+      expect(entries.first.date, DateTime(now.year, now.month, 3));
+
+      final bangla = parseLocallyAll('৩ তারিখে ২০০ টাকা চা');
+      expect(bangla.length, 1);
+      expect(bangla.first.amount, 200);
+      expect(bangla.first.note, 'Tea');
+      expect(bangla.first.date, DateTime(now.year, now.month, 3));
+
+      expect(parseLocallyAll('5 december 200 taka cha').first.amount,
+          200);
+      expect(
+          parseLocallyAll('december 5 e 200 taka cha').first.amount, 200);
+      expect(parseLocallyAll('2026-12-01 200 taka cha').first.amount,
+          200);
+      expect(parseLocallyAll('2026-12-01 200 taka cha').first.date,
+          DateTime(2026, 12, 1));
+      expect(parseLocallyAll('2 din age 300 taka bazar').first.amount,
+          300);
+      // A year-shaped amount followed by taka stays money.
+      expect(parseLocallyAll('5 december 2025 taka cha').first.amount,
+          2025);
+    });
+
+    test('date words are stripped from the title', () {
+      expect(cleanNote('gotokal 200 taka cha'), 'Tea');
+      expect(cleanNote('porshu cha 50 taka'), 'Tea');
+      expect(cleanNote('3 tarikh december cha 200 taka'), 'Tea');
+      expect(cleanNote('last week bazar 500 taka'), 'Groceries');
+      expect(parseLocallyAll('gotokal 200 taka cha').first.note, 'Tea');
+    });
+
+    test('quantity and duration numbers are not amounts', () {
+      expect(parseLocallyAll('2 ta cigarette 40 taka').first.amount, 40);
+      expect(parseLocallyAll('dui ta cigarette pachsho taka').first.amount,
+          500);
+      expect(parseLocallyAll('hotel 2 din 3000 taka').first.amount, 3000);
+      // A number too big to be a day stays money.
+      expect(parseLocallyAll('cha 50 december e').first.amount, 50);
+    });
+
+    test('month day year with comma is one entry', () {
+      final entries = parseLocallyAll('december 5, 2025 cha 200');
+      expect(entries.length, 1);
+      expect(entries.first.amount, 200);
+      expect(entries.first.date, DateTime(2025, 12, 5));
+    });
+
+    test('dated long story still splits shirt fare singara', () {
+      final entries = parseLocallyAll(
+          'gotokal 599 taka shirt kine pore clg e gechi 20 tk vara '
+          'diye tarpor singara puri khaisi 40 tk');
+      final now = DateTime.now();
+      final yesterday =
+          DateTime(now.year, now.month, now.day)
+              .subtract(const Duration(days: 1));
+      expect(entries.length, 3);
+      expect(entries.map((e) => e.amount), [599, 20, 40]);
+      expect(entries.every((e) => e.date == yesterday), isTrue);
+    });
+  });
+
+  test('exact regressions: 1111 and bike 1 lakh', () {
+    expect(parseLocallyAll('ek hajar eksho egaro').first.amount, 1111);
+    final bike = parseLocallyAll('bike 1 lakh');
+    expect(bike.length, 1);
+    expect(bike.first.amount, 100000);
+    expect(bike.first.note, 'Bike');
+  });
 }

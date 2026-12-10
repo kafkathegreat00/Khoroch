@@ -79,4 +79,31 @@ void main() {
         .toList();
     expect(entries.length, 3);
   });
+
+  test('local command: tarikh number is date, not amount', () {
+    final store = Store();
+    final result =
+        interpretLocalCommand(store, '3 tarikh e 200 taka cha');
+    expect(result.actions.length, 1);
+    expect(result.actions.first.type, 'add_entries');
+    final entries = result.actions.first.args['entries'] as List;
+    expect(entries.length, 1);
+    expect(entries.first['amount'], 200);
+    expect(entries.first['note'], 'Tea');
+    expect((entries.first['date'] as String).substring(8), '03');
+  });
+
+  test('local command: gotokal dates the entry yesterday', () {
+    final store = Store();
+    final result =
+        interpretLocalCommand(store, 'gotokal 200 taka cha');
+    final entries = result.actions.first.args['entries'] as List;
+    final now = DateTime.now();
+    final yesterday =
+        DateTime(now.year, now.month, now.day)
+            .subtract(const Duration(days: 1));
+    expect(entries.first['amount'], 200);
+    expect(entries.first['date'],
+        yesterday.toIso8601String().substring(0, 10));
+  });
 }

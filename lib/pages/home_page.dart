@@ -282,6 +282,7 @@ class _DashboardState extends State<_Dashboard> {
   final FocusNode _typedFocus = FocusNode();
   String? _filterCategory;
   String? _chosenCategory; // user override — beats the guess, always
+  DateTime? _chosenDate; // picked tarikh — beats parsed date
   bool _busy = false;
   String _busyLabel = 'Understanding…';
 
@@ -426,7 +427,24 @@ class _DashboardState extends State<_Dashboard> {
 
   void _clearComposer() {
     _typed.clear();
-    setState(() => _chosenCategory = null);
+    setState(() {
+      _chosenCategory = null;
+      _chosenDate = null;
+    });
+  }
+
+  Future<void> _pickComposerDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _chosenDate ?? now,
+      firstDate: DateTime(2020),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (picked != null && mounted) {
+      HapticFeedback.selectionClick();
+      setState(() => _chosenDate = picked);
+    }
   }
 
   /// Snapshot diff → undo that removes what was created and
@@ -496,6 +514,33 @@ class _DashboardState extends State<_Dashboard> {
     final text = raw.trim();
     if (text.isEmpty || _busy) return;
     final isCommand = _looksLikeCommand(text);
+
+    // The user picked a tarikh — that date wins over everything.
+    if (!isCommand && _chosenDate != null) {
+      final entries = parseLocallyAll(text);
+      if (entries.isNotEmpty) {
+        final date = _chosenDate!;
+        final chosen = _chosenCategory;
+        _clearComposer();
+        _typedFocus.unfocus();
+        await _saveLocalEntries([
+          for (final e in entries)
+            ParsedEntry(
+              kind: e.kind,
+              amount: e.amount,
+              categoryId:
+                  (chosen != null && entries.length == 1)
+                      ? chosen
+                      : e.categoryId,
+              note: e.note,
+              date: date,
+              person: e.person,
+              direction: e.direction,
+            ),
+        ]);
+        return;
+      }
+    }
 
     // The user picked a category by hand — that choice wins over
     // every guess. Save the previewed entry exactly as shown.
@@ -760,11 +805,11 @@ class _DashboardState extends State<_Dashboard> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: K.s48),
+                            const SizedBox(height: K.s32),
                             RevealText(
                               text: _greeting(now.hour),
                               style: theme.textTheme.displayMedium!
-                                  .copyWith(fontSize: 46, height: 1.02),
+                                  .copyWith(fontSize: 38, height: 1.04),
                             ),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
@@ -774,8 +819,8 @@ class _DashboardState extends State<_Dashboard> {
                                     text: store.userName,
                                     style: theme.textTheme.displayMedium!
                                         .copyWith(
-                                      fontSize: 46,
-                                      height: 1.02,
+                                      fontSize: 38,
+                                      height: 1.04,
                                       fontStyle: FontStyle.italic,
                                       color: ink.accent,
                                     ),
@@ -805,85 +850,152 @@ class _DashboardState extends State<_Dashboard> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: K.s32),
-                            Text(
-                              '${months[now.month - 1]} so far'.toUpperCase(),
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(letterSpacing: 2.2),
-                            ),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: AnimatedTaka(
-                                value: store.monthTotal,
-                                format: taka,
-                                style: theme.textTheme.displayLarge!
-                                    .copyWith(fontSize: 84, height: 1.0),
+                            const SizedBox(height: K.s24),
+                            // Cinematic ink panel: one loud thing,
+                            // everything else on the page stays quiet.
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.fromLTRB(
+                                  K.s24, K.s24, K.s24, K.s24),
+                              decoration: BoxDecoration(
+                                color: ink.text,
+                                borderRadius:
+                                    BorderRadius.circular(K.r28),
                               ),
-                            ),
-                            TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: const Duration(milliseconds: 1000),
-                              curve: K.ease,
-                              builder: (context, t, _) => FractionallySizedBox(
-                                widthFactor: t,
-                                alignment: Alignment.centerLeft,
-                                child: Container(height: 2, color: ink.text),
-                              ),
-                            ),
-                            const SizedBox(height: K.s12),
-                            Text(
-                              delta == null
-                                  ? 'spent this month'
-                                  : delta >= 0
-                                      ? '$delta% more than last month'
-                                      : '${-delta}% less than last month',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontStyle: FontStyle.italic,
-                                  color: ink.textMuted),
-                            ),
-                            const SizedBox(height: K.s32),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Row(
                                     children: [
-                                      Text('TODAY',
-                                          style: theme.textTheme.labelSmall),
-                                      AnimatedTaka(
-                                        value: store.todayTotal,
-                                        format: taka,
-                                        style: theme
-                                            .textTheme.headlineMedium!
-                                            .copyWith(fontSize: 30),
+                                      Text(
+                                        '${months[now.month - 1]} so far'
+                                            .toUpperCase(),
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          color: ink.bg
+                                              .withValues(alpha: 0.62),
+                                          letterSpacing: 2.2,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Container(
+                                        width: 9,
+                                        height: 9,
+                                        decoration: BoxDecoration(
+                                          color: ink.accent,
+                                          shape: BoxShape.circle,
+                                        ),
                                       ),
                                     ],
                                   ),
-                                ),
-                                Container(
-                                    width: 1, height: 52, color: ink.line),
-                                const SizedBox(width: K.s24),
-                                Expanded(
-                                  child: Column(
+                                  const SizedBox(height: K.s8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: AnimatedTaka(
+                                      value: store.monthTotal,
+                                      format: taka,
+                                      style: theme.textTheme.displayLarge!
+                                          .copyWith(
+                                              fontSize: 68,
+                                              height: 1.0,
+                                              color: ink.bg),
+                                    ),
+                                  ),
+                                  const SizedBox(height: K.s12),
+                                  TweenAnimationBuilder<double>(
+                                    tween: Tween(begin: 0, end: 1),
+                                    duration:
+                                        const Duration(milliseconds: 1000),
+                                    curve: K.ease,
+                                    builder: (context, t, _) =>
+                                        FractionallySizedBox(
+                                      widthFactor: t,
+                                      alignment: Alignment.centerLeft,
+                                      child: Container(
+                                          height: 2, color: ink.accent),
+                                    ),
+                                  ),
+                                  const SizedBox(height: K.s12),
+                                  Text(
+                                    delta == null
+                                        ? 'spent this month'
+                                        : delta >= 0
+                                            ? '$delta% more than last month'
+                                            : '${-delta}% less than last month',
+                                    style: theme.textTheme.bodyMedium
+                                        ?.copyWith(
+                                      fontStyle: FontStyle.italic,
+                                      color:
+                                          ink.bg.withValues(alpha: 0.72),
+                                    ),
+                                  ),
+                                  const SizedBox(height: K.s24),
+                                  Row(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text('THIS WEEK',
-                                          style: theme.textTheme.labelSmall),
-                                      AnimatedTaka(
-                                        value: weekTotal,
-                                        format: taka,
-                                        style: theme
-                                            .textTheme.headlineMedium!
-                                            .copyWith(fontSize: 30),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text('TODAY',
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                        color: ink.bg
+                                                            .withValues(
+                                                                alpha:
+                                                                    0.62))),
+                                            AnimatedTaka(
+                                              value: store.todayTotal,
+                                              format: taka,
+                                              style: theme.textTheme
+                                                  .headlineMedium!
+                                                  .copyWith(
+                                                      fontSize: 28,
+                                                      color: ink.bg),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                          width: 1,
+                                          height: 52,
+                                          color: ink.bg
+                                              .withValues(alpha: 0.18)),
+                                      const SizedBox(width: K.s24),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text('THIS WEEK',
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                        color: ink.bg
+                                                            .withValues(
+                                                                alpha:
+                                                                    0.62))),
+                                            AnimatedTaka(
+                                              value: weekTotal,
+                                              format: taka,
+                                              style: theme.textTheme
+                                                  .headlineMedium!
+                                                  .copyWith(
+                                                      fontSize: 28,
+                                                      color: ink.bg),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -1427,8 +1539,8 @@ class _DashboardState extends State<_Dashboard> {
                                             ),
                                             Text(
                                               preview.length > 1
-                                                  ? '${preview.length} entries · ${dayLabel(preview.first.date)}'
-                                                  : dayLabel(
+                                                  ? '${preview.length} entries · ${dayLabel(_chosenDate ?? preview.first.date)}'
+                                                  : dayLabel(_chosenDate ??
                                                       extractDate(text)),
                                               style:
                                                   theme.textTheme.bodySmall,
@@ -1473,6 +1585,39 @@ class _DashboardState extends State<_Dashboard> {
                                   ],
                                 ],
                                 if (!isCommand) ...[
+                                  const SizedBox(height: K.s12),
+                                  Text('DATE',
+                                      style: theme.textTheme.labelSmall),
+                                  const SizedBox(height: K.s8),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: [
+                                        _MiniChip(
+                                          label: 'Today',
+                                          icon: SaluIconKind.calendar,
+                                          onTap: () => setState(() =>
+                                              _chosenDate = DateTime.now()),
+                                        ),
+                                        const SizedBox(width: K.s8),
+                                        _MiniChip(
+                                          label: 'Yesterday',
+                                          onTap: () => setState(() =>
+                                              _chosenDate = DateTime.now()
+                                                  .subtract(const Duration(
+                                                      days: 1))),
+                                        ),
+                                        const SizedBox(width: K.s8),
+                                        _MiniChip(
+                                          label: _chosenDate == null
+                                              ? 'Pick date'
+                                              : dayLabel(_chosenDate!),
+                                          icon: SaluIconKind.calendar,
+                                          onTap: _pickComposerDate,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                   const SizedBox(height: K.s12),
                                   SingleChildScrollView(
                                     scrollDirection: Axis.horizontal,
@@ -1782,10 +1927,12 @@ class _ExpenseRow extends StatelessWidget {
         shrink: 0.985,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: K.s12),
+          margin: const EdgeInsets.only(bottom: K.s8),
+          padding: const EdgeInsets.fromLTRB(K.s16, K.s12, K.s8, K.s12),
           decoration: BoxDecoration(
-            color: ink.bg,
-            border: Border(bottom: BorderSide(color: ink.line, width: 1)),
+            color: ink.surface,
+            borderRadius: BorderRadius.circular(K.r16),
+            border: Border.all(color: ink.line, width: 1),
           ),
           child: Row(
             children: [
