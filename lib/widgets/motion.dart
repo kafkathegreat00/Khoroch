@@ -1,4 +1,4 @@
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, deprecated_member_use
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
