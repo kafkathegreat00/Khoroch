@@ -1,22 +1,25 @@
 // ignore_for_file: type=lint
-// Style-only lints off for this file: CI analyze fails on info lints,
-// real errors/warnings still show. See analysis_options.yaml.
-// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, prefer_const_constructors_in_immutables, avoid_unnecessary_containers, sized_box_for_whitespace, sort_child_properties_last, use_build_context_synchronously, deprecated_member_use, unnecessary_string_escapes, avoid_function_literals_in_foreach_calls, unused_import, unused_local_variable, unused_field, unused_element, dead_code, unnecessary_null_comparison, invalid_null_aware_operator, dead_null_aware_expression, unnecessary_import
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/expense.dart';
+import 'parser.dart';
 
-/// Sob data phone ei thake. Net na thakleo khoroch lekha jabe,
-/// hariye jawar bhoy nai.
+/// Everything lives on the phone. No account, no bank login —
+/// logging works offline, always.
 class Store extends ChangeNotifier {
   static const _expensesKey = 'expenses_v1';
+  static const _debtsKey = 'debts_v2';
+  static const _categoriesKey = 'categories_v2';
   static const _groqKey = 'groq_api_key';
   static const _budgetKey = 'monthly_budget';
   static const _themeKey = 'theme_mode';
 
   List<Expense> expenses = [];
+  List<Debt> debts = [];
+  List<CategoryDef> categories = List.of(builtinCategories);
   String groqApiKey = '';
   double monthlyBudget = 0;
   ThemeMode themeMode = ThemeMode.system;
@@ -24,13 +27,31 @@ class Store extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_expensesKey);
-    if (raw != null && raw.isNotEmpty) {
+    final rawExpenses = prefs.getString(_expensesKey);
+    if (rawExpenses != null && rawExpenses.isNotEmpty) {
       try {
-        expenses = Expense.decodeList(raw);
+        expenses = Expense.decodeList(rawExpenses);
       } catch (_) {
         expenses = [];
       }
+    }
+    final rawDebts = prefs.getString(_debtsKey);
+    if (rawDebts != null && rawDebts.isNotEmpty) {
+      try {
+        debts = Debt.decodeList(rawDebts);
+      } catch (_) {
+        debts = [];
+      }
+    }
+    final rawCats = prefs.getString(_categoriesKey);
+    if (rawCats != null && rawCats.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawCats) as List<dynamic>;
+        final saved = decoded
+            .map((e) => CategoryDef.fromJson(e as Map<String, dynamic>))
+            .toList();
+        if (saved.isNotEmpty) categories = saved;
+      } catch (_) {}
     }
     groqApiKey = prefs.getString(_groqKey) ?? '';
     monthlyBudget = prefs.getDouble(_budgetKey) ?? 0;
@@ -39,20 +60,28 @@ class Store extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
-    _sort();
+    _sortAll();
     loaded = true;
     notifyListeners();
   }
 
-  void _sort() {
+  CategoryDef categoryById(String id) => categories.firstWhere(
+        (c) => c.id == id,
+        orElse: () => categories.lastWhere(
+          (c) => c.id == 'other',
+          orElse: () => builtinCategories.last,
+        ),
+      );
+
+  void _sortAll() {
     expenses.sort((a, b) {
-      if (a.pinned != b.pinned) {
-        return a.pinned ? -1 : 1;
-      }
+      if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
       final byDate = b.date.compareTo(a.date);
-      if (byDate != 0) {
-        return byDate;
-      }
+      if (byDate != 0) return byDate;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+    debts.sort((a, b) {
+      if (a.settled != b.settled) return a.settled ? 1 : -1;
       return b.createdAt.compareTo(a.createdAt);
     });
   }
@@ -60,32 +89,159 @@ class Store extends ChangeNotifier {
   Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_expensesKey, Expense.encodeList(expenses));
+    await prefs.setString(_debtsKey, Debt.encodeList(debts));
+    await prefs.setString(_categoriesKey,
+        jsonEncode(categories.map((c) => c.toJson()).toList()));
   }
 
-  Future<void> add(Expense e) async {
+  Future<void> addExpense(Expense e) async {
     expenses = [e, ...expenses];
-    _sort();
+    _sortAll();
     notifyListeners();
     await _persist();
   }
 
-  Future<void> update(Expense e) async {
-    expenses = [
-      for (final x in expenses) x.id == e.id ? e : x,
-    ];
-    _sort();
+  Future<void> updateExpense(Expense e) async {
+    expenses = [for (final x in expenses) x.id == e.id ? e : x];
+    _sortAll();
     notifyListeners();
     await _persist();
   }
 
-  Future<void> remove(String id) async {
+  Future<void> removeExpense(String id) async {
     expenses = expenses.where((x) => x.id != id).toList();
     notifyListeners();
     await _persist();
   }
 
+  Future<void> addDebt(Debt d) async {
+    debts = [d, ...debts];
+    _sortAll();
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> updateDebt(Debt d) async {
+    debts = [for (final x in debts) x.id == d.id ? d : x];
+    _sortAll();
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> removeDebt(String id) async {
+    debts = debts.where((x) => x.id != id).toList();
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Creates the category if the AI/user asked for a new one and
+  /// returns its id. Existing labels match case-insensitively.
+  Future<String> ensureCategory(String? label, String? iconName) async {
+    if (label == null || label.trim().isEmpty) return 'other';
+    final clean = label.trim();
+    for (final c in categories) {
+      if (c.label.toLowerCase() == clean.toLowerCase()) return c.id;
+    }
+    var id = slugifyCategory(clean);
+    if (categories.any((c) => c.id == id)) {
+      id = '$id-${DateTime.now().millisecondsSinceEpoch % 10000}';
+    }
+    final ink = categoryInkPalette[
+        categories.length % categoryInkPalette.length];
+    final created = CategoryDef(
+      id: id,
+      label: clean,
+      iconName: iconName ?? 'receipt',
+      inkValue: ink,
+    );
+    // Keep "Other" last.
+    final otherIndex = categories.indexWhere((c) => c.id == 'other');
+    if (otherIndex >= 0) {
+      categories = [
+        ...categories.sublist(0, otherIndex),
+        created,
+        ...categories.sublist(otherIndex),
+      ];
+    } else {
+      categories = [...categories, created];
+    }
+    notifyListeners();
+    await _persist();
+    return id;
+  }
+
+  Future<void> saveCategory(CategoryDef c) async {
+    final i = categories.indexWhere((x) => x.id == c.id);
+    if (i >= 0) {
+      categories = [...categories]..[i] = c;
+    } else {
+      categories = [...categories, c];
+    }
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> deleteCategory(String id) async {
+    if (id == 'other') return;
+    categories = categories.where((c) => c.id != id).toList();
+    expenses = [
+      for (final e in expenses)
+        e.categoryId == id ? e.copyWith(categoryId: 'other') : e,
+    ];
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Turns understood entries into saved expenses/debts.
+  /// Returns what was created, for the undo toast.
+  Future<({List<Expense> expenses, List<Debt> debts})> addEntries(
+      List<ParsedEntry> entries) async {
+    final createdExpenses = <Expense>[];
+    final createdDebts = <Debt>[];
+    for (final entry in entries) {
+      final now = DateTime.now();
+      if (entry.kind == EntryKind.debt) {
+        final debt = Debt(
+          id: 'd${now.microsecondsSinceEpoch}${createdDebts.length}',
+          person: (entry.person?.trim().isNotEmpty == true)
+              ? entry.person!.trim()
+              : 'Someone',
+          amount: entry.amount,
+          direction: entry.direction ?? DebtDirection.owedToMe,
+          note: entry.note,
+          date: entry.date,
+          createdAt: now,
+        );
+        debts = [debt, ...debts];
+        createdDebts.add(debt);
+      } else {
+        var categoryId = entry.categoryId;
+        if (!categories.any((c) => c.id == categoryId)) {
+          categoryId = await ensureCategory(
+            entry.newCategoryLabel ?? entry.note,
+            entry.newCategoryIcon,
+          );
+        }
+        final expense = Expense(
+          id: 'e${now.microsecondsSinceEpoch}${createdExpenses.length}',
+          amount: entry.amount,
+          categoryId: categoryId,
+          note: entry.note,
+          date: entry.date,
+          createdAt: now,
+        );
+        expenses = [expense, ...expenses];
+        createdExpenses.add(expense);
+      }
+    }
+    _sortAll();
+    notifyListeners();
+    await _persist();
+    return (expenses: createdExpenses, debts: createdDebts);
+  }
+
   Future<void> setGroqKey(String key) async {
-    groqApiKey = key.trim();
+    groqApiKey = key.trim().replaceAll(RegExp(r'[\s"\x27]'), '');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_groqKey, groqApiKey);
     notifyListeners();
@@ -105,34 +261,139 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  double get todayTotal {
+  // ---- numbers the dashboard answers with ----
+
+  double totalOn(DateTime day) => expenses
+      .where((e) =>
+          e.date.year == day.year &&
+          e.date.month == day.month &&
+          e.date.day == day.day)
+      .fold(0, (sum, e) => sum + e.amount);
+
+  double get todayTotal => totalOn(DateTime.now());
+
+  double monthTotalOf(DateTime month) => expenses
+      .where((e) => e.date.year == month.year && e.date.month == month.month)
+      .fold(0, (sum, e) => sum + e.amount);
+
+  double get monthTotal => monthTotalOf(DateTime.now());
+
+  double get lastMonthTotal {
     final now = DateTime.now();
-    return expenses
-        .where((e) =>
-            e.date.year == now.year &&
-            e.date.month == now.month &&
-            e.date.day == now.day)
-        .fold(0, (sum, e) => sum + e.amount);
+    return monthTotalOf(DateTime(now.year, now.month - 1));
   }
 
-  double get monthTotal {
-    final now = DateTime.now();
-    return expenses
-        .where((e) => e.date.year == now.year && e.date.month == now.month)
-        .fold(0, (sum, e) => sum + e.amount);
-  }
-
-  /// Ei mashe category onujayi khoroch, boro theke chhoto.
-  List<MapEntry<String, double>> get monthByCategory {
-    final now = DateTime.now();
+  List<MapEntry<String, double>> monthByCategoryOf(DateTime month) {
     final map = <String, double>{};
     for (final e in expenses) {
-      if (e.date.year == now.year && e.date.month == now.month) {
+      if (e.date.year == month.year && e.date.month == month.month) {
         map[e.categoryId] = (map[e.categoryId] ?? 0) + e.amount;
       }
     }
-    final entries = map.entries.toList()
+    return map.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    return entries;
+  }
+
+  List<MapEntry<String, double>> get monthByCategory =>
+      monthByCategoryOf(DateTime.now());
+
+  /// Last 7 days, oldest first — for the week chart.
+  List<({DateTime day, double total})> get last7Days {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      for (var i = 6; i >= 0; i--)
+        (
+          day: today.subtract(Duration(days: i)),
+          total: totalOn(today.subtract(Duration(days: i))),
+        ),
+    ];
+  }
+
+  /// PocketGuard's one good idea: what is safe to spend per day
+  /// for the rest of the month. Null when no budget is set.
+  double? get safeToSpendPerDay {
+    if (monthlyBudget <= 0) return null;
+    final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final daysLeft = daysInMonth - now.day + 1;
+    final left = monthlyBudget - monthTotal;
+    return left <= 0 ? 0 : left / daysLeft;
+  }
+
+  /// Budget pace: fraction of budget spent vs fraction of month gone.
+  /// >0 means spending faster than the month is passing.
+  double get budgetPaceDelta {
+    if (monthlyBudget <= 0) return 0;
+    final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    return (monthTotal / monthlyBudget) - (now.day / daysInMonth);
+  }
+
+  double get dailyAverageThisMonth {
+    final now = DateTime.now();
+    return monthTotal / now.day;
+  }
+
+  Expense? get biggestThisMonth {
+    final now = DateTime.now();
+    Expense? best;
+    for (final e in expenses) {
+      if (e.date.year == now.year && e.date.month == now.month) {
+        if (best == null || e.amount > best.amount) best = e;
+      }
+    }
+    return best;
+  }
+
+  /// Recurring detection (Copilot/Monarch style): same note seen
+  /// at least 3 times across different days.
+  List<({String note, int count, double typical})> get recurring {
+    final byNote = <String, List<Expense>>{};
+    for (final e in expenses) {
+      byNote.putIfAbsent(e.note.toLowerCase(), () => []).add(e);
+    }
+    final out = <({String note, int count, double typical})>[];
+    for (final entry in byNote.entries) {
+      final days = entry.value
+          .map((e) => '${e.date.year}-${e.date.month}-${e.date.day}')
+          .toSet();
+      if (entry.value.length >= 3 && days.length >= 3) {
+        final amounts = entry.value.map((e) => e.amount).toList()..sort();
+        out.add((
+          note: entry.value.first.note,
+          count: entry.value.length,
+          typical: amounts[amounts.length ~/ 2],
+        ));
+      }
+    }
+    out.sort((a, b) => b.count.compareTo(a.count));
+    return out;
+  }
+
+  double get totalOwedToMe => debts
+      .where((d) => !d.settled && d.direction == DebtDirection.owedToMe)
+      .fold(0, (sum, d) => sum + d.amount);
+
+  double get totalIOwe => debts
+      .where((d) => !d.settled && d.direction == DebtDirection.iOwe)
+      .fold(0, (sum, d) => sum + d.amount);
+
+  String exportCsv() {
+    final buf = StringBuffer('date,note,category,amount\n');
+    final sorted = [...expenses]
+      ..sort((a, b) => a.date.compareTo(b.date));
+    for (final e in sorted) {
+      final note = e.note.replaceAll('"', '""');
+      buf.writeln(
+          '${e.date.toIso8601String().substring(0, 10)},"$note",${categoryById(e.categoryId).label},${e.amount.round()}');
+    }
+    buf.writeln('\nperson,direction,amount,settled,note');
+    for (final d in debts) {
+      final note = d.note.replaceAll('"', '""');
+      buf.writeln(
+          '"${d.person}",${d.direction == DebtDirection.owedToMe ? 'owes me' : 'I owe'},${d.amount.round()},${d.settled},"$note"');
+    }
+    return buf.toString();
   }
 }
