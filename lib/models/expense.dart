@@ -118,13 +118,13 @@ const builtinCategories = <CategoryDef>[
       id: 'home',
       label: 'Home',
       iconName: 'home',
-      inkValue: 0xFF44546E,
+      inkValue: 0xFF6B5B3E,
       builtin: true),
   CategoryDef(
       id: 'mobile',
       label: 'Mobile',
       iconName: 'mobile',
-      inkValue: 0xFF5B4A8A,
+      inkValue: 0xFF8A3324,
       builtin: true),
   CategoryDef(
       id: 'study',
@@ -136,7 +136,7 @@ const builtinCategories = <CategoryDef>[
       id: 'health',
       label: 'Health',
       iconName: 'health',
-      inkValue: 0xFF1F6E6E,
+      inkValue: 0xFF556B2F,
       builtin: true),
   CategoryDef(
       id: 'gaming',
@@ -160,8 +160,8 @@ const builtinCategories = <CategoryDef>[
 
 /// Ink palette handed out to AI/user-created categories.
 const categoryInkPalette = <int>[
-  0xFF9C4221, 0xFF276749, 0xFF6B46C1, 0xFF2C5282, 0xFF97266D,
-  0xFF285E61, 0xFF975A16, 0xFF553C9A, 0xFF702459, 0xFF234E52,
+  0xFF9C4221, 0xFF276749, 0xFF975A16, 0xFF97266D, 0xFF702459,
+  0xFF556B2F, 0xFF8A3324, 0xFF6B5B3E, 0xFF7A3B2E, 0xFF4C6428,
 ];
 
 String slugifyCategory(String label) {
