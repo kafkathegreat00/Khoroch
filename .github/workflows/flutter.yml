@@ -59,6 +59,10 @@ jobs:
       - name: Stable release signing
         run: |
           base64 -d signing/khoroch-release.p12.b64 > android/app/khoroch-release.p12
+          # AGP signing validation fails reading the OpenSSL PKCS12 directly,
+          # so convert to a classic JKS with keytool (Java native) first.
+          keytool -importkeystore -srckeystore android/app/khoroch-release.p12 -srcstoretype PKCS12 -srcstorepass "khoroch-salman-groovin" -srcalias khoroch -destkeystore android/app/khoroch-release.jks -deststoretype JKS -deststorepass "khoroch-salman-groovin" -destkeypass "khoroch-salman-groovin" -destalias khoroch -noprompt
+          keytool -list -keystore android/app/khoroch-release.jks -storetype JKS -storepass "khoroch-salman-groovin" -alias khoroch
           python3 - <<'PY'
           import pathlib
           kts = pathlib.Path('android/app/build.gradle.kts')
@@ -69,11 +73,11 @@ jobs:
                   block = (
                       '    signingConfigs {\n'
                       '        create("release") {\n'
-                      '            storeFile = file("khoroch-release.p12")\n'
+                      '            storeFile = file("khoroch-release.jks")\n'
                       '            storePassword = "khoroch-salman-groovin"\n'
                       '            keyAlias = "khoroch"\n'
                       '            keyPassword = "khoroch-salman-groovin"\n'
-                      '            storeType = "PKCS12"\n'
+                      '            storeType = "JKS"\n'
                       '        }\n'
                       '    }\n'
                   )
@@ -90,11 +94,11 @@ jobs:
                   block = (
                       '    signingConfigs {\n'
                       '        release {\n'
-                      "            storeFile file('khoroch-release.p12')\n"
+                      "            storeFile file('khoroch-release.jks')\n"
                       "            storePassword 'khoroch-salman-groovin'\n"
                       "            keyAlias 'khoroch'\n"
                       "            keyPassword 'khoroch-salman-groovin'\n"
-                      "            storeType 'PKCS12'\n"
+                      "            storeType 'JKS'\n"
                       '        }\n'
                       '    }\n'
                   )
