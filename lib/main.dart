@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'models/expense.dart';
 import 'pages/home_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
@@ -134,6 +135,12 @@ class _SplashGateState extends State<_SplashGate> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Spacer(flex: 5),
+                      InkDotsArrival(
+                        colors: [
+                          for (final c in builtinCategories.take(7)) c.ink,
+                        ],
+                      ),
+                      const SizedBox(height: K.s24),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
