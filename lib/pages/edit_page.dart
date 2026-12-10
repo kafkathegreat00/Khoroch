@@ -93,7 +93,7 @@ class _EditPageState extends State<EditPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     final cat = categoryById(_categoryId);
     final isNew = widget.existing == null;
     return Scaffold(

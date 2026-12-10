@@ -18,7 +18,7 @@ class Category {
 }
 
 const categories = <Category>[
-  Category('transport', 'Jatayat', Icons.directions_rickshaw_outlined,
+  Category('transport', 'Jatayat', Icons.electric_rickshaw_outlined,
       Color(0xFFB45A1B)),
   Category('food', 'Khawa', Icons.restaurant_outlined, Color(0xFF1E5B3F)),
   Category('bazar', 'Bazar', Icons.shopping_basket_outlined,

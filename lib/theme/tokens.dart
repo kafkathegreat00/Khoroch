@@ -3,6 +3,7 @@
 // real errors/warnings still show. See analysis_options.yaml.
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, prefer_const_constructors_in_immutables, avoid_unnecessary_containers, sized_box_for_whitespace, sort_child_properties_last, use_build_context_synchronously, deprecated_member_use, unnecessary_string_escapes, avoid_function_literals_in_foreach_calls, unused_import, unused_local_variable, unused_field, unused_element, dead_code, unnecessary_null_comparison, invalid_null_aware_operator, dead_null_aware_expression, unnecessary_import
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -24,9 +25,9 @@ class K {
   static const Curve ease = Curves.easeOutCubic;
 }
 
-class Ink {
+class InkTone {
   final Color bg, surface, text, textMuted, line, primary, onPrimary, danger;
-  const Ink({
+  const InkTone({
     required this.bg,
     required this.surface,
     required this.text,
@@ -37,7 +38,7 @@ class Ink {
     required this.danger,
   });
 
-  static const light = Ink(
+  static const light = InkTone(
     bg: Color(0xFFFAF8F4),
     surface: Color(0xFFF1EDE4),
     text: Color(0xFF1C1A16),
@@ -48,7 +49,7 @@ class Ink {
     danger: Color(0xFFB3261E),
   );
 
-  static const dark = Ink(
+  static const dark = InkTone(
     bg: Color(0xFF141311),
     surface: Color(0xFF1E1C19),
     text: Color(0xFFF0EBE1),
@@ -59,12 +60,12 @@ class Ink {
     danger: Color(0xFFF2B8B5),
   );
 
-  static Ink of(BuildContext context) =>
+  static InkTone of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
 ThemeData khorochTheme(Brightness brightness) {
-  final ink = brightness == Brightness.dark ? Ink.dark : Ink.light;
+  final ink = brightness == Brightness.dark ? InkTone.dark : InkTone.light;
   final scheme = ColorScheme.fromSeed(
     seedColor: ink.primary,
     brightness: brightness,
@@ -135,7 +136,7 @@ ThemeData khorochTheme(Brightness brightness) {
       backgroundColor: ink.text,
       contentTextStyle: TextStyle(color: ink.bg, fontSize: 14),
       actionTextColor: brightness == Brightness.dark
-          ? Ink.dark.primary
+          ? InkTone.dark.primary
           : const Color(0xFF9FD8B8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(K.r16),

@@ -96,7 +96,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     final theme = Theme.of(context);
     // Sound level sadharonoto -2..10 range e ashe.
     final energy = ((_level + 2) / 12).clamp(0.0, 1.0).toDouble();

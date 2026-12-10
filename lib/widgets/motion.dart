@@ -148,7 +148,7 @@ class BottomPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     return PressScale(
       onTap: busy ? null : onTap,
       child: AnimatedContainer(
@@ -206,7 +206,7 @@ class GrowBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         return Stack(

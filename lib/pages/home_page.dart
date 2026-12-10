@@ -137,7 +137,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     final theme = Theme.of(context);
     final now = DateTime.now();
     const months = [
@@ -468,7 +468,7 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     return PressScale(
       onTap: onTap,
       child: AnimatedContainer(
@@ -507,7 +507,7 @@ class _ExpenseRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     final theme = Theme.of(context);
     final cat = expense.category;
     return Dismissible(
@@ -595,7 +595,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.all(K.s32),
@@ -668,7 +668,7 @@ class _SkeletonState extends State<_Skeleton>
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     return AnimatedBuilder(
       animation: _c,
       builder: (context, _) {

@@ -74,7 +74,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Ink.of(context);
+    final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
