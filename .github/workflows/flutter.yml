@@ -53,69 +53,29 @@ jobs:
           print(p.read_text())
           PY
 
-      # Stable release signing: same key every build, so a new APK
-      # installs over the old one (no package/signature error).
-      # Key is base64 in signing/ — personal app only, see README.
-      - name: Stable release signing
+      # Stable signing: same debug keystore every build, so a new
+      # APK installs over the old one (no package/signature error).
+      # The scaffold's release build already signs with the debug
+      # config; we just pin ~/.android/debug.keystore to the repo
+      # copy instead of a fresh random one per runner.
+      - name: Stable signing keystore
         run: |
-          base64 -d signing/khoroch-release.p12.b64 > android/app/khoroch-release.p12
-          # AGP signing validation fails reading the OpenSSL PKCS12 directly,
-          # so convert to a classic JKS with keytool (Java native) first.
-          keytool -importkeystore -srckeystore android/app/khoroch-release.p12 -srcstoretype PKCS12 -srcstorepass "khoroch-salman-groovin" -srcalias khoroch -destkeystore android/app/khoroch-release.jks -deststoretype JKS -deststorepass "khoroch-salman-groovin" -destkeypass "khoroch-salman-groovin" -destalias khoroch -noprompt
-          keytool -list -keystore android/app/khoroch-release.jks -storetype JKS -storepass "khoroch-salman-groovin" -alias khoroch
-          python3 - <<'PY'
-          import pathlib
-          kts = pathlib.Path('android/app/build.gradle.kts')
-          groovy = pathlib.Path('android/app/build.gradle')
-          if kts.exists():
-              s = kts.read_text()
-              if 'signingConfigs' not in s:
-                  block = (
-                      '    signingConfigs {\n'
-                      '        create("release") {\n'
-                      '            storeFile = file("khoroch-release.jks")\n'
-                      '            storePassword = "khoroch-salman-groovin"\n'
-                      '            keyAlias = "khoroch"\n'
-                      '            keyPassword = "khoroch-salman-groovin"\n'
-                      '            storeType = "JKS"\n'
-                      '        }\n'
-                      '    }\n'
-                  )
-                  s = s.replace('    buildTypes {', block + '    buildTypes {', 1)
-              s = s.replace(
-                  'signingConfig = signingConfigs.getByName("debug")',
-                  'signingConfig = signingConfigs.getByName("release")')
-              assert 'getByName("release")' in s, 'signing patch failed'
-              kts.write_text(s)
-              print(kts.read_text())
-          elif groovy.exists():
-              s = groovy.read_text()
-              if 'signingConfigs' not in s:
-                  block = (
-                      '    signingConfigs {\n'
-                      '        release {\n'
-                      "            storeFile file('khoroch-release.jks')\n"
-                      "            storePassword 'khoroch-salman-groovin'\n"
-                      "            keyAlias 'khoroch'\n"
-                      "            keyPassword 'khoroch-salman-groovin'\n"
-                      "            storeType 'JKS'\n"
-                      '        }\n'
-                      '    }\n'
-                  )
-                  s = s.replace('    buildTypes {', block + '    buildTypes {', 1)
-              s = s.replace('signingConfig signingConfigs.debug',
-                            'signingConfig signingConfigs.release')
-              assert 'signingConfigs.release' in s, 'signing patch failed'
-              groovy.write_text(s)
-              print(groovy.read_text())
-          else:
-              raise SystemExit('no android build.gradle found')
-          PY
+          mkdir -p ~/.android
+          base64 -d signing/debug.keystore.b64 > ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey
 
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Build APK
+        run: |
+          set +e
+          flutter build apk --release 2>&1 | tee /tmp/build.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            grep -A6 "What went wrong" /tmp/build.log | head -25 | while IFS= read -r line; do echo "::error::$line"; done
+            exit "$code"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
