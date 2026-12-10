@@ -60,6 +60,10 @@ void main() {
     expect(entries.first.person, 'Rahim');
   });
 
+  test('bangla sentence title organizes to clean english', () {
+    expect(cleanNote('মোবাইল কিনতে লাগছে আমার প্রায়'), 'Mobile');
+  });
+
   test('no amount means no entries', () {
     expect(parseLocallyAll('rickshaw diye gelam'), isEmpty);
   });
