@@ -1,55 +1,59 @@
 # Khoroch
 
-Banglay bole khoroch lekho. Salman universe er app — quiet canvas,
-editorial headline, prottek categoryr nijer ink colour, ar
-prottek chhoto action e animation.
+Speak Bangla, track in English. Say **"ajke 120 taka rickshaw"** —
+or correct yourself mid-sentence, **"gari bhara na na, cigarette
+60 taka"** — and the AI keeps only your final intent, picks or
+creates the category, and logs it. Debts too: **"Rahim ke 500 taka
+dhar dilam."**
 
-Bolo: **"ajke 120 taka rickshaw"** — khoroch lekha hoye jabe,
-category nije bujhe nibe.
+Part of the Salman universe: quiet canvas, editorial headlines,
+every category carries its own ink colour, and everything moves —
+splash, page transitions, kinetic buttons, ticking numbers,
+animated charts, a waveform that reacts to your voice.
 
 ## Features
 
-- Voice input (Bangla, `bn_BD`) + likhe input, niche boro mic pill
-- Groq API diye Bangla/Banglish bojha; key na thakle ba offline
-  hole local parser — app sobsomoy kaj korbe
-- Aaj + ei masher total, category breakdown, masher budget
-- Search, category filter, pin, swipe kore delete + undo
-- Add/edit/settings — dedicated full page
-- Dark mode, sob data phone ei thake (net lage na khoroch lekhte)
+- **AI Voice** (Bangla `bn_BD`): manual start/stop, editable
+  transcript, retry — nothing auto-saves before you tap Save
+- **Type to add** alongside voice, same AI understanding
+- **Smart parsing** via Groq (`llama-3.3-70b-versatile`): self-
+  corrections, multiple expenses in one sentence, amounts in
+  words, dates, debts, automatic new categories
+- **Offline parser** fallback — no key or no net, it still works
+- **Debts**: who owes you / who you owe, per-person net, settle
+  with one tap, undo
+- **Insights**: category donut, last-7-days chart, daily average,
+  vs last month, biggest expense, recurring detection, month
+  heatmap calendar, category management (rename/recolour/delete)
+- **Budget** with safe-to-spend-per-day and pace warning
+- Search, category filter, pin, swipe-delete with undo
+- English UI, designed dark mode, all data stays on the phone
+- Export everything as CSV
 
-## Groq key bosano
+## Groq key
 
-1. [console.groq.com](https://console.groq.com) theke free API key nao
-2. App e upore tune icon → Settings → key paste → **Test koro**
-3. Key shudhu tor phone e save thake. Code ba repo te kokhono na.
+1. Get a free key at [console.groq.com](https://console.groq.com)
+2. App → Settings → paste key → **Test key**
+3. The key is stored only on your phone. Never in code or repo.
 
-Key na dileo cholbe — local parser Bangla digit, shobdo diye
-number ("pachsho taka"), ar category keyword bujhe.
+Test shows the real Groq error if something is wrong.
 
-## APK banano (GitHub Actions)
+## APK (GitHub Actions)
 
-`main` branch e push korlei Actions APK baniye artifact hisebe
-rekhe dey:
+Every push to `main` builds an APK artifact:
 
-1. Repo → **Actions** tab → shesh run ta kholo
-2. Niche **khoroch-apk** artifact download koro
-3. Phone e install dao (unknown source allow korte hote pare)
+1. Repo → **Actions** → latest run
+2. Download the **khoroch-apk** artifact
+3. Install on the phone (allow unknown sources if asked)
 
-Nije banate chaile:
+Local build:
 
 ```sh
 flutter pub get
 flutter create --platforms=android --org com.salman --project-name khoroch .
-# AndroidManifest e RECORD_AUDIO + INTERNET permission lagbe
+# AndroidManifest needs RECORD_AUDIO + INTERNET permissions
 flutter build apk --release
 ```
 
-> Note: repo te `android/` scaffold rakha hoy nai — CI build er
-> somoy `flutter create` diye baniye ney, manifest e mic/internet
-> permission bosiye. Local build eo eki kaj korte hobe.
-
-## Design
-
-Salman design system onujayi: bottom pill primary, press-shrink
-(ripple na), borders er bodle space, accent shudhu kajer jaygay,
-instant state change manei unfinished.
+> The repo keeps no `android/` scaffold — CI generates it with
+> `flutter create` and injects mic/internet permissions.
