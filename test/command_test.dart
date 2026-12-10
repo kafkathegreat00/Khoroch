@@ -48,4 +48,35 @@ void main() {
     expect(result.actions.first.type, 'settle_debt');
     expect(result.actions.first.args['person'], 'Rahim');
   });
+
+  test('local command: multiple actions in one command', () {
+    final store = Store();
+    store.expenses = [
+      Expense(
+        id: 'e1',
+        amount: 50,
+        categoryId: 'hangout',
+        note: 'Tea',
+        date: DateTime.now(),
+        createdAt: DateTime.now(),
+      ),
+    ];
+    final result = interpretLocalCommand(
+        store, 'budget 8000 kore dao ar last khoroch delete koro');
+    expect(result.actions.length, 2);
+    expect(result.actions[0].type, 'set_budget');
+    expect(result.actions[1].type, 'delete_last');
+    expect(result.needsConfirm, isTrue);
+  });
+
+  test('local command: long story adds split entries', () {
+    final store = Store();
+    final result = interpretLocalCommand(store,
+        'ajke ami 599 taka shirt kine pore clg e gechi 20 tk vara '
+        'diye tarpor singara puri khaisi 40 tk');
+    final entries = result.actions
+        .expand((a) => (a.args['entries'] as List?) ?? const [])
+        .toList();
+    expect(entries.length, 3);
+  });
 }

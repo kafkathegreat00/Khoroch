@@ -190,7 +190,8 @@ Action types and args:
 
 How to read the user:
 - SELF-CORRECTION ("na na", "no no", "actually", "sorry", "wait", "bhul", "mane na", "না না", "আসলে"): discard everything before the correction, keep only the final intent. "gari bhara na na cigarette 60 taka" is one new expense of 60, note "Cigarette".
-- A money statement is add_entries, even phrased as a command: "cha 50", "add koro rickshaw 120", "Rahim ke 500 dhar dilam" (debt, owedToMe), "Rahim er kach theke 500 dhar nilam" (debt, iOwe). Multiple items = multiple entries; multiple commands in one message = multiple actions in order.
+- A money statement is add_entries, even phrased as a command: "cha 50", "add koro rickshaw 120", "Rahim ke 500 dhar dilam" (debt, owedToMe), "Rahim er kach theke 500 dhar nilam" (debt, iOwe). Multiple items = multiple entries; multiple commands in one message = multiple actions in order. You can do ANY mix in one message — add, edit, move category, delete, settle, budget, rename — return every action, never just the first.
+- LONG STORY SPLITTING: one long sentence can hold several expenses separated by "pore/tarpor/erpor/then/ar/and" or commas. Split by expense, one entry per amount, each with its own clean title and category. Example: "ajke ami 599 taka shirt kine pore clg e gechi 20 tk vara diye tarpor singara puri khaisi 40 tk" = THREE entries: Shirt 599 (shopping), College fare 20 (transport), Singara Puri 40 (food). Never merge amounts, never drop an item.
 - "last khoroch delete koro" / "shesh ta muche dao" / "oita delete koro" = delete_last, destructive=true. Deleting a described older expense ("gotokal er biryani ta delete koro") = delete_expense with that expense's exact id.
 - "budget 8000 kore dao" / "monthly budget 8 hajar rakho" = set_budget amount 8000.
 - "Rahim er debt settle koro" / "Rahim taka ferot dise" / "Rahim ke taka diye disi" = settle_debt person Rahim.
@@ -459,7 +460,8 @@ Map<String, dynamic> _entryToMap(ParsedEntry e) => {
 
 /// Offline fallback: regex commands first, then the local expense
 /// parser, then a clarifying reply. No key, no network needed.
-AiCommandResult interpretLocalCommand(Store store, String text) {
+AiCommandResult interpretLocalCommand(Store store, String text,
+    [int depth = 0]) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) {
     return const AiCommandResult(
@@ -467,6 +469,45 @@ AiCommandResult interpretLocalCommand(Store store, String text) {
             'or "last khoroch delete koro".');
   }
   final lower = normalizeDigits(trimmed).toLowerCase();
+
+  // Multiple commands in one breath: "budget 8000 kore dao ar
+  // last khoroch delete koro", "Rahim er debt settle koro tarpor
+  // cha 50 add koro". Split on joiners, run each clause, combine
+  // every action (destructive ones still need one confirm).
+  if (depth == 0) {
+    final clauses = trimmed
+        .split(RegExp(
+            r'\s+(?:ar|and|plus|tarpor|erpor|then)\s+|;\s*|,\s+',
+            caseSensitive: false))
+        .map((c) => c.trim())
+        .where((c) => c.length > 2)
+        .toList();
+    if (clauses.length > 1) {
+      final results = [
+        for (final clause in clauses)
+          interpretLocalCommand(store, clause, depth + 1),
+      ];
+      final actions = [for (final r in results) ...r.actions];
+      // Only trust the split when every clause understood
+      // something; otherwise fall through to whole-text handling
+      // (a long expense story splits inside the parser instead).
+      if (actions.isNotEmpty &&
+          results.every((r) =>
+              r.actions.isNotEmpty ||
+              (r.reply != null &&
+                  !r.reply!.contains('did not understand')))) {
+        final replies = [
+          for (final r in results)
+            if (r.reply != null && r.reply!.trim().isNotEmpty)
+              r.reply!.trim(),
+        ];
+        return AiCommandResult(
+          actions: actions,
+          reply: replies.isEmpty ? null : replies.join(' '),
+        );
+      }
+    }
+  }
 
   bool has(List<String> words) => words.any(lower.contains);
 

@@ -64,6 +64,34 @@ void main() {
     expect(cleanNote('মোবাইল কিনতে লাগছে আমার প্রায়'), 'Mobile');
   });
 
+  test('long story splits into separate expenses', () {
+    final entries = parseLocallyAll(
+        'ajke ami 599 taka shirt kine pore clg e gechi 20 tk vara '
+        'diye tarpor singara puri khaisi 40 tk');
+    expect(entries.length, 3);
+    expect(entries[0].amount, 599);
+    expect(entries[0].note, 'Shirt');
+    expect(entries[0].categoryId, 'shopping');
+    expect(entries[1].amount, 20);
+    expect(entries[1].categoryId, 'transport');
+    expect(entries[2].amount, 40);
+    expect(entries[2].note, 'Singara Puri');
+    expect(entries[2].categoryId, 'food');
+  });
+
+  test('amounts without connectors still split', () {
+    final entries =
+        parseLocallyAll('shirt 599 vara 20 singara 40');
+    expect(entries.length, 3);
+    expect(entries.map((e) => e.amount), [599, 20, 40]);
+  });
+
+  test('one amount with two items stays one entry', () {
+    final entries = parseLocallyAll('cha ar singara 80 taka');
+    expect(entries.length, 1);
+    expect(entries.first.amount, 80);
+  });
+
   test('no amount means no entries', () {
     expect(parseLocallyAll('rickshaw diye gelam'), isEmpty);
   });

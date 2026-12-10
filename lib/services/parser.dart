@@ -61,7 +61,7 @@ const _categoryKeywords = <String, List<String>>{
     'khawa', 'khabar', 'খাওয়া', 'খাবার', 'cha', 'চা', 'tea', 'coffee',
     'biryani', 'বিরিয়ানি', 'burger', 'pizza', 'hotel', 'restaurant',
     'nasta', 'নাস্তা', 'breakfast', 'lunch', 'dinner', 'meal', 'snacks',
-    'fuchka', 'ফুচকা', 'singara', 'samosa', 'juice', 'cake', 'misti',
+    'fuchka', 'ফুচকা', 'singara', 'সিঙ্গারা', 'puri', 'পুরি', 'samosa', 'juice', 'cake', 'misti',
   ],
   'groceries': [
     'bazar', 'বাজার', 'groceries', 'grocery', 'chal', 'চাল', 'dim',
@@ -98,7 +98,12 @@ const _categoryKeywords = <String, List<String>>{
     'cigarette', 'cigarettes', 'sigaret', 'সিগারেট', 'biri', 'বিড়ি',
     'smoke',
   ],
-  'shopping': ['shopping', 'kinakata', 'কেনাকাটা'],
+  'shopping': [
+    'shopping', 'kinakata', 'কেনাকাটা', 'shirt', 'শার্ট', 'pant',
+    'pants', 't-shirt', 'tshirt', 'jama', 'জামা', 'juta', 'জুতা',
+    'shoes', 'shoe', 'sneaker', 'clothes', 'dress', 'watch', 'ghori',
+    'bag', 'sunglass', 'perfume',
+  ],
   'gift': ['gift', 'upohar', 'উপহার'],
 };
 
@@ -216,7 +221,8 @@ const _noteFiller = <String>{
   'ei', 'je', 'na', 'ni', 'ki', 'ke', 'er', 'te', 'e', 'theke',
   'diye', 'jonno', 'kache', 'kach', 'sathe', 'shathe', 'kore', 'kori',
   'korlam', 'korchi', 'korsi', 'holo', 'hoise', 'hoyeche', 'hoye',
-  'gelo', 'gese', 'lagse', 'laglo', 'lagbe', 'ache', 'chilo', 'ekta',
+  'gelo', 'gese', 'gechi', 'gelam', 'giyechi', 'giye', 'pore',
+  'tarpor', 'erpor', 'then', 'lagse', 'laglo', 'lagbe', 'ache', 'chilo', 'ekta',
   'ekti', 'ta', 'ti', 'gula', 'gulo', 'kichu', 'ektu', 'onek', 'just',
   'please', 'hmm', 'accha', 'acha', 'oh', 'are', 'mane', 'i', 'my',
   'me', 'the', 'a', 'an', 'this', 'that', 'it', 'was', 'is',
@@ -260,6 +266,8 @@ const _noteWords = <String, String>{
   'mess': 'Mess', 'মেস': 'Mess',
   'recharge': 'Recharge', 'রিচার্জ': 'Recharge',
   'wifi': 'Wi-Fi', 'sim': 'SIM', 'mb': 'MB',
+  'clg': 'College', 'college': 'College', 'singara': 'Singara',
+  'puri': 'Puri', 'shirt': 'Shirt', 'pant': 'Pant',
   'bkash': 'bKash', 'nagad': 'Nagad', 'pathao': 'Pathao',
   'uber': 'Uber', 'pubg': 'PUBG',
   'topup': 'Top-up', 'top-up': 'Top-up',
@@ -445,12 +453,22 @@ List<ParsedEntry> parseLocallyAll(String text) {
     return const [];
   }
 
-  // Split multi-expense utterances, but only when each side has an
-  // amount — otherwise "cha ar singara 80 taka" stays one entry.
-  final parts = corrected.split(RegExp(r'\s+(?:ar|and|plus|\+)\s+|,\s*'));
+  // Split a long story into separate expenses. Sequence words
+  // ("pore", "tarpor", "then") and joiners ("ar", "and", commas)
+  // mark the seams; only segments carrying an amount become
+  // entries, so "cha ar singara 80 taka" stays ONE entry while
+  // "599 taka shirt kine pore clg e gechi 20 tk vara diye tarpor
+  // singara puri khaisi 40 tk" becomes Shirt 599 / College fare
+  // 20 / Singara Puri 40.
+  final segments = <String>[];
+  for (final part in corrected.split(RegExp(
+      r'\s+(?:ar|and|plus|\+|pore|tarpor|tar pore|erpor|then|after that)\s+|;\s*|,\s+',
+      caseSensitive: false))) {
+    segments.addAll(_splitByAmounts(part));
+  }
   final entries = <ParsedEntry>[];
-  if (parts.length > 1) {
-    for (final part in parts) {
+  if (segments.length > 1) {
+    for (final part in segments) {
       final amount = extractAmount(part);
       if (amount != null && amount > 0) {
         entries.add(ParsedEntry(
@@ -477,4 +495,35 @@ List<ParsedEntry> parseLocallyAll(String text) {
       date: extractDate(corrected),
     ),
   ];
+}
+
+/// When one segment still holds several digit amounts with no
+/// connector between them ("shirt 599 vara 20 singara 40"), cut
+/// between the amount tokens so each amount keeps its nearest
+/// words. One amount (or none) passes through untouched.
+List<String> _splitByAmounts(String segment) {
+  final tokens = segment.trim().split(RegExp(r'\s+'));
+  final amountAt = <int>[];
+  for (var i = 0; i < tokens.length; i++) {
+    if (RegExp(r'^\d').hasMatch(normalizeDigits(tokens[i]))) {
+      amountAt.add(i);
+    }
+  }
+  if (amountAt.length < 2) return [segment];
+  final parts = <String>[];
+  var start = 0;
+  for (var i = 0; i + 1 < amountAt.length; i++) {
+    var cut = (amountAt[i] + amountAt[i + 1]) ~/ 2;
+    if (cut <= start) cut = amountAt[i] + 1;
+    if (cut > start && cut < tokens.length) {
+      parts.add(tokens.sublist(start, cut).join(' '));
+      start = cut;
+    }
+  }
+  if (start < tokens.length) {
+    parts.add(tokens.sublist(start).join(' '));
+  }
+  final withAmounts =
+      parts.where((part) => extractAmount(part) != null).toList();
+  return withAmounts.length > 1 ? withAmounts : [segment];
 }
