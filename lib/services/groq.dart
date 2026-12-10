@@ -13,17 +13,47 @@ class GroqResult {
   bool get ok => error == null;
 }
 
+class _ChatOutcome {
+  final http.Response? response;
+  final String? error;
+  const _ChatOutcome({this.response, this.error});
+}
+
 /// Groq understands Bangla/Banglish/English money talk.
 /// The key is entered by the user in Settings and stored only
 /// on the phone — never in code, never in the repo.
+///
+/// Model note (verified 2026-12-10): the old llama-3.3-70b-versatile
+/// and llama-3.1-8b-instant are Enterprise-only now and 404 on a
+/// normal key. The current free/production models are the gpt-oss
+/// pair plus a qwen preview, so every call walks a real fallback
+/// chain instead of trusting one model name.
 class GroqService {
   static const _endpoint =
       'https://api.groq.com/openai/v1/chat/completions';
-  static const primaryModel = 'llama-3.3-70b-versatile';
-  static const fallbackModel = 'llama-3.1-8b-instant';
+
+  static const models = <String>[
+    'openai/gpt-oss-120b',
+    'openai/gpt-oss-20b',
+    'qwen/qwen3.8-27b',
+  ];
+  static const primaryModel = 'openai/gpt-oss-120b';
+  static const fallbackModel = 'openai/gpt-oss-20b';
 
   final String apiKey;
-  const GroqService(this.apiKey);
+
+  /// A model that worked before (persisted by the caller). Tried
+  /// first when it is still one of [models].
+  final String? preferredModel;
+
+  /// Called with the model that actually answered, so the caller
+  /// can persist it as the next [preferredModel].
+  final void Function(String model)? onModelUsed;
+
+  /// The model that answered the most recent successful call.
+  String? workingModel;
+
+  GroqService(this.apiKey, {this.preferredModel, this.onModelUsed});
 
   /// Paste artefacts (spaces, newlines, quotes) silently broke keys
   /// in v1 — clean them before every call.
@@ -36,6 +66,20 @@ class GroqService {
         'Authorization': 'Bearer $_cleanKey',
         'Content-Type': 'application/json',
       };
+
+  /// Preferred model first (when still valid), then the rest of
+  /// [models] in order, each exactly once.
+  List<String> get _chain {
+    final preferred = preferredModel?.trim();
+    if (preferred == null || !models.contains(preferred)) {
+      return models;
+    }
+    return [
+      preferred,
+      for (final m in models)
+        if (m != preferred) m,
+    ];
+  }
 
   String _errorFrom(http.Response res) {
     try {
@@ -52,45 +96,220 @@ class GroqService {
     return http
         .post(Uri.parse(_endpoint),
             headers: _headers, body: jsonEncode(payload))
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 25));
+  }
+
+  /// One chat call with the full fallback chain:
+  /// 400/403/404 (model unavailable for this key) and 429 (rate
+  /// limited on that model) move on to the next model; 401 means
+  /// the key itself is wrong, so stop immediately. Any 200 records
+  /// [workingModel] and notifies [onModelUsed].
+  Future<_ChatOutcome> _chatWithFallback(
+      Map<String, dynamic> Function(String model) payloadFor) async {
+    String? lastError;
+    var sawRateLimit = false;
+    for (final model in _chain) {
+      final http.Response res;
+      try {
+        res = await _chat(payloadFor(model));
+      } catch (_) {
+        // No network / timeout — another model will not fix that.
+        return const _ChatOutcome(
+            error: 'Could not reach Groq. Check your internet '
+                'and try again.');
+      }
+      if (res.statusCode == 200) {
+        workingModel = model;
+        onModelUsed?.call(model);
+        return _ChatOutcome(response: res);
+      }
+      if (res.statusCode == 401) {
+        return const _ChatOutcome(
+            error: 'Groq rejected this key (401). Copy it again '
+                'from console.groq.com.');
+      }
+      if (res.statusCode == 429) {
+        sawRateLimit = true;
+        lastError = _errorFrom(res);
+        continue;
+      }
+      if (res.statusCode == 400 ||
+          res.statusCode == 403 ||
+          res.statusCode == 404 ||
+          res.statusCode >= 500) {
+        lastError = _errorFrom(res);
+        continue;
+      }
+      return _ChatOutcome(error: _errorFrom(res));
+    }
+    if (sawRateLimit) {
+      return const _ChatOutcome(
+          error: 'Groq rate limit hit (429) on every model. '
+              'Wait a minute and try again.');
+    }
+    return _ChatOutcome(
+        error: lastError ??
+            'No Groq model is available for this key right now.');
+  }
+
+  /// gpt-oss models reason before answering; low effort keeps a
+  /// money parse fast and leaves the token budget for the JSON.
+  /// Only sent to gpt-oss — other models may reject the field.
+  Map<String, dynamic> _payload(
+    String model, {
+    required List<Map<String, String>> messages,
+    required int maxTokens,
+    bool json = false,
+  }) {
+    return {
+      'model': model,
+      'temperature': 0,
+      'max_tokens': maxTokens,
+      if (model.startsWith('openai/gpt-oss'))
+        'reasoning_effort': 'low',
+      if (json) 'response_format': {'type': 'json_object'},
+      'messages': messages,
+    };
+  }
+
+  /// Succeeds if ANY model in the chain answers. Returns the model
+  /// that worked so Settings can show/persist it.
+  Future<({String? error, String? model})> testKeyDetailed() async {
+    if (!hasKey) return (error: 'Paste a key first.', model: null);
+    if (!_cleanKey.startsWith('gsk_')) {
+      return (
+        error:
+            'That does not look like a Groq key — it should start with gsk_.',
+        model: null,
+      );
+    }
+    final outcome = await _chatWithFallback(
+      (model) => _payload(
+        model,
+        // Reasoning models need a little room even for a ping.
+        maxTokens: 32,
+        messages: [
+          {'role': 'user', 'content': 'hi'},
+        ],
+      ),
+    );
+    if (outcome.response != null) {
+      return (error: null, model: workingModel);
+    }
+    return (error: outcome.error, model: null);
   }
 
   /// Returns null error when the key works, otherwise a real,
   /// human-readable reason (shown in Settings).
-  Future<String?> testKey() async {
-    if (!hasKey) return 'Paste a key first.';
-    if (!_cleanKey.startsWith('gsk_')) {
-      return 'That does not look like a Groq key — it should start with gsk_.';
+  Future<String?> testKey() async => (await testKeyDetailed()).error;
+
+  /// One JSON-object chat with the fallback chain. Extraction is
+  /// forgiving: code fences, <think> blocks and reasoning text
+  /// before the first "{" are all stripped.
+  Future<({Map<String, dynamic>? json, String? error})> chatJson(
+    String system,
+    String user, {
+    int maxTokens = 1600,
+  }) async {
+    if (!hasKey) {
+      return (json: null, error: 'No Groq key saved.');
     }
-    try {
-      var res = await _chat({
-        'model': primaryModel,
-        'max_tokens': 1,
-        'messages': [
-          {'role': 'user', 'content': 'hi'},
+    final outcome = await _chatWithFallback(
+      (model) => _payload(
+        model,
+        maxTokens: maxTokens,
+        json: true,
+        messages: [
+          {'role': 'system', 'content': system},
+          {'role': 'user', 'content': user},
         ],
-      });
-      if (res.statusCode == 400) {
-        // Model unavailable for this account — try the small one.
-        res = await _chat({
-          'model': fallbackModel,
-          'max_tokens': 1,
-          'messages': [
-            {'role': 'user', 'content': 'hi'},
-          ],
-        });
+      ),
+    );
+    final res = outcome.response;
+    if (res == null) return (json: null, error: outcome.error);
+    try {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final choices = body['choices'] as List<dynamic>?;
+      if (choices == null || choices.isEmpty) {
+        return (json: null, error: 'Groq returned nothing.');
       }
-      if (res.statusCode == 200) return null;
-      if (res.statusCode == 401) {
-        return 'Groq rejected this key (401). Copy it again from console.groq.com.';
+      final message = (choices.first as Map)['message'];
+      final content = _contentText(
+          message is Map ? message['content'] : null);
+      if (content == null || content.trim().isEmpty) {
+        return (json: null, error: 'Groq returned nothing.');
       }
-      if (res.statusCode == 429) {
-        return 'Groq rate limit hit (429). Wait a minute and test again.';
+      final parsed = _extractJson(content);
+      if (parsed == null) {
+        return (
+          json: null,
+          error: 'Groq returned something unreadable. Try again.'
+        );
       }
-      return _errorFrom(res);
-    } catch (e) {
-      return 'Could not reach Groq. Check your internet and try again.';
+      return (json: parsed, error: null);
+    } catch (_) {
+      return (
+        json: null,
+        error: 'Groq returned something unreadable. Try again.'
+      );
     }
+  }
+
+  /// Message content is normally a string, but some models return
+  /// a list of parts — join the text parts either way.
+  String? _contentText(dynamic content) {
+    if (content is String) return content;
+    if (content is List) {
+      final parts = <String>[];
+      for (final part in content) {
+        if (part is String) {
+          parts.add(part);
+        } else if (part is Map && part['text'] is String) {
+          parts.add(part['text'] as String);
+        }
+      }
+      return parts.isEmpty ? null : parts.join();
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? _extractJson(String content) {
+    var text = content
+        .replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '')
+        .replaceAll('```json', '')
+        .replaceAll('```', '')
+        .trim();
+    final start = text.indexOf('{');
+    final listStart = text.indexOf('[');
+    // A bare list answer gets wrapped so callers always see a map.
+    if (listStart >= 0 && (start < 0 || listStart < start)) {
+      final end = text.lastIndexOf(']');
+      if (end > listStart) {
+        try {
+          final decoded = jsonDecode(text.substring(listStart, end + 1));
+          if (decoded is List) return {'entries': decoded};
+        } catch (_) {}
+      }
+    }
+    if (start < 0) return null;
+    final end = text.lastIndexOf('}');
+    if (end <= start) return null;
+    text = text.substring(start, end + 1);
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      // One repair attempt: trailing commas before } or ].
+      try {
+        final repaired =
+            text.replaceAll(RegExp(r',\s*([}\]])'), r'$1');
+        final decoded = jsonDecode(repaired);
+        if (decoded is Map<String, dynamic>) return decoded;
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+    return null;
   }
 
   String _systemPrompt(List<CategoryDef> categories) {
@@ -115,7 +334,7 @@ Rules:
 4. CATEGORIES: pick the best existing categoryId. If nothing fits, set categoryId to a short slug and newCategoryLabel to a clean English label (e.g. "Cigarettes", "Subscriptions", "Gifts") with newCategoryIcon one of: transport, food, groceries, home, mobile, study, health, gaming, hangout, smoking, shopping, gift, travel, bills, clothes, fitness, pet, work, heart, receipt. Never force a wrong category.
 5. DEBTS: "Rahim ke 500 taka dhar dilam" / "lent Rahim 500" => kind debt, direction owedToMe, person Rahim. "Rahim er kach theke 500 dhar nilam" / "I owe Rahim 500" / "Rahim amar kache 500 pabe" => kind debt, direction iOwe. "Rahim amar kach theke 500 pabe" also iOwe. Paying back / receiving back is still a debt entry with the matching direction.
 6. DATES: ajke/today=$todayStr, gotokal/yesterday=day before, kalke/tomorrow=day after, "3 din age"=3 days ago. Default today.
-7. NOTE: short clean English note, title case, no amount, no date words. "ajke 120 taka rickshaw" => "Rickshaw". Keep proper nouns.
+7. NOTE = an organized title, never a transcript: 1-4 words, clean English, title case, singular item, no amount, no date words, no filler ("ami", "ajke", "khoroch", "kinlam", "taka"). Translate Banglish/Bangla items: cha/চা => "Tea", rickshaw bhara => "Rickshaw fare", bus bhara => "Bus fare", bazar => "Groceries", oshudh => "Medicine", boi => "Book", nasta => "Breakfast", khabar => "Meal", cigarette => "Cigarette". Messy input like "ajke sokale 2 ta cigarette khaisi 40 taka" => note "Cigarette". Keep proper nouns exactly (Blood Strike, bKash, Pathao, a person's name in a gift). For debts use "Loan to <person>" or "Borrowed from <person>".
 8. If there is genuinely no amount or no money intent, return {"entries":[]}.
 9. Never invent amounts. Never explain. JSON only.''';
   }
@@ -123,65 +342,59 @@ Rules:
   Future<GroqResult> parseAll(
       String text, List<CategoryDef> categories) async {
     if (!hasKey) return const GroqResult([], error: 'No Groq key saved.');
-    try {
-      Map<String, dynamic> payload(String model) => {
-            'model': model,
-            'temperature': 0,
-            'response_format': {'type': 'json_object'},
-            'messages': [
-              {'role': 'system', 'content': _systemPrompt(categories)},
-              {'role': 'user', 'content': text},
-            ],
-          };
-      var res = await _chat(payload(primaryModel));
-      if (res.statusCode == 400) {
-        res = await _chat(payload(fallbackModel));
-      }
-      if (res.statusCode != 200) {
-        return GroqResult([], error: _errorFrom(res));
-      }
-      final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final choices = body['choices'] as List<dynamic>?;
-      if (choices == null || choices.isEmpty) {
-        return const GroqResult([], error: 'Groq returned nothing.');
-      }
-      final content =
-          (choices.first as Map)['message']['content'] as String;
-      final parsed = jsonDecode(content) as Map<String, dynamic>;
-      final rawEntries = parsed['entries'] as List<dynamic>? ?? const [];
-      final today = DateTime.now();
-      final entries = <ParsedEntry>[];
-      for (final raw in rawEntries) {
-        if (raw is! Map) continue;
-        final amount = raw['amount'];
-        if (amount is! num || amount <= 0) continue;
-        final isDebt = raw['kind'] == 'debt';
-        entries.add(ParsedEntry(
-          kind: isDebt ? EntryKind.debt : EntryKind.expense,
-          amount: amount.toDouble(),
-          categoryId:
-              (raw['categoryId'] as String?)?.trim().isNotEmpty == true
-                  ? raw['categoryId'] as String
-                  : 'other',
-          newCategoryLabel: raw['newCategoryLabel'] as String?,
-          newCategoryIcon: raw['newCategoryIcon'] as String?,
-          note: ((raw['note'] as String?)?.trim().isNotEmpty == true)
-              ? (raw['note'] as String).trim()
-              : cleanNote(text),
-          date: DateTime.tryParse(raw['date'] as String? ?? '') ??
-              DateTime(today.year, today.month, today.day),
-          person: raw['person'] as String?,
-          direction: raw['direction'] == 'iOwe'
-              ? DebtDirection.iOwe
-              : raw['direction'] == 'owedToMe'
-                  ? DebtDirection.owedToMe
-                  : null,
-        ));
-      }
-      return GroqResult(entries);
-    } catch (e) {
-      return const GroqResult([],
-          error: 'Could not reach Groq. Saved with the offline parser.');
+    final result = await chatJson(_systemPrompt(categories), text);
+    final parsed = result.json;
+    if (parsed == null) {
+      return GroqResult(
+          [], error: result.error ?? 'Groq returned nothing.');
     }
+    final rawEntries = parsed['entries'] as List<dynamic>? ?? const [];
+    final today = DateTime.now();
+    final entries = <ParsedEntry>[];
+    for (final raw in rawEntries) {
+      if (raw is! Map) continue;
+      final amount = _amountOf(raw['amount']);
+      if (amount == null || amount <= 0) continue;
+      final isDebt = raw['kind']?.toString().toLowerCase() == 'debt';
+      final rawCategory = _stringOf(raw['categoryId']);
+      final rawNote = _stringOf(raw['note']);
+      final person = _stringOf(raw['person']);
+      entries.add(ParsedEntry(
+        kind: isDebt ? EntryKind.debt : EntryKind.expense,
+        amount: amount,
+        categoryId: rawCategory == null
+            ? 'other'
+            : slugifyCategory(rawCategory),
+        newCategoryLabel: _stringOf(raw['newCategoryLabel']),
+        newCategoryIcon: _stringOf(raw['newCategoryIcon']),
+        // cleanNote re-organizes even an AI title ("cha" -> "Tea"),
+        // so saved notes stay tidy whichever path produced them.
+        note: cleanNote(rawNote ?? text),
+        date: DateTime.tryParse(raw['date']?.toString() ?? '') ??
+            DateTime(today.year, today.month, today.day),
+        person: person,
+        direction: raw['direction'] == 'iOwe'
+            ? DebtDirection.iOwe
+            : raw['direction'] == 'owedToMe'
+                ? DebtDirection.owedToMe
+                : null,
+      ));
+    }
+    return GroqResult(entries);
+  }
+
+  double? _amountOf(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      return double.tryParse(
+          value.replaceAll(RegExp(r'[,\s]|taka|tk|৳'), ''));
+    }
+    return null;
+  }
+
+  String? _stringOf(dynamic value) {
+    if (value == null) return null;
+    final s = value.toString().trim();
+    return s.isEmpty || s == 'null' ? null : s;
   }
 }
