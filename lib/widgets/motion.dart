@@ -33,7 +33,9 @@ class _PressScaleState extends State<PressScale> {
       onTap: widget.onTap == null
           ? null
           : () {
-              if (widget.haptic) HapticFeedback.selectionClick();
+              if (widget.haptic) {
+                HapticFeedback.selectionClick();
+              }
               widget.onTap!();
             },
       child: AnimatedScale(
@@ -61,7 +63,9 @@ class AnimatedTaka extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
-    if (reduce) return Text(format(value), style: style);
+    if (reduce) {
+      return Text(format(value), style: style);
+    }
     return TweenAnimationBuilder<double>(
       tween: Tween(end: value),
       duration: K.slow,
@@ -97,9 +101,11 @@ class _StaggerInState extends State<StaggerIn>
   @override
   void initState() {
     super.initState();
-    final delay = Duration(milliseconds: 40 * widget.index.clamp(0, 10));
+    final delay = Duration(milliseconds: 40 * widget.index.clamp(0, 10).toInt());
     Future.delayed(delay, () {
-      if (mounted) _c.forward();
+      if (mounted) {
+        _c.forward();
+      }
     });
   }
 
@@ -111,7 +117,9 @@ class _StaggerInState extends State<StaggerIn>
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
     return FadeTransition(
       opacity: _fade,
       child: SlideTransition(position: _slide, child: widget.child),
@@ -209,7 +217,7 @@ class GrowBar extends StatelessWidget {
               duration: K.slow,
               curve: K.ease,
               height: 6,
-              width: constraints.maxWidth * fraction.clamp(0.0, 1.0),
+              width: constraints.maxWidth * fraction.clamp(0.0, 1.0).toDouble(),
               decoration: BoxDecoration(
                 color: color,
                 borderRadius: BorderRadius.circular(999),
