@@ -41,7 +41,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _saveKey() async {
     await widget.store.setGroqKey(_key.text);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() => _keyStatus = 'Key save holo, phone ei thakbe');
   }
 
@@ -51,14 +53,18 @@ class _SettingsPageState extends State<SettingsPage> {
       _keyStatus = null;
     });
     final ok = await GroqService(_key.text).testKey();
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _testing = false;
       _keyStatus = ok
           ? 'Groq cholche, ekhon banglay bollei bujhbe'
           : 'Key ta kaj korlo na — abar check koro, na holeo local parser cholbe';
     });
-    if (ok) await widget.store.setGroqKey(_key.text);
+    if (ok) {
+      await widget.store.setGroqKey(_key.text);
+    }
   }
 
   @override
@@ -225,7 +231,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   Wrap(
                     spacing: K.s8,
                     children: [
-                      for (final (mode, label) in [
+                      for (final (mode, label) in const [
                         (ThemeMode.system, 'Phone er moto'),
                         (ThemeMode.light, 'Light'),
                         (ThemeMode.dark, 'Dark'),
