@@ -114,7 +114,9 @@ String _extractCategory(String text) {
   final lower = text.toLowerCase();
   for (final entry in _categoryKeywords.entries) {
     for (final kw in entry.value) {
-      if (lower.contains(kw)) return entry.key;
+      if (lower.contains(kw)) {
+        return entry.key;
+      }
     }
   }
   return 'onno';
@@ -141,7 +143,9 @@ String _cleanNote(String text) {
       .replaceAll(RegExp(r'(আজকে|আজ|গতকাল|কালকে)'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  if (note.isEmpty) note = text.trim();
+  if (note.isEmpty) {
+    note = text.trim();
+  }
   // Prothom okkhor boro
   return note[0].toUpperCase() + note.substring(1);
 }
@@ -150,9 +154,13 @@ String _cleanNote(String text) {
 /// user ke amount jiggesh korbe, khoroch hariye jabe na.
 ParsedExpense? parseLocally(String text) {
   final trimmed = text.trim();
-  if (trimmed.isEmpty) return null;
+  if (trimmed.isEmpty) {
+    return null;
+  }
   final amount = _extractAmount(trimmed);
-  if (amount == null || amount <= 0) return null;
+  if (amount == null || amount <= 0) {
+    return null;
+  }
   return ParsedExpense(
     amount: amount,
     categoryId: _extractCategory(trimmed),
