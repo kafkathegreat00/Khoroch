@@ -1,63 +1,67 @@
 // ignore_for_file: type=lint
-// Style-only lints off for this file: CI analyze fails on info lints,
-// real errors/warnings still show. See analysis_options.yaml.
-// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, prefer_const_constructors_in_immutables, avoid_unnecessary_containers, sized_box_for_whitespace, sort_child_properties_last, use_build_context_synchronously, deprecated_member_use, unnecessary_string_escapes, avoid_function_literals_in_foreach_calls, unused_import, unused_local_variable, unused_field, unused_element, dead_code, unnecessary_null_comparison, invalid_null_aware_operator, dead_null_aware_expression, unnecessary_import
-
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Salman design system tokens — Khoroch.
+/// Salman design system tokens — Khoroch v2.
 /// Quiet canvas, one loud thing. Accent functional only.
-/// Signature mechanism: prottek categoryr nijer ink colour,
-/// khoroch er gaye quiet wash hisebe thake.
+/// Signature: every category carries its own ink colour.
 class K {
-  // spacing — 4/8 grid only
   static const double s4 = 4, s8 = 8, s12 = 12, s16 = 16;
   static const double s24 = 24, s32 = 32, s48 = 48;
-  // radius — shape means type
   static const double r12 = 12, r16 = 16, r28 = 28;
-  // motion
   static const Duration micro = Duration(milliseconds: 100);
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration med = Duration(milliseconds: 300);
   static const Duration slow = Duration(milliseconds: 500);
+  static const Duration slower = Duration(milliseconds: 800);
   static const Curve ease = Curves.easeOutCubic;
+  static const Curve spring = Curves.easeOutBack;
 }
 
 class InkTone {
-  final Color bg, surface, text, textMuted, line, primary, onPrimary, danger;
+  final Color bg, surface, surface2, text, textMuted, line;
+  final Color primary, onPrimary, danger, success, warning;
   const InkTone({
     required this.bg,
     required this.surface,
+    required this.surface2,
     required this.text,
     required this.textMuted,
     required this.line,
     required this.primary,
     required this.onPrimary,
     required this.danger,
+    required this.success,
+    required this.warning,
   });
 
   static const light = InkTone(
     bg: Color(0xFFFAF8F4),
     surface: Color(0xFFF1EDE4),
+    surface2: Color(0xFFE7E0D2),
     text: Color(0xFF1C1A16),
     textMuted: Color(0xFF6E675C),
     line: Color(0x141C1A16),
     primary: Color(0xFF1E5B3F),
     onPrimary: Color(0xFFF4F7F2),
     danger: Color(0xFFB3261E),
+    success: Color(0xFF1E5B3F),
+    warning: Color(0xFF9A6A12),
   );
 
   static const dark = InkTone(
     bg: Color(0xFF141311),
     surface: Color(0xFF1E1C19),
+    surface2: Color(0xFF2A2723),
     text: Color(0xFFF0EBE1),
     textMuted: Color(0xFFA39A8C),
     line: Color(0x1AF0EBE1),
     primary: Color(0xFF7FC8A4),
     onPrimary: Color(0xFF0E2418),
     danger: Color(0xFFF2B8B5),
+    success: Color(0xFF7FC8A4),
+    warning: Color(0xFFE3B341),
   );
 
   static InkTone of(BuildContext context) =>
@@ -110,12 +114,13 @@ ThemeData khorochTheme(Brightness brightness) {
       ),
       bodySmall: sans.bodySmall?.copyWith(
         fontSize: 13,
+        height: 1.4,
         color: ink.textMuted,
       ),
       labelSmall: sans.labelSmall?.copyWith(
         fontSize: 12,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.6,
         color: ink.textMuted,
       ),
     ),
