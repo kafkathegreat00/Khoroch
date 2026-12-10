@@ -18,7 +18,9 @@ class Store extends ChangeNotifier {
   static const _budgetKey = 'monthly_budget';
   static const _themeKey = 'theme_mode';
   static const _nameKey = 'user_name';
-  static const _onboardedKey = 'onboarded_v4';
+  // v6: fresh key so everyone who never saw the landing (incl.
+  // restored backups carrying the old flag) sees it once, with Skip.
+  static const _onboardedKey = 'onboarded_v6_landing';
 
   List<Expense> expenses = [];
   List<Debt> debts = [];
