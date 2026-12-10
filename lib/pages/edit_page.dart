@@ -10,6 +10,7 @@ import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/motion.dart';
+import '../widgets/salu_icons.dart';
 
 /// Add / edit expense — dedicated full page, English UI.
 /// One loud thing: the amount, in the category's own ink.
@@ -187,7 +188,7 @@ class _EditPageState extends State<EditPage> {
                           child: const SizedBox(
                             width: 48,
                             height: 48,
-                            child: Icon(Icons.arrow_back_rounded),
+                            child: SaluIcon(SaluIconKind.back),
                           ),
                         ),
                         Text(
@@ -210,10 +211,10 @@ class _EditPageState extends State<EditPage> {
                                   transitionBuilder: (child, anim) =>
                                       ScaleTransition(
                                           scale: anim, child: child),
-                                  child: Icon(
+                                  child: SaluIcon(
                                     _pinned
-                                        ? Icons.push_pin_rounded
-                                        : Icons.push_pin_outlined,
+                                        ? SaluIconKind.pin
+                                        : SaluIconKind.pin,
                                     key: ValueKey(_pinned),
                                     color: _pinned ? cat.ink : ink.textMuted,
                                   ),
@@ -329,7 +330,7 @@ class _EditPageState extends State<EditPage> {
                                                     mainAxisSize:
                                                         MainAxisSize.min,
                                                     children: [
-                                                      Icon(
+                                                      SaluIcon(
                                                           Icons
                                                               .history_rounded,
                                                           size: 15,
@@ -437,7 +438,7 @@ class _EditPageState extends State<EditPage> {
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
-                                            Icon(
+                                            SaluIcon(
                                                 Icons
                                                     .calendar_today_outlined,
                                                 size: 18,
@@ -482,7 +483,7 @@ class _EditPageState extends State<EditPage> {
                                 height: 48,
                                 child: Row(
                                   children: [
-                                    Icon(Icons.delete_outline_rounded,
+                                    SaluIcon(SaluIconKind.delete,
                                         size: 20, color: ink.danger),
                                     const SizedBox(width: K.s12),
                                     Text('Delete expense',
@@ -504,7 +505,7 @@ class _EditPageState extends State<EditPage> {
                       label: _amountValue > 0
                           ? 'Save ${taka(_amountValue)}'
                           : (_isNew ? 'Save expense' : 'Save changes'),
-                      icon: Icons.check_rounded,
+                      icon: SaluIconKind.check,
                       busy: _saving,
                       onTap: _save,
                     ),

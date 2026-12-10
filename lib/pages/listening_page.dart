@@ -13,6 +13,7 @@ import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/motion.dart';
+import '../widgets/salu_icons.dart';
 
 /// AI Voice mode. You are in control: nothing auto-saves and
 /// nothing auto-stops into a save. Stop when you want, edit the
@@ -252,10 +253,10 @@ class _ListeningPageState extends State<ListeningPage>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    SaluIcon(
                       a.destructive
-                          ? Icons.delete_outline_rounded
-                          : Icons.auto_awesome_rounded,
+                          ? SaluIconKind.delete
+                          : SaluIconKind.spark,
                       size: 20,
                       color: a.destructive ? ink.danger : ink.primary,
                     ),
@@ -451,7 +452,7 @@ class _ListeningPageState extends State<ListeningPage>
                     child: const SizedBox(
                       width: 48,
                       height: 48,
-                      child: Icon(Icons.close_rounded),
+                      child: SaluIcon(SaluIconKind.close),
                     ),
                   ),
                   Text('AI Voice', style: theme.textTheme.titleMedium),
@@ -592,10 +593,10 @@ class _ListeningPageState extends State<ListeningPage>
                                         child: FadeTransition(
                                             opacity: anim, child: child),
                                       ),
-                                      child: Icon(
+                                      child: SaluIcon(
                                         _busy
-                                            ? Icons.auto_awesome_rounded
-                                            : Icons.mic_rounded,
+                                            ? SaluIconKind.spark
+                                            : SaluIconKind.mic,
                                         key: ValueKey(_busy),
                                         color: _listening
                                             ? ink.onPrimary
@@ -706,7 +707,7 @@ class _ListeningPageState extends State<ListeningPage>
                                     decoration: BoxDecoration(
                                         color: ink.primary,
                                         shape: BoxShape.circle),
-                                    child: Icon(Icons.auto_awesome_rounded,
+                                    child: SaluIcon(SaluIconKind.spark,
                                         color: ink.onPrimary, size: 21),
                                   ),
                                   const SizedBox(width: K.s12),
@@ -726,7 +727,7 @@ class _ListeningPageState extends State<ListeningPage>
                       const SizedBox(height: K.s12),
                       Row(
                         children: [
-                          Icon(Icons.info_outline_rounded,
+                          SaluIcon(SaluIconKind.info,
                               size: 18, color: ink.warning),
                           const SizedBox(width: K.s8),
                           Expanded(
@@ -750,7 +751,7 @@ class _ListeningPageState extends State<ListeningPage>
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.auto_awesome_rounded,
+                            SaluIcon(SaluIconKind.spark,
                                 color: ink.primary, size: 22),
                             const SizedBox(width: K.s12),
                             Expanded(
@@ -798,7 +799,7 @@ class _ListeningPageState extends State<ListeningPage>
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.refresh_rounded,
+                                    SaluIcon(SaluIconKind.refresh,
                                         size: 14, color: ink.primary),
                                     const SizedBox(width: K.s4),
                                     Text('Re-read words',
@@ -861,7 +862,7 @@ class _ListeningPageState extends State<ListeningPage>
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.refresh_rounded,
+                                SaluIcon(SaluIconKind.refresh,
                                     color: ink.text, size: 21),
                                 const SizedBox(width: K.s8),
                                 Text('Retry',
@@ -892,10 +893,10 @@ class _ListeningPageState extends State<ListeningPage>
                             duration: K.fast,
                             transitionBuilder: (child, anim) =>
                                 ScaleTransition(scale: anim, child: child),
-                            child: Icon(
+                            child: SaluIcon(
                               _listening
-                                  ? Icons.stop_rounded
-                                  : Icons.mic_rounded,
+                                  ? SaluIconKind.stop
+                                  : SaluIconKind.mic,
                               key: ValueKey(_listening),
                               color: _listening ? Colors.white : ink.text,
                               size: 26,
@@ -917,8 +918,8 @@ class _ListeningPageState extends State<ListeningPage>
                                     ? 'Save ${_drafts.length} entries'
                                     : 'Save expense',
                     icon: isCommand
-                        ? Icons.auto_awesome_rounded
-                        : Icons.check_rounded,
+                        ? SaluIconKind.spark
+                        : SaluIconKind.check,
                     busy: _busy,
                     onTap: hasText && !_busy ? _save : null,
                   ),

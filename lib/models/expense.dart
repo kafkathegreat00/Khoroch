@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../widgets/salu_icons.dart';
 
 /// A category has its own ink colour — colour is how you recognise
 /// it, not decoration. Built-ins ship with the app; the AI and the
@@ -22,7 +23,7 @@ class CategoryDef {
   });
 
   Color get ink => Color(inkValue);
-  IconData get icon => iconForName(iconName);
+  SaluIconKind get icon => iconForName(iconName);
 
   CategoryDef copyWith({String? label, String? iconName, int? inkValue}) =>
       CategoryDef(
@@ -50,48 +51,48 @@ class CategoryDef {
       );
 }
 
-IconData iconForName(String name) {
+SaluIconKind iconForName(String name) {
   switch (name) {
     case 'transport':
-      return Icons.electric_rickshaw_outlined;
+      return SaluIconKind.transport;
     case 'food':
-      return Icons.restaurant_outlined;
+      return SaluIconKind.food;
     case 'groceries':
-      return Icons.shopping_basket_outlined;
+      return SaluIconKind.groceries;
     case 'home':
-      return Icons.home_outlined;
+      return SaluIconKind.home;
     case 'mobile':
-      return Icons.phone_iphone_outlined;
+      return SaluIconKind.mobile;
     case 'study':
-      return Icons.menu_book_outlined;
+      return SaluIconKind.study;
     case 'health':
-      return Icons.medical_services_outlined;
+      return SaluIconKind.health;
     case 'gaming':
-      return Icons.sports_esports_outlined;
+      return SaluIconKind.gaming;
     case 'hangout':
-      return Icons.coffee_outlined;
+      return SaluIconKind.hangout;
     case 'smoking':
-      return Icons.smoking_rooms_outlined;
+      return SaluIconKind.smoking;
     case 'shopping':
-      return Icons.shopping_bag_outlined;
+      return SaluIconKind.shopping;
     case 'gift':
-      return Icons.card_giftcard_outlined;
+      return SaluIconKind.gift;
     case 'travel':
-      return Icons.flight_outlined;
+      return SaluIconKind.travel;
     case 'bills':
-      return Icons.receipt_long_outlined;
+      return SaluIconKind.receipt;
     case 'clothes':
-      return Icons.checkroom_outlined;
+      return SaluIconKind.clothes;
     case 'fitness':
-      return Icons.fitness_center_outlined;
+      return SaluIconKind.fitness;
     case 'pet':
-      return Icons.pets_outlined;
+      return SaluIconKind.pet;
     case 'work':
-      return Icons.work_outline_rounded;
+      return SaluIconKind.work;
     case 'heart':
-      return Icons.favorite_border_rounded;
+      return SaluIconKind.heart;
     default:
-      return Icons.receipt_long_outlined;
+      return SaluIconKind.receipt;
   }
 }
 

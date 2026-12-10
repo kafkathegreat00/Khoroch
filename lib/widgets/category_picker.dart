@@ -6,6 +6,7 @@ import '../models/expense.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import 'motion.dart';
+import 'salu_icons.dart';
 
 /// Horizontal category chips. Colour is identity: unselected, a
 /// category is a quiet surface with its ink on the icon; selected,
@@ -132,11 +133,12 @@ class _CategoryChip extends StatelessWidget {
               children: [
                 AnimatedSwitcher(
                   duration: K.fast,
-                  child: Icon(
+                  child: SaluIcon(
                     category.icon,
                     key: ValueKey(selected),
                     size: 20,
                     color: selected ? onInk : category.ink,
+                    active: selected,
                   ),
                 ),
                 const SizedBox(width: K.s8),
@@ -184,7 +186,7 @@ class _NewCategoryChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, size: 20, color: ink.primary),
+              SaluIcon(SaluIconKind.add, size: 20, color: ink.primary),
               const SizedBox(width: K.s8),
               Text(
                 'New',
@@ -283,8 +285,8 @@ Future<void> _createCategory(
                       color: ink.surface,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: SaluIcon(
+                      SaluIconKind.close,
                       size: 20,
                       color: ink.textMuted,
                     ),
@@ -341,7 +343,7 @@ Future<void> _createCategory(
                                 width: 1.6,
                               ),
                             ),
-                            child: Icon(
+                            child: SaluIcon(
                               iconForName(name),
                               size: 22,
                               color: name == iconName
@@ -355,7 +357,7 @@ Future<void> _createCategory(
                   const SizedBox(height: K.s24),
                   BottomPill(
                     label: creating ? 'Creating' : 'Create category',
-                    icon: Icons.add_rounded,
+                    icon: SaluIconKind.add,
                     busy: creating,
                     onTap: nameController.text.trim().isEmpty
                         ? null

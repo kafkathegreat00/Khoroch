@@ -6,6 +6,7 @@ import '../models/expense.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion.dart';
+import '../widgets/salu_icons.dart';
 
 /// First-open landing: cinematic, typography-led, swipeable.
 /// Dark espresso canvas, porcelain type, clay punctuation.
@@ -62,30 +63,30 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final pages = <({String kicker, String title, String body, IconData icon})>[
+    final pages = <({String kicker, String title, String body, SaluIconKind icon})>[
       (
         kicker: 'KHOROCH',
         title: 'Speak\nBangla.',
         body: '“Ajke 120 taka rickshaw” — logged, categorised, titled cleanly in English.',
-        icon: Icons.mic_none_rounded,
+        icon: SaluIconKind.mic,
       ),
       (
         kicker: 'AI THAT ACTS',
         title: 'Just\ncommand it.',
         body: '“Last khoroch delete koro.” “Budget 8000 kore dao.” It understands and does it.',
-        icon: Icons.auto_awesome_outlined,
+        icon: SaluIconKind.spark,
       ),
       (
         kicker: 'DEBTS + INSIGHTS',
         title: 'Every taka,\naccounted.',
         body: 'Who owes whom, where the month went, what is safe to spend today.',
-        icon: Icons.insights_outlined,
+        icon: SaluIconKind.insights,
       ),
       (
         kicker: 'ONE LAST THING',
         title: 'What should\nI call you?',
         body: '',
-        icon: Icons.person_outline_rounded,
+        icon: SaluIconKind.person,
       ),
     ];
 
@@ -133,7 +134,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(p.icon, color: _clay, size: 34),
+                            SaluIcon(p.icon, color: _clay, size: 34),
                             const SizedBox(height: K.s24),
                             Text(p.kicker,
                                 style: theme.textTheme.labelSmall?.copyWith(
@@ -235,7 +236,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800)),
                           const SizedBox(width: K.s8),
-                          const Icon(Icons.arrow_forward_rounded,
+                          SaluIcon(SaluIconKind.forward,
                               color: _bg, size: 20),
                         ],
                       ),

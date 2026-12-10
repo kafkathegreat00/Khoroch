@@ -8,6 +8,7 @@ import '../models/expense.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion.dart';
+import '../widgets/salu_icons.dart';
 
 /// Who owes whom — one loud number (the net), then people.
 /// Settle a whole person in one tap, undo from the toast.
@@ -117,7 +118,7 @@ class DebtsPage extends StatelessWidget {
                               label: 'Owed to you',
                               value: owed,
                               color: ink.success,
-                              icon: Icons.south_west_rounded,
+                              icon: SaluIconKind.arrowIn,
                               alignEnd: false,
                             ),
                           ),
@@ -126,7 +127,7 @@ class DebtsPage extends StatelessWidget {
                               label: 'You owe',
                               value: owe,
                               color: ink.danger,
-                              icon: Icons.north_east_rounded,
+                              icon: SaluIconKind.arrowOut,
                               alignEnd: true,
                             ),
                           ),
@@ -161,7 +162,7 @@ class DebtsPage extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add_rounded, color: ink.onPrimary),
+                          SaluIcon(SaluIconKind.add, color: ink.onPrimary),
                           const SizedBox(width: K.s8),
                           Text(
                             'Add a debt',
@@ -205,7 +206,7 @@ class DebtsPage extends StatelessWidget {
                             color: ink.surface,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.handshake_outlined,
+                          child: SaluIcon(SaluIconKind.debts,
                               size: 40, color: ink.primary),
                         ),
                       ),
@@ -305,7 +306,7 @@ class _DirectionFigure extends StatelessWidget {
   final String label;
   final double value;
   final Color color;
-  final IconData icon;
+  final SaluIconKind icon;
   final bool alignEnd;
   const _DirectionFigure({
     required this.label,
@@ -325,7 +326,7 @@ class _DirectionFigure extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
+            SaluIcon(icon, size: 16, color: color),
             const SizedBox(width: K.s4),
             Text(label, style: theme.textTheme.bodySmall),
           ],
@@ -447,7 +448,7 @@ class _PersonGroup extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.done_all_rounded,
+                      SaluIcon(SaluIconKind.doneAll,
                           size: 17, color: ink.primary),
                       const SizedBox(width: K.s4),
                       Text('Settle all',
@@ -520,7 +521,7 @@ class _DebtRow extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: K.s24),
-        child: Icon(Icons.delete_outline_rounded, color: ink.danger),
+        child: SaluIcon(SaluIconKind.delete, color: ink.danger),
       ),
       child: PressScale(
         shrink: 0.985,
@@ -568,7 +569,7 @@ class _DebtRow extends StatelessWidget {
                           transitionBuilder: (child, anim) =>
                               ScaleTransition(scale: anim, child: child),
                           child: debt.settled
-                              ? Icon(Icons.check_rounded,
+                              ? SaluIcon(SaluIconKind.check,
                                   key: const ValueKey('done'),
                                   size: 18,
                                   color: ink.onPrimary)
@@ -770,7 +771,7 @@ class _DebtEditPageState extends State<DebtEditPage> {
                       child: const SizedBox(
                         width: 48,
                         height: 48,
-                        child: Icon(Icons.arrow_back_rounded),
+                        child: SaluIcon(SaluIconKind.back),
                       ),
                     ),
                     Text(_isNew ? 'New debt' : 'Edit debt',
@@ -1022,7 +1023,7 @@ class _DebtEditPageState extends State<DebtEditPage> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(Icons.calendar_today_outlined,
+                                        SaluIcon(SaluIconKind.calendar,
                                             size: 18, color: ink.textMuted),
                                         const SizedBox(width: K.s8),
                                         Flexible(
@@ -1060,7 +1061,7 @@ class _DebtEditPageState extends State<DebtEditPage> {
                           height: 48,
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline_rounded,
+                              SaluIcon(SaluIconKind.delete,
                                   size: 20, color: ink.danger),
                               const SizedBox(width: K.s12),
                               Text('Delete debt',
@@ -1080,7 +1081,7 @@ class _DebtEditPageState extends State<DebtEditPage> {
                   label: _amountValue > 0
                       ? 'Save ${taka(_amountValue)}'
                       : (_isNew ? 'Save debt' : 'Save changes'),
-                  icon: Icons.check_rounded,
+                  icon: SaluIconKind.check,
                   busy: _saving,
                   onTap: _save,
                 ),

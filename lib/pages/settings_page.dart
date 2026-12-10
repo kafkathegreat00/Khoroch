@@ -7,6 +7,7 @@ import '../services/groq.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion.dart';
+import '../widgets/salu_icons.dart';
 
 /// Settings — English UI. Groq key + live model chain, budget,
 /// appearance, category management, data export.
@@ -212,7 +213,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.auto_awesome_outlined,
+                          SaluIcon(SaluIconKind.spark,
                               size: 22, color: ink.primary),
                           const SizedBox(width: K.s8),
                           Text('Groq AI key',
@@ -236,7 +237,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.check_rounded,
+                                        SaluIcon(SaluIconKind.check,
                                             size: 14, color: ink.success),
                                         const SizedBox(width: K.s4),
                                         Text('Key set',
@@ -275,7 +276,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 child: SizedBox(
                                   width: 48,
                                   height: 48,
-                                  child: Icon(Icons.content_paste_rounded,
+                                  child: SaluIcon(SaluIconKind.paste,
                                       size: 20, color: ink.textMuted),
                                 ),
                               ),
@@ -290,10 +291,10 @@ class _SettingsPageState extends State<SettingsPage> {
                                     transitionBuilder: (child, anim) =>
                                         ScaleTransition(
                                             scale: anim, child: child),
-                                    child: Icon(
+                                    child: SaluIcon(
                                       _obscure
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
+                                          ? SaluIconKind.eye
+                                          : SaluIconKind.eyeOff,
                                       key: ValueKey(_obscure),
                                       color: ink.textMuted,
                                     ),
@@ -390,10 +391,10 @@ class _SettingsPageState extends State<SettingsPage> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.start,
                                   children: [
-                                    Icon(
+                                    SaluIcon(
                                       _keyOk
-                                          ? Icons.check_circle_rounded
-                                          : Icons.error_outline_rounded,
+                                          ? SaluIconKind.checkCircle
+                                          : SaluIconKind.error,
                                       size: 19,
                                       color:
                                           _keyOk ? ink.success : ink.danger,
@@ -605,7 +606,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.ios_share_rounded,
+                              SaluIcon(SaluIconKind.share,
                                   color: ink.primary, size: 20),
                               const SizedBox(width: K.s8),
                               Text('Export as CSV',
@@ -624,7 +625,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     height: 48,
                     child: Row(
                       children: [
-                        Icon(Icons.replay_rounded,
+                        SaluIcon(SaluIconKind.refresh,
                             size: 20, color: ink.textMuted),
                         const SizedBox(width: K.s12),
                         Text('Replay intro',
@@ -709,7 +710,7 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                           color: Color(inkValue).withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(cat.icon,
+                        child: SaluIcon(cat.icon,
                             color: Color(inkValue), size: 22),
                       ),
                       const SizedBox(width: K.s12),
@@ -755,7 +756,7 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                                   ),
                                 ),
                                 child: inkValue == value
-                                    ? const Icon(Icons.check_rounded,
+                                    ? SaluIcon(SaluIconKind.check,
                                         color: Colors.white, size: 20)
                                     : null,
                               ),
@@ -861,7 +862,7 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.add_rounded, size: 18, color: ink.primary),
+                    SaluIcon(SaluIconKind.add, size: 18, color: ink.primary),
                     const SizedBox(width: K.s4),
                     Text('Add',
                         style: TextStyle(
@@ -900,7 +901,7 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                         child: SizedBox(
                           width: 48,
                           height: 48,
-                          child: Icon(Icons.check_circle_rounded,
+                          child: SaluIcon(SaluIconKind.checkCircle,
                               color: ink.primary),
                         ),
                       ),
@@ -929,7 +930,7 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(c.icon, size: 18, color: c.ink),
+                      SaluIcon(c.icon, size: 18, color: c.ink),
                       const SizedBox(width: K.s8),
                       Text(c.label,
                           style: TextStyle(

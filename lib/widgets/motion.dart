@@ -9,6 +9,7 @@ import 'package:flutter/physics.dart'
 import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
+import 'salu_icons.dart';
 
 double _clamp01(double v) => v.clamp(0.0, 1.0).toDouble();
 
@@ -413,7 +414,7 @@ class FadeSlideIn extends StatelessWidget {
 /// busy state morphs the icon into thinking dots in place.
 class BottomPill extends StatefulWidget {
   final String label;
-  final IconData icon;
+  final SaluIconKind icon;
   final VoidCallback? onTap;
   final bool busy;
   const BottomPill({
@@ -501,7 +502,7 @@ class _BottomPillState extends State<BottomPill> {
                               child: ThinkingDots(color: ink.onPrimary),
                             ),
                           )
-                        : Icon(
+                        : SaluIcon(
                             widget.icon,
                             key: ValueKey(widget.icon),
                             color: fg,

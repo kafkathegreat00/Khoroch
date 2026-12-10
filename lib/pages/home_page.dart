@@ -17,6 +17,7 @@ import 'edit_page.dart';
 import 'listening_page.dart';
 import 'settings_page.dart';
 import 'stats_page.dart';
+import '../widgets/salu_icons.dart';
 
 /// App shell — floating pill navigation, sliding spring indicator.
 /// Order: Home, Debts, Insights, Settings.
@@ -107,21 +108,21 @@ class _FloatingNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
-    final items = <({IconData icon, IconData activeIcon, String label})>[
-      (icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
+    final items = <({SaluIconKind icon, SaluIconKind activeIcon, String label})>[
+      (icon: SaluIconKind.home, activeIcon: SaluIconKind.home, label: 'Home'),
       (
-        icon: Icons.handshake_outlined,
-        activeIcon: Icons.handshake_rounded,
+        icon: SaluIconKind.debts,
+        activeIcon: SaluIconKind.debts,
         label: 'Debts'
       ),
       (
-        icon: Icons.insights_outlined,
-        activeIcon: Icons.insights_rounded,
+        icon: SaluIconKind.insights,
+        activeIcon: SaluIconKind.insights,
         label: 'Insights'
       ),
       (
-        icon: Icons.tune_outlined,
-        activeIcon: Icons.tune_rounded,
+        icon: SaluIconKind.settings,
+        activeIcon: SaluIconKind.settings,
         label: 'Settings'
       ),
     ];
@@ -192,7 +193,7 @@ class _FloatingNav extends StatelessWidget {
                                   child: FadeTransition(
                                       opacity: anim, child: child),
                                 ),
-                                child: Icon(
+                                child: SaluIcon(
                                   i == index
                                       ? items[i].activeIcon
                                       : items[i].icon,
@@ -201,6 +202,7 @@ class _FloatingNav extends StatelessWidget {
                                   color: i == index
                                       ? ink.onPrimary
                                       : ink.textMuted,
+                                  active: i == index,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -215,6 +217,7 @@ class _FloatingNav extends StatelessWidget {
                                   color: i == index
                                       ? ink.onPrimary
                                       : ink.textMuted,
+                                  active: i == index,
                                 ),
                                 child: Text(items[i].label),
                               ),
@@ -342,10 +345,10 @@ class _DashboardState extends State<_Dashboard> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    SaluIcon(
                       a.destructive
-                          ? Icons.delete_outline_rounded
-                          : Icons.auto_awesome_rounded,
+                          ? SaluIconKind.delete
+                          : SaluIconKind.spark,
                       size: 20,
                       color: a.destructive ? ink.danger : ink.primary,
                     ),
@@ -397,7 +400,7 @@ class _DashboardState extends State<_Dashboard> {
               height: 48,
               decoration:
                   BoxDecoration(color: ink.primary, shape: BoxShape.circle),
-              child: Icon(Icons.auto_awesome_rounded,
+              child: SaluIcon(SaluIconKind.spark,
                   color: ink.onPrimary, size: 24),
             ),
             const SizedBox(height: K.s16),
@@ -1115,7 +1118,7 @@ class _DashboardState extends State<_Dashboard> {
                                           ),
                                         ),
                                         const SizedBox(width: K.s12),
-                                        Icon(
+                                        SaluIcon(
                                             store.categoryById(entry.key).icon,
                                             size: 19,
                                             color: store
@@ -1193,7 +1196,7 @@ class _DashboardState extends State<_Dashboard> {
                               style: theme.textTheme.bodyMedium,
                               decoration: InputDecoration(
                                 hintText: 'Search expenses…',
-                                prefixIcon: Icon(Icons.search_rounded,
+                                prefixIcon: SaluIcon(SaluIconKind.search,
                                     color: ink.textMuted, size: 22),
                                 suffixIcon: _search.text.isEmpty
                                     ? null
@@ -1205,7 +1208,7 @@ class _DashboardState extends State<_Dashboard> {
                                         child: SizedBox(
                                           width: 48,
                                           height: 48,
-                                          child: Icon(Icons.close_rounded,
+                                          child: SaluIcon(SaluIconKind.close,
                                               color: ink.textMuted, size: 20),
                                         ),
                                       ),
@@ -1366,20 +1369,20 @@ class _DashboardState extends State<_Dashboard> {
                                     children: [
                                       _MiniChip(
                                         label: 'How much today?',
-                                        icon: Icons.auto_awesome_rounded,
+                                        icon: SaluIconKind.spark,
                                         onTap: () =>
                                             _submit('How much did I spend today?'),
                                       ),
                                       _MiniChip(
                                         label: 'This month on food?',
-                                        icon: Icons.auto_awesome_rounded,
+                                        icon: SaluIconKind.spark,
                                         onTap: () => _submit(
                                             'How much did I spend this month on food?'),
                                       ),
                                       if (store.lastExpense != null)
                                         _MiniChip(
                                           label: 'Delete last entry',
-                                          icon: Icons.delete_outline_rounded,
+                                          icon: SaluIconKind.delete,
                                           onTap: () => _submit(
                                               'Delete the last expense'),
                                         ),
@@ -1388,7 +1391,7 @@ class _DashboardState extends State<_Dashboard> {
                                 ] else if (isCommand) ...[
                                   Row(
                                     children: [
-                                      Icon(Icons.auto_awesome_rounded,
+                                      SaluIcon(SaluIconKind.spark,
                                           color: ink.primary, size: 20),
                                       const SizedBox(width: K.s8),
                                       Expanded(
@@ -1510,7 +1513,7 @@ class _DashboardState extends State<_Dashboard> {
                                         for (final n in suggestions) ...[
                                           _MiniChip(
                                             label: n,
-                                            icon: Icons.history_rounded,
+                                            icon: SaluIconKind.history,
                                             onTap: () => _applySuggestion(n),
                                           ),
                                           const SizedBox(width: K.s8),
@@ -1560,7 +1563,7 @@ class _DashboardState extends State<_Dashboard> {
                               color: ink.primary,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.mic_rounded,
+                            child: SaluIcon(SaluIconKind.mic,
                                 color: ink.onPrimary, size: 24),
                           ),
                         ),
@@ -1628,7 +1631,7 @@ class _DashboardState extends State<_Dashboard> {
                                           : ink.text,
                                       shape: BoxShape.circle,
                                     ),
-                                    child: Icon(Icons.arrow_upward_rounded,
+                                    child: SaluIcon(SaluIconKind.up,
                                         color: text.isEmpty
                                             ? ink.textMuted
                                             : ink.bg,
@@ -1651,7 +1654,7 @@ class _DashboardState extends State<_Dashboard> {
 
 class _MiniChip extends StatelessWidget {
   final String label;
-  final IconData? icon;
+  final SaluIconKind? icon;
   final VoidCallback onTap;
   const _MiniChip({required this.label, this.icon, required this.onTap});
 
@@ -1672,7 +1675,7 @@ class _MiniChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 15, color: ink.primary),
+              SaluIcon(icon!, size: 15, color: ink.primary),
               const SizedBox(width: K.s4),
             ],
             Text(
@@ -1692,7 +1695,7 @@ class _MiniChip extends StatelessWidget {
 
 class _FilterChip extends StatelessWidget {
   final String label;
-  final IconData? icon;
+  final SaluIconKind? icon;
   final bool selected;
   final Color color;
   final VoidCallback onTap;
@@ -1723,7 +1726,7 @@ class _FilterChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon,
+              SaluIcon(icon!,
                   size: 16, color: selected ? Colors.white : color),
               const SizedBox(width: K.s4),
             ],
@@ -1780,7 +1783,7 @@ class _ExpenseRow extends StatelessWidget {
                 style: TextStyle(
                     color: ink.danger, fontWeight: FontWeight.w800)),
             const SizedBox(width: K.s8),
-            Icon(Icons.delete_outline_rounded, color: ink.danger),
+            SaluIcon(SaluIconKind.delete, color: ink.danger),
           ],
         ),
       ),
@@ -1817,7 +1820,7 @@ class _ExpenseRow extends StatelessWidget {
                       cat.ink.withValues(alpha: 0.13), ink.surface),
                   borderRadius: BorderRadius.circular(K.r12),
                 ),
-                child: Icon(cat.icon, size: 21, color: cat.ink),
+                child: SaluIcon(cat.icon, size: 21, color: cat.ink),
               ),
               const SizedBox(width: K.s12),
               Expanded(
@@ -1863,10 +1866,10 @@ class _ExpenseRow extends StatelessWidget {
                       scale: anim,
                       child: FadeTransition(opacity: anim, child: child),
                     ),
-                    child: Icon(
+                    child: SaluIcon(
                       expense.pinned
-                          ? Icons.push_pin_rounded
-                          : Icons.push_pin_outlined,
+                          ? SaluIconKind.pin
+                          : SaluIconKind.pin,
                       key: ValueKey(expense.pinned),
                       size: 20,
                       color: expense.pinned ? cat.ink : ink.textMuted,
@@ -1909,10 +1912,10 @@ class _EmptyState extends StatelessWidget {
               scale: 0.7 + 0.3 * t.clamp(0.0, 1.0),
               child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
             ),
-            child: Icon(
+            child: SaluIcon(
               searching
-                  ? Icons.search_off_rounded
-                  : Icons.receipt_long_outlined,
+                  ? SaluIconKind.searchOff
+                  : SaluIconKind.receipt,
               size: 46,
               color: ink.textMuted,
             ),
@@ -1946,10 +1949,10 @@ class _EmptyState extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  SaluIcon(
                     searching
-                        ? Icons.close_rounded
-                        : Icons.mic_rounded,
+                        ? SaluIconKind.close
+                        : SaluIconKind.mic,
                     size: 19,
                     color: searching ? ink.text : ink.onPrimary,
                   ),

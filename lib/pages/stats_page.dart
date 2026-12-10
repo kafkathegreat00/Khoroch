@@ -7,6 +7,7 @@ import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion.dart';
 import 'edit_page.dart';
+import '../widgets/salu_icons.dart';
 
 /// Insights — the dashboard answers, not just charts:
 /// where did it go, am I on pace, what repeats.
@@ -105,7 +106,7 @@ class _StatsPageState extends State<StatsPage> {
                             color: ink.surface,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.insights_outlined,
+                          child: SaluIcon(SaluIconKind.insights,
                               size: 40, color: ink.primary),
                         ),
                         const SizedBox(height: K.s24),
@@ -212,7 +213,7 @@ class _StatsPageState extends State<StatsPage> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.close_rounded,
+                                        SaluIcon(SaluIconKind.close,
                                             size: 16, color: ink.primary),
                                         const SizedBox(width: K.s4),
                                         Text('Show all',
@@ -301,7 +302,7 @@ class _StatsPageState extends State<StatsPage> {
                       runSpacing: K.s12,
                       children: [
                         _InsightCard(
-                          icon: Icons.calendar_month_outlined,
+                          icon: SaluIconKind.calendar,
                           label: 'Daily average',
                           value: taka(store.dailyAverageThisMonth),
                           sub: 'this month so far',
@@ -309,8 +310,8 @@ class _StatsPageState extends State<StatsPage> {
                         if (delta != null)
                           _InsightCard(
                             icon: delta <= 0
-                                ? Icons.trending_down_rounded
-                                : Icons.trending_up_rounded,
+                                ? SaluIconKind.trendDown
+                                : SaluIconKind.trendUp,
                             label: 'Vs last month',
                             value: '${delta > 0 ? '+' : ''}$delta%',
                             sub:
@@ -321,7 +322,7 @@ class _StatsPageState extends State<StatsPage> {
                           ),
                         if (biggest != null)
                           _InsightCard(
-                            icon: Icons.local_fire_department_outlined,
+                            icon: SaluIconKind.fire,
                             label: 'Biggest expense',
                             value: taka(biggest.amount),
                             sub:
@@ -338,7 +339,7 @@ class _StatsPageState extends State<StatsPage> {
                           ),
                         if (store.safeToSpendPerDay != null)
                           _InsightCard(
-                            icon: Icons.shield_outlined,
+                            icon: SaluIconKind.shield,
                             label: 'Safe to spend',
                             value: taka(store.safeToSpendPerDay!),
                             sub: 'per day, rest of month',
@@ -373,7 +374,7 @@ class _StatsPageState extends State<StatsPage> {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.repeat_rounded,
+                                  SaluIcon(SaluIconKind.repeat,
                                       size: 19, color: ink.textMuted),
                                   const SizedBox(width: K.s12),
                                   Expanded(
@@ -448,7 +449,7 @@ class _StatsPageState extends State<StatsPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.ios_share_rounded,
+                          SaluIcon(SaluIconKind.share,
                               color: ink.primary, size: 21),
                           const SizedBox(width: K.s8),
                           Text('Export as CSV',
@@ -586,7 +587,7 @@ class _BreakdownRow extends StatelessWidget {
                       color: cat.ink.withValues(alpha: selected ? 0.22 : 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(cat.icon, size: 18, color: cat.ink),
+                    child: SaluIcon(cat.icon, size: 18, color: cat.ink),
                   ),
                   const SizedBox(width: K.s12),
                   Expanded(
@@ -629,7 +630,7 @@ class _BreakdownRow extends StatelessWidget {
 }
 
 class _InsightCard extends StatelessWidget {
-  final IconData icon;
+  final SaluIconKind icon;
   final String label;
   final String value;
   final String sub;
@@ -665,7 +666,7 @@ class _InsightCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: color ?? ink.textMuted),
+              SaluIcon(icon, size: 18, color: color ?? ink.textMuted),
               const SizedBox(width: K.s8),
               Expanded(
                 child: Text(label,
@@ -674,7 +675,7 @@ class _InsightCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis),
               ),
               if (onTap != null)
-                Icon(Icons.arrow_forward_rounded,
+                SaluIcon(SaluIconKind.forward,
                     size: 15, color: ink.textMuted),
             ],
           ),
@@ -830,7 +831,7 @@ class _MonthHeatmap extends StatelessWidget {
                   padding: const EdgeInsets.only(top: K.s16),
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today_outlined,
+                      SaluIcon(SaluIconKind.calendar,
                           size: 18, color: ink.primary),
                       const SizedBox(width: K.s8),
                       Expanded(
