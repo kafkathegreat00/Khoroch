@@ -19,7 +19,9 @@ class GroqService {
   /// Parse korte parle ParsedExpense, na parle null —
   /// caller tokhon local parser use korbe.
   Future<ParsedExpense?> parse(String text) async {
-    if (!hasKey) return null;
+    if (!hasKey) {
+      return null;
+    }
     try {
       final today = DateTime.now();
       final res = await http
@@ -51,13 +53,17 @@ class GroqService {
             }),
           )
           .timeout(const Duration(seconds: 12));
-      if (res.statusCode != 200) return null;
+      if (res.statusCode != 200) {
+        return null;
+      }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       final content =
           (body['choices'] as List).first['message']['content'] as String;
       final parsed = jsonDecode(content) as Map<String, dynamic>;
       final amount = parsed['amount'];
-      if (amount is! num || amount <= 0) return null;
+      if (amount is! num || amount <= 0) {
+        return null;
+      }
       return ParsedExpense(
         amount: amount.toDouble(),
         categoryId: parsed['categoryId'] as String? ?? 'onno',
@@ -74,7 +80,9 @@ class GroqService {
 
   /// Settings page e key thik ache kina check.
   Future<bool> testKey() async {
-    if (!hasKey) return false;
+    if (!hasKey) {
+      return false;
+    }
     try {
       final res = await http
           .post(
