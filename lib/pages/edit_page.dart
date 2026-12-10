@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
+import '../services/parser.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/category_picker.dart';
@@ -102,7 +103,7 @@ class _EditPageState extends State<EditPage> {
       categoryId: _categoryId,
       note: _note.text.trim().isEmpty
           ? widget.store.categoryById(_categoryId).label
-          : _note.text.trim(),
+          : cleanNote(_note.text.trim()),
       date: DateTime(_date.year, _date.month, _date.day),
       createdAt: widget.existing?.createdAt ?? now,
       pinned: _pinned,
@@ -559,9 +560,9 @@ class _DateChip extends StatelessWidget {
   }
 }
 
-/// Large serif amount where every digit lands with a small pop.
-/// The real TextField sits on top with transparent glyphs, so input,
-/// cursor and keyboard behave normally while the display animates.
+/// Large serif amount. Visible glyphs, no overlay trick — the old
+/// transparent-field-over-digits stack let the theme's filled
+/// decoration paint a white box over the number (screenshot bug).
 class _DigitAmountField extends StatelessWidget {
   final TextEditingController controller;
   final bool autofocus;
@@ -576,102 +577,53 @@ class _DigitAmountField extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    final style = theme.textTheme.displayLarge!.copyWith(fontSize: 56);
-    final text = controller.text;
-    final display = text.isEmpty ? '0' : text;
-    return Stack(
-      alignment: Alignment.centerLeft,
+    final len = controller.text.length;
+    final size = len > 7 ? 40.0 : len > 5 ? 48.0 : 56.0;
+    final style = theme.textTheme.displayLarge!.copyWith(
+      fontSize: size,
+      height: 1.15,
+      color: ink.text,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            AnimatedDefaultTextStyle(
-              duration: K.med,
-              style: theme.textTheme.headlineMedium!
-                  .copyWith(color: inkColor, fontSize: 30),
-              child: const Text('৳'),
-            ),
-            const SizedBox(width: K.s8),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    for (var i = 0; i < display.length; i++)
-                      _PopDigit(
-                        // Keyed from the right so existing digits keep
-                        // their identity; only the new one pops.
-                        key: ValueKey(
-                            '${display.length - i}-${display[i]}'),
-                        char: display[i],
-                        style: style.copyWith(
-                          color: text.isEmpty ? ink.textMuted : ink.text,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        AnimatedDefaultTextStyle(
+          duration: K.med,
+          style: theme.textTheme.headlineMedium!
+              .copyWith(color: inkColor, fontSize: 32),
+          child: const Text('৳'),
         ),
-        Positioned.fill(
-          child: Padding(
-            // Sit the invisible field over the digits (past the ৳).
-            padding: const EdgeInsets.only(left: 34),
-            child: TextField(
-              controller: controller,
-              autofocus: autofocus,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                LengthLimitingTextInputFormatter(10),
-              ],
-              cursorColor: inkColor,
-              style: style.copyWith(color: Colors.transparent),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
+        const SizedBox(width: K.s8),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            autofocus: autofocus,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              LengthLimitingTextInputFormatter(10),
+            ],
+            cursorColor: inkColor,
+            style: style,
+            strutStyle: StrutStyle(
+              fontSize: size,
+              height: 1.15,
+              forceStrutHeight: true,
+            ),
+            decoration: InputDecoration(
+              hintText: '0',
+              hintStyle: style.copyWith(color: ink.textMuted),
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: K.s8),
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PopDigit extends StatelessWidget {
-  final String char;
-  final TextStyle style;
-  const _PopDigit({super.key, required this.char, required this.style});
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return Text(char, style: style);
-    }
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: K.med,
-      curve: K.ease,
-      builder: (context, t, child) => Transform.translate(
-        offset: Offset(0, 10 * (1 - t)),
-        child: Transform.scale(
-          scale: 0.82 + 0.18 * t,
-          alignment: Alignment.bottomCenter,
-          child: Opacity(opacity: t.clamp(0.0, 1.0).toDouble(), child: child),
-        ),
-      ),
-      child: Text(char, style: style),
     );
   }
 }
