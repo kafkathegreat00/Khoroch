@@ -231,6 +231,8 @@ const _noteFiller = <String>{
   'yesterday', 'tomorrow', 'sokale', 'sokal', 'dupure', 'dupur',
   'bikele', 'bikel', 'rate', 'raat', 'din', 'age', 'ago', 'last',
   'আজকে', 'আজ', 'গতকাল', 'কালকে', 'সকালে', 'দুপুরে', 'বিকেলে', 'রাতে',
+  'কিনতে', 'কিনলাম', 'কিনছি', 'লাগছে', 'লেগেছে', 'প্রায়', 'প্রায়', 'আমার',
+  'হইছে', 'হয়েছে', 'গেছে', 'দিছি', 'নিছি', 'খাইছি', 'জন্য', 'থেকে',
   // number words (amounts spoken, not written)
   'der', 'arai', 'hajar', 'হাজার', 'thousand', 'sho', 'শো',
 };
@@ -273,6 +275,13 @@ const _noteWords = <String, String>{
   'dudh': 'Milk',
   'misti': 'Sweets',
   'ar': '&', 'and': '&',
+  'মোবাইল': 'Mobile', 'ফোন': 'Phone', 'ল্যাপটপ': 'Laptop',
+  'কম্পিউটার': 'Computer', 'জামা': 'Clothes', 'জুতা': 'Shoes',
+  'বই': 'Book', 'খাতা': 'Notebook', 'ওষুধ': 'Medicine',
+  'খাবার': 'Meal', 'নাস্তা': 'Breakfast', 'বাজার': 'Groceries',
+  'রিচার্জ': 'Recharge', 'বিল': 'Bill', 'ভাড়া': 'fare',
+  'গাড়ি': 'Car', 'বাস': 'Bus', 'রিকশা': 'Rickshaw',
+  'চা': 'Tea', 'কফি': 'Coffee', 'সিগারেট': 'Cigarette',
 };
 
 const _smallWords = {'for', 'with', 'of', 'to', 'from', 'in', 'on', '&'};
@@ -318,7 +327,7 @@ String cleanNote(String text) {
     words.add('fare');
   }
   // A title, not a sentence.
-  final kept = words.length > 7 ? words.sublist(0, 7) : words;
+  final kept = words.length > 4 ? words.sublist(0, 4) : words;
   while (kept.isNotEmpty && kept.last == '&') {
     kept.removeLast();
   }
