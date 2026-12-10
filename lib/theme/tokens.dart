@@ -114,7 +114,7 @@ ThemeData khorochTheme(Brightness brightness) {
         color: ink.textMuted,
       ),
     ),
-    inputDecorationTheme: InputDecorationTheme(
+    inputDecorationTheme: InputDecorationThemeData(
       border: UnderlineInputBorder(
         borderSide: BorderSide(color: ink.line, width: 1),
       ),
