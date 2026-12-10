@@ -1,16 +1,13 @@
 // ignore_for_file: type=lint
-// Style-only lints off for this file: CI analyze fails on info lints,
-// real errors/warnings still show. See analysis_options.yaml.
-// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, prefer_const_constructors_in_immutables, avoid_unnecessary_containers, sized_box_for_whitespace, sort_child_properties_last, use_build_context_synchronously, deprecated_member_use, unnecessary_string_escapes, avoid_function_literals_in_foreach_calls, unused_import, unused_local_variable, unused_field, unused_element, dead_code, unnecessary_null_comparison, invalid_null_aware_operator, dead_null_aware_expression, unnecessary_import
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/groq.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion.dart';
 
-/// Settings — dedicated full page.
+/// Settings — dedicated full page, English UI.
 class SettingsPage extends StatefulWidget {
   final Store store;
   const SettingsPage({super.key, required this.store});
@@ -25,6 +22,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _obscure = true;
   bool _testing = false;
   String? _keyStatus;
+  bool _keyOk = false;
 
   @override
   void initState() {
@@ -46,10 +44,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _saveKey() async {
     await widget.store.setGroqKey(_key.text);
-    if (!mounted) {
-      return;
-    }
-    setState(() => _keyStatus = 'Key save holo, phone ei thakbe');
+    if (!mounted) return;
+    setState(() {
+      _keyOk = true;
+      _keyStatus = 'Key saved on this phone only.';
+    });
   }
 
   Future<void> _testKey() async {
@@ -57,18 +56,17 @@ class _SettingsPageState extends State<SettingsPage> {
       _testing = true;
       _keyStatus = null;
     });
-    final ok = await GroqService(_key.text).testKey();
-    if (!mounted) {
-      return;
-    }
+    final error = await GroqService(_key.text).testKey();
+    if (!mounted) return;
     setState(() {
       _testing = false;
-      _keyStatus = ok
-          ? 'Groq cholche, ekhon banglay bollei bujhbe'
-          : 'Key ta kaj korlo na — abar check koro, na holeo local parser cholbe';
+      _keyOk = error == null;
+      _keyStatus = error ??
+          'Groq is connected. Bangla voice will be understood properly.';
     });
-    if (ok) {
+    if (error == null) {
       await widget.store.setGroqKey(_key.text);
+      HapticFeedback.mediumImpact();
     }
   }
 
@@ -76,209 +74,305 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(K.s8, K.s8, K.s16, 0),
-              child: Row(
-                children: [
-                  PressScale(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(Icons.arrow_back_rounded),
-                    ),
-                  ),
-                  Text('Settings', style: theme.textTheme.titleMedium),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding:
-                    const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, K.s24),
-                children: [
-                  Text('Groq API key',
-                      style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: K.s8),
-                  Text(
-                    'Key dile app bangla kotha aro bhalo bujhbe. '
-                    'Key na dileo local parser diye khoroch lekha jabe. '
-                    'Key shudhu tor phone ei thake, kothao jay na.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: K.s24),
-                  TextField(
-                    controller: _key,
-                    obscureText: _obscure,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    style: theme.textTheme.bodyMedium,
-                    decoration: InputDecoration(
-                      hintText: 'gsk_...',
-                      suffixIcon: PressScale(
-                        onTap: () => setState(() => _obscure = !_obscure),
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Icon(
-                            _obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                            color: ink.textMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: K.s16),
-                  Row(
+    return AnimatedBuilder(
+      animation: widget.store,
+      builder: (context, _) {
+        return CustomScrollView(
+          physics: const ClampingScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, K.s48),
+              sliver: SliverList.list(children: [
+                StaggerIn(
+                  index: 0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: PressScale(
-                          onTap: _saveKey,
-                          child: Container(
-                            height: 52,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: ink.surface,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text('Save',
-                                style: theme.textTheme.titleMedium),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: K.s12),
-                      Expanded(
-                        child: PressScale(
-                          onTap: _testing ? null : _testKey,
-                          child: Container(
-                            height: 52,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: ink.primary,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: AnimatedSwitcher(
-                              duration: K.fast,
-                              child: _testing
-                                  ? SizedBox(
-                                      key: const ValueKey('t'),
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.4,
-                                        color: ink.onPrimary,
-                                      ),
-                                    )
-                                  : Text(
-                                      'Test koro',
-                                      key: const ValueKey('label'),
-                                      style: TextStyle(
-                                        color: ink.onPrimary,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                            ),
-                          ),
-                        ),
+                      Text('PREFERENCES',
+                          style: theme.textTheme.labelSmall),
+                      const SizedBox(height: K.s4),
+                      RevealText(
+                        text: 'Settings.',
+                        style: theme.textTheme.displayLarge!,
                       ),
                     ],
                   ),
-                  AnimatedSize(
-                    duration: K.med,
-                    curve: K.ease,
-                    child: _keyStatus == null
-                        ? const SizedBox.shrink()
-                        : Padding(
-                            padding: const EdgeInsets.only(top: K.s16),
-                            child: Text(_keyStatus!,
-                                style: theme.textTheme.bodySmall),
-                          ),
-                  ),
-                  const SizedBox(height: K.s48),
-                  Text('Masher budget',
-                      style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: K.s8),
-                  Text(
-                    'Budget bosale home e dekhabe koto baki ache. '
-                    'Faka rakhle budget dekhabe na.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: K.s16),
-                  TextField(
-                    controller: _budget,
-                    keyboardType: TextInputType.number,
-                    style: theme.textTheme.bodyMedium,
-                    decoration: const InputDecoration(
-                      hintText: 'Jemon 8000',
-                      prefixText: '৳ ',
-                    ),
-                    onSubmitted: (v) async {
-                      await widget.store
-                          .setBudget(double.tryParse(v.trim()) ?? 0);
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Budget save holo')),
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: K.s48),
-                  Text('Theme', style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: K.s16),
-                  Wrap(
-                    spacing: K.s8,
+                ),
+                const SizedBox(height: K.s32),
+                StaggerIn(
+                  index: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final (mode, label) in const [
-                        (ThemeMode.system, 'Phone er moto'),
-                        (ThemeMode.light, 'Light'),
-                        (ThemeMode.dark, 'Dark'),
-                      ])
-                        PressScale(
-                          onTap: () => widget.store.setThemeMode(mode),
-                          child: AnimatedContainer(
-                            duration: K.fast,
-                            curve: K.ease,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: K.s16, vertical: K.s12),
-                            decoration: BoxDecoration(
-                              color: widget.store.themeMode == mode
-                                  ? ink.primary
-                                  : ink.surface,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              label,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: widget.store.themeMode == mode
-                                    ? ink.onPrimary
-                                    : ink.text,
+                      Row(
+                        children: [
+                          Icon(Icons.auto_awesome_outlined,
+                              size: 22, color: ink.primary),
+                          const SizedBox(width: K.s8),
+                          Text('Groq AI key',
+                              style: theme.textTheme.headlineMedium),
+                        ],
+                      ),
+                      const SizedBox(height: K.s8),
+                      Text(
+                        'With a key, AI Voice understands corrections, '
+                        'debts and new categories. Without one, the '
+                        'offline parser still logs your expenses. '
+                        'Get a free key at console.groq.com — it stays '
+                        'on this phone, never in the app code.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: K.s24),
+                      TextField(
+                        controller: _key,
+                        obscureText: _obscure,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        style: theme.textTheme.bodyMedium,
+                        decoration: InputDecoration(
+                          hintText: 'gsk_…',
+                          suffixIcon: PressScale(
+                            onTap: () =>
+                                setState(() => _obscure = !_obscure),
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: AnimatedSwitcher(
+                                duration: K.fast,
+                                transitionBuilder: (child, anim) =>
+                                    ScaleTransition(
+                                        scale: anim, child: child),
+                                child: Icon(
+                                  _obscure
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  key: ValueKey(_obscure),
+                                  color: ink.textMuted,
+                                ),
                               ),
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(height: K.s16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: PressScale(
+                              onTap: _saveKey,
+                              child: Container(
+                                height: 52,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: ink.surface,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text('Save',
+                                    style: theme.textTheme.titleMedium),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: K.s12),
+                          Expanded(
+                            child: PressScale(
+                              onTap: _testing ? null : _testKey,
+                              child: Container(
+                                height: 52,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: ink.primary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: AnimatedSwitcher(
+                                  duration: K.fast,
+                                  child: _testing
+                                      ? SizedBox(
+                                          key: const ValueKey('testing'),
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.4,
+                                            color: ink.onPrimary,
+                                          ),
+                                        )
+                                      : Text(
+                                          'Test key',
+                                          key: const ValueKey('label'),
+                                          style: TextStyle(
+                                            color: ink.onPrimary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      AnimatedSize(
+                        duration: K.med,
+                        curve: K.ease,
+                        child: _keyStatus == null
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(top: K.s16),
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      _keyOk
+                                          ? Icons.check_circle_rounded
+                                          : Icons.error_outline_rounded,
+                                      size: 19,
+                                      color:
+                                          _keyOk ? ink.success : ink.danger,
+                                    ),
+                                    const SizedBox(width: K.s8),
+                                    Expanded(
+                                      child: Text(
+                                        _keyStatus!,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: _keyOk
+                                              ? ink.success
+                                              : ink.danger,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: K.s12),
+                      Text(
+                        'Model: ${GroqService.primaryModel} '
+                        '(falls back to ${GroqService.fallbackModel})',
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: K.s48),
-                  Text(
-                    'Khoroch — Salman universe er app. '
-                    'Sob data tor phone ei thake.',
-                    style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: K.s48),
+                StaggerIn(
+                  index: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Monthly budget',
+                          style: theme.textTheme.headlineMedium),
+                      const SizedBox(height: K.s8),
+                      Text(
+                        'Set a budget and Home shows what is left and '
+                        'what is safe to spend each day. Leave empty '
+                        'to hide it.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: K.s16),
+                      TextField(
+                        controller: _budget,
+                        keyboardType: TextInputType.number,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(fontSize: 17),
+                        decoration: const InputDecoration(
+                          hintText: 'e.g. 8000',
+                          prefixText: '৳ ',
+                        ),
+                        onSubmitted: (v) async {
+                          await widget.store
+                              .setBudget(double.tryParse(v.trim()) ?? 0);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('Budget saved')),
+                          );
+                        },
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: K.s48),
+                StaggerIn(
+                  index: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Appearance',
+                          style: theme.textTheme.headlineMedium),
+                      const SizedBox(height: K.s16),
+                      Segmented<ThemeMode>(
+                        options: const [
+                          (value: ThemeMode.system, label: 'System'),
+                          (value: ThemeMode.light, label: 'Light'),
+                          (value: ThemeMode.dark, label: 'Dark'),
+                        ],
+                        selected: widget.store.themeMode,
+                        onChanged: (mode) =>
+                            widget.store.setThemeMode(mode),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: K.s48),
+                StaggerIn(
+                  index: 4,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Your data',
+                          style: theme.textTheme.headlineMedium),
+                      const SizedBox(height: K.s8),
+                      Text(
+                        'Everything is stored on this phone. '
+                        'No account, no bank login, works offline.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: K.s16),
+                      PressScale(
+                        onTap: () async {
+                          await Clipboard.setData(ClipboardData(
+                              text: widget.store.exportCsv()));
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                  'CSV copied — paste it anywhere to save'),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: ink.surface,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.ios_share_rounded,
+                                  color: ink.primary, size: 20),
+                              const SizedBox(width: K.s8),
+                              Text('Export as CSV',
+                                  style: theme.textTheme.titleMedium),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: K.s48),
+                Text(
+                  'Khoroch v2 — speak Bangla, see it in English. '
+                  'Part of the Salman universe.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ]),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
