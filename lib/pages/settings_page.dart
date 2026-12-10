@@ -30,6 +30,7 @@ String prettyModel(String id) {
 class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _key;
   late final TextEditingController _budget;
+  late final TextEditingController _name;
   bool _obscure = true;
   bool _testing = false;
   String? _keyStatus;
@@ -39,6 +40,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _key = TextEditingController(text: widget.store.groqApiKey);
+    _name = TextEditingController(text: widget.store.userName);
     _budget = TextEditingController(
       text: widget.store.monthlyBudget > 0
           ? widget.store.monthlyBudget.round().toString()
@@ -50,6 +52,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void dispose() {
     _key.dispose();
     _budget.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -131,7 +134,6 @@ class _SettingsPageState extends State<SettingsPage> {
       animation: widget.store,
       builder: (context, _) {
         final store = widget.store;
-        final working = store.groqModel;
         return CustomScrollView(
           physics: const ClampingScrollPhysics(),
           slivers: [
@@ -154,6 +156,53 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: K.s32),
+                StaggerIn(
+                  index: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Your name',
+                          style: theme.textTheme.headlineMedium),
+                      const SizedBox(height: K.s16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _name,
+                              textCapitalization: TextCapitalization.words,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(fontSize: 17),
+                              decoration:
+                                  const InputDecoration(hintText: 'Salman'),
+                              onSubmitted: (v) => store.setUserName(v),
+                            ),
+                          ),
+                          const SizedBox(width: K.s12),
+                          PressScale(
+                            onTap: () => store.setUserName(_name.text),
+                            child: Container(
+                              height: 52,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: K.s24),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: ink.primary,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text('Save',
+                                  style: TextStyle(
+                                    color: ink.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  )),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: K.s48),
 
                 // ---- Groq ----
                 StaggerIn(
@@ -201,15 +250,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                   ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: K.s8),
-                      Text(
-                        'With a key, AI Voice understands corrections, '
-                        'debts and new categories. Without one, the '
-                        'offline parser still logs your expenses. '
-                        'Get a free key at console.groq.com — it stays '
-                        'on this phone, never in the app code.',
-                        style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: K.s24),
                       TextField(
@@ -374,21 +414,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ),
                               ),
                       ),
-                      const SizedBox(height: K.s24),
-                      Text('MODEL CHAIN',
-                          style: theme.textTheme.labelSmall),
-                      const SizedBox(height: K.s12),
-                      _ModelChain(workingModel: working),
-                      const SizedBox(height: K.s8),
-                      Text(
-                        working.isEmpty
-                            ? 'Tries GPT-OSS 120B first, then 20B, then Qwen. '
-                                'Whichever answers becomes your working model.'
-                            : 'Working model: ${prettyModel(working)} '
-                                '($working). If it ever disappears, the '
-                                'next one in the chain takes over.',
-                        style: theme.textTheme.bodySmall,
-                      ),
                     ],
                   ),
                 ),
@@ -402,13 +427,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       Text('Monthly budget',
                           style: theme.textTheme.headlineMedium),
-                      const SizedBox(height: K.s8),
-                      Text(
-                        'Set a budget and Home shows what is left and '
-                        'what is safe to spend each day. Leave empty '
-                        'to hide it.',
-                        style: theme.textTheme.bodySmall,
-                      ),
                       const SizedBox(height: K.s16),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -564,15 +582,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       Text('Your data',
                           style: theme.textTheme.headlineMedium),
-                      const SizedBox(height: K.s8),
-                      Text(
-                        'Everything is stored on this phone — '
-                        '${store.expenses.length} expenses, '
-                        '${store.debts.length} debts, '
-                        '${store.categories.length} categories. '
-                        'No account, no bank login, works offline.',
-                        style: theme.textTheme.bodySmall,
-                      ),
                       const SizedBox(height: K.s16),
                       PressScale(
                         onTap: () async {
@@ -609,9 +618,24 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: K.s48),
+                PressScale(
+                  onTap: () => store.replayOnboarding(),
+                  child: SizedBox(
+                    height: 48,
+                    child: Row(
+                      children: [
+                        Icon(Icons.replay_rounded,
+                            size: 20, color: ink.textMuted),
+                        const SizedBox(width: K.s12),
+                        Text('Replay intro',
+                            style: theme.textTheme.titleMedium),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: K.s24),
                 Text(
-                  'Khoroch v3 — speak Bangla, see it in English. '
-                  'Part of the Salman universe.',
+                  'Khoroch v4 · by Salman Groovin',
                   style: theme.textTheme.bodySmall,
                 ),
               ]),
@@ -623,74 +647,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-/// The fallback chain, drawn: three nodes, the working one lit.
-class _ModelChain extends StatelessWidget {
-  final String workingModel;
-  const _ModelChain({required this.workingModel});
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    const chain = ['GPT-OSS 120B', 'GPT-OSS 20B', 'Qwen'];
-    final workingPretty =
-        workingModel.isEmpty ? null : prettyModel(workingModel);
-    return Row(
-      children: [
-        for (var i = 0; i < chain.length; i++) ...[
-          if (i > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: K.s4),
-              child: Icon(Icons.arrow_forward_rounded,
-                  size: 15, color: ink.textMuted),
-            ),
-          Expanded(
-            child: AnimatedContainer(
-              duration: K.med,
-              curve: K.ease,
-              height: 48,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: K.s4),
-              decoration: BoxDecoration(
-                color: workingPretty == chain[i]
-                    ? ink.primary
-                    : ink.surface,
-                borderRadius: BorderRadius.circular(K.r12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (workingPretty == chain[i]) ...[
-                    Icon(Icons.check_rounded,
-                        size: 14, color: ink.onPrimary),
-                    const SizedBox(width: K.s4),
-                  ],
-                  Flexible(
-                    child: Text(
-                      chain[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: workingPretty == chain[i]
-                            ? ink.onPrimary
-                            : ink.textMuted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Category management — rename, recolour, delete, add.
-/// (Moved here from Insights in v3; Insights now filters by category.)
 class _CategoriesSection extends StatefulWidget {
   final Store store;
   const _CategoriesSection({required this.store});
@@ -918,9 +874,6 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
             ),
           ],
         ),
-        const SizedBox(height: K.s8),
-        Text('Tap a category to rename or recolour it.',
-            style: theme.textTheme.bodySmall),
         AnimatedSize(
           duration: K.med,
           curve: K.ease,
