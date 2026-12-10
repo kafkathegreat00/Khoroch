@@ -258,6 +258,14 @@ bool _looksLikeCommand(String text) {
   return false;
 }
 
+String _greeting(int hour) {
+  if (hour < 5) return 'Still up,';
+  if (hour < 12) return 'Good morning,';
+  if (hour < 17) return 'Good afternoon,';
+  if (hour < 21) return 'Good evening,';
+  return 'Good night,';
+}
+
 class _Dashboard extends StatefulWidget {
   final Store store;
   const _Dashboard({required this.store});
@@ -727,97 +735,163 @@ class _DashboardState extends State<_Dashboard> {
                     padding:
                         const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, 0),
                     sliver: SliverList.list(children: [
-                      // ---- Editorial masthead ----
+                      // ---- Cinematic typography hero ----
                       StaggerIn(
                         index: 0,
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                  color: ink.accent, shape: BoxShape.circle),
-                            ),
-                            const SizedBox(width: K.s8),
-                            Text('KHOROCH',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                    letterSpacing: 2.4, color: ink.text)),
-                            const Spacer(),
-                            Text(
-                              '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]}'
-                                  .toUpperCase(),
-                              style: theme.textTheme.labelSmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: K.s32),
-                      StaggerIn(
-                        index: 1,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(
+                              K.s24, K.s24, K.s24, K.s24),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1B1712),
+                            borderRadius: BorderRadius.circular(K.r28),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
                                 children: [
+                                  InkDotsArrival(
+                                    colors: [
+                                      for (final c
+                                          in store.categories.take(7))
+                                        c.ink,
+                                    ],
+                                  ),
+                                  const Spacer(),
                                   Text(
-                                    months[now.month - 1],
-                                    style: theme.textTheme.headlineMedium
+                                    '${weekdays[now.weekday - 1]} ${now.day}'
+                                        .toUpperCase(),
+                                    style: theme.textTheme.labelSmall
                                         ?.copyWith(
-                                      fontStyle: FontStyle.italic,
-                                      color: ink.primary,
+                                            color: const Color(0xFFB9A98F)),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: K.s32),
+                              RevealText(
+                                text: _greeting(now.hour),
+                                style: theme.textTheme.displayMedium!
+                                    .copyWith(
+                                  color: const Color(0xFFF7F2E9),
+                                  fontSize: 40,
+                                ),
+                              ),
+                              RevealText(
+                                text: '${store.userName}.',
+                                style: theme.textTheme.displayMedium!
+                                    .copyWith(
+                                  color: ink.accent,
+                                  fontSize: 40,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                              const SizedBox(height: K.s24),
+                              TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0, end: 1),
+                                duration:
+                                    const Duration(milliseconds: 900),
+                                curve: K.ease,
+                                builder: (context, t, _) => Container(
+                                  width: 140 * t,
+                                  height: 2,
+                                  color: ink.accent,
+                                ),
+                              ),
+                              const SizedBox(height: K.s24),
+                              Text(
+                                '${months[now.month - 1]} so far'
+                                    .toUpperCase(),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                    color: const Color(0xFFB9A98F),
+                                    letterSpacing: 2),
+                              ),
+                              const SizedBox(height: K.s4),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: AnimatedTaka(
+                                  value: store.monthTotal,
+                                  format: taka,
+                                  style: theme.textTheme.displayLarge!
+                                      .copyWith(
+                                    fontSize: 72,
+                                    color: const Color(0xFFF7F2E9),
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                delta == null
+                                    ? 'spent this month'
+                                    : delta >= 0
+                                        ? '$delta% more than last month'
+                                        : '${-delta}% less than last month',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    color: const Color(0xFFB9A98F)),
+                              ),
+                              const SizedBox(height: K.s24),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('TODAY',
+                                            style: theme
+                                                .textTheme.labelSmall
+                                                ?.copyWith(
+                                                    color: const Color(
+                                                        0xFFB9A98F))),
+                                        AnimatedTaka(
+                                          value: store.todayTotal,
+                                          format: taka,
+                                          style: theme
+                                              .textTheme.headlineMedium!
+                                              .copyWith(
+                                            fontSize: 26,
+                                            color:
+                                                const Color(0xFFF7F2E9),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  AnimatedTaka(
-                                    value: store.monthTotal,
-                                    format: taka,
-                                    style: theme.textTheme.displayLarge!
-                                        .copyWith(fontSize: 62),
+                                  Container(
+                                    width: 1,
+                                    height: 44,
+                                    color: const Color(0x33F7F2E9),
                                   ),
-                                  const SizedBox(height: K.s4),
-                                  Text(
-                                    delta == null
-                                        ? 'spent so far this month'
-                                        : delta >= 0
-                                            ? 'spent so far · $delta% more than last month'
-                                            : 'spent so far · ${-delta}% less than last month',
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.only(left: K.s16),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                    left: BorderSide(
-                                        color: ink.line, width: 1)),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text('TODAY',
-                                      style: theme.textTheme.labelSmall),
-                                  AnimatedTaka(
-                                    value: store.todayTotal,
-                                    format: taka,
-                                    style: theme.textTheme.headlineMedium!
-                                        .copyWith(fontSize: 24),
-                                  ),
-                                  const SizedBox(height: K.s12),
-                                  Text('THIS WEEK',
-                                      style: theme.textTheme.labelSmall),
-                                  AnimatedTaka(
-                                    value: weekTotal,
-                                    format: taka,
-                                    style: theme.textTheme.titleMedium!
-                                        .copyWith(fontSize: 18),
+                                  const SizedBox(width: K.s24),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('THIS WEEK',
+                                            style: theme
+                                                .textTheme.labelSmall
+                                                ?.copyWith(
+                                                    color: const Color(
+                                                        0xFFB9A98F))),
+                                        AnimatedTaka(
+                                          value: weekTotal,
+                                          format: taka,
+                                          style: theme
+                                              .textTheme.headlineMedium!
+                                              .copyWith(
+                                            fontSize: 26,
+                                            color:
+                                                const Color(0xFFF7F2E9),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
 
