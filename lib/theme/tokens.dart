@@ -5,12 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Salman design system tokens — Khoroch v3.
 ///
-/// Quiet canvas, one loud thing. The v2 cream + green read cheap
-/// because every surface was tinted warm and the primary sat in the
-/// same family as the category inks. V3 goes editorial: porcelain
-/// paper, near-black ink, ONE deep ultramarine for action, and a
-/// marigold accent used only as a punctuation mark (a dot, today's
-/// bar, the splash full stop) — never as a fill behind body text.
+/// V4: warm porcelain, espresso ink, clay-marigold punctuation.
+/// No blue anywhere — primary action is ink itself, so buttons
+/// read like print, not a fintech template.
 /// Category inks stay the only other colour on screen, so colour
 /// still means "which category", not decoration.
 class K {
@@ -41,7 +38,7 @@ class InkTone {
   /// [onAccent]; in light mode it is not a text colour (2.1:1).
   final Color accent, onAccent;
 
-  /// Ultramarine washed to a tint — selected/quiet primary fills.
+  /// Warm sand tint — selected/quiet primary fills.
   final Color primarySoft;
 
   const InkTone({
@@ -64,39 +61,39 @@ class InkTone {
   // Contrast on bg: text 17.2:1, textMuted 6.1:1, primary 9.1:1,
   // onPrimary on primary 8.9:1, onAccent on accent 8.3:1.
   static const light = InkTone(
-    bg: Color(0xFFFBFAF7), // porcelain paper
-    surface: Color(0xFFF1F1EE), // cool-neutral, not cream
-    surface2: Color(0xFFE3E5E1),
-    text: Color(0xFF15171C), // blue-black ink
-    textMuted: Color(0xFF5A5F6A),
-    line: Color(0x1415171C), // ink at 8%
-    primary: Color(0xFF1E33B8), // deep ultramarine
-    onPrimary: Color(0xFFF7F8FF),
-    danger: Color(0xFFB3261E),
-    success: Color(0xFF177245),
+    bg: Color(0xFFF7F2E9), // warm porcelain
+    surface: Color(0xFFEEE6D8),
+    surface2: Color(0xFFDFD2BC),
+    text: Color(0xFF1B1712), // espresso ink
+    textMuted: Color(0xFF6E6252),
+    line: Color(0x141B1712),
+    primary: Color(0xFF211C15), // ink itself
+    onPrimary: Color(0xFFF7F2E9),
+    danger: Color(0xFFA8321F),
+    success: Color(0xFF4C6428), // olive
     warning: Color(0xFF8A5A00),
-    accent: Color(0xFFE8A020), // marigold
-    onAccent: Color(0xFF1A1405),
-    primarySoft: Color(0xFFE3E7FB),
+    accent: Color(0xFFC05621), // burnt clay
+    onAccent: Color(0xFFFFF6EC),
+    primarySoft: Color(0xFFE7DCC6),
   );
 
   // Contrast on bg: text 17.0:1, textMuted 8.4:1, primary 8.6:1,
   // onPrimary on primary 8.1:1, accent 10.2:1.
   static const dark = InkTone(
-    bg: Color(0xFF0D0F13), // near-black blue
-    surface: Color(0xFF16191F),
-    surface2: Color(0xFF20242E),
-    text: Color(0xFFF2F1EC),
-    textMuted: Color(0xFFA7ABB6),
-    line: Color(0x1AF2F1EC), // paper at 10%
-    primary: Color(0xFF9AA8FF), // soft periwinkle
-    onPrimary: Color(0xFF10142E),
-    danger: Color(0xFFF2B8B5),
-    success: Color(0xFF7ED3A6),
+    bg: Color(0xFF14110D),
+    surface: Color(0xFF201B14),
+    surface2: Color(0xFF2D261B),
+    text: Color(0xFFF3EBDC),
+    textMuted: Color(0xFFB9A98F),
+    line: Color(0x1AF3EBDC),
+    primary: Color(0xFFE9DCC0), // porcelain
+    onPrimary: Color(0xFF1B1712),
+    danger: Color(0xFFF0AFA4),
+    success: Color(0xFFB7C98A),
     warning: Color(0xFFEFC25E),
-    accent: Color(0xFFF0B23E), // marigold, lifted for dark
-    onAccent: Color(0xFF1E1604),
-    primarySoft: Color(0xFF1E2447),
+    accent: Color(0xFFE08A4C), // clay, lifted
+    onAccent: Color(0xFF241105),
+    primarySoft: Color(0xFF372C1E),
   );
 
   static InkTone of(BuildContext context) =>
@@ -191,7 +188,7 @@ ThemeData khorochTheme(Brightness brightness) {
       ),
     ),
     // Typing feels premium: a soft filled field you can see and
-    // aim at, focus drawn in ultramarine — no hairline underline
+    // aim at, focus drawn in ink — no hairline underline
     // hunting. Content radius (16), per shape-means-type.
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
@@ -227,10 +224,8 @@ ThemeData khorochTheme(Brightness brightness) {
       ),
       // The one loud thing in the toast. The bar itself is ink in
       // light mode (marigold reads on it) and paper in dark mode
-      // (marigold would vanish, so ultramarine carries it).
-      actionTextColor: brightness == Brightness.dark
-          ? InkTone.light.primary
-          : ink.accent,
+      // (clay carries it).
+      actionTextColor: ink.accent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(K.r16),
       ),
