@@ -6,7 +6,7 @@ or correct yourself mid-sentence, **"gari bhara na na, cigarette
 creates the category, and logs it. Debts too: **"Rahim ke 500 taka
 dhar dilam."**
 
-Part of the Salman universe: quiet canvas, editorial headlines,
+By **Salman Groovin**. Part of the Salman universe: quiet canvas, editorial headlines,
 every category carries its own ink colour, and everything moves —
 splash, page transitions, kinetic buttons, ticking numbers,
 animated charts, a waveform that reacts to your voice.
@@ -63,3 +63,22 @@ flutter build apk --release
 
 > The repo keeps no `android/` scaffold — CI generates it with
 > `flutter create` and injects mic/internet permissions.
+
+## Updating the APK (package error fix)
+
+Old builds were signed with a fresh debug key on every CI runner,
+so Android refused to install a new APK over the old one. From v4
+the app is signed with one stable release key
+(`signing/khoroch-release.p12.b64`, decoded by the workflow), the
+package stays `com.salman.khoroch`, and `versionCode` increments
+in `pubspec.yaml` — new APKs install over old ones, data intact.
+
+One-time step: the workflow file itself must be updated once
+(`.github/workflows/flutter.yml`) so CI uses the stable key. The
+first stable-signed build still needs the old app deleted once;
+every build after that updates in place.
+
+> Risk note: this is a public repo and the signing key is in it,
+> so anyone could sign an APK as Khoroch. Fine for a personal app
+> installed manually; never use this key for a Play Store release.
+> For that, move the key to GitHub Actions secrets instead.
