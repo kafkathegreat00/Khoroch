@@ -1,4 +1,4 @@
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, deprecated_member_use
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -532,7 +532,7 @@ class _DashboardState extends State<_Dashboard> {
       if (hasReply) {
         _clearComposer();
         _typedFocus.unfocus();
-        await _showReply(reply!.trim());
+        await _showReply(reply.trim());
         return;
       }
       // AI couldn't / offline — the local parser still can.
@@ -583,13 +583,13 @@ class _DashboardState extends State<_Dashboard> {
     _typedFocus.unfocus();
     HapticFeedback.mediumImpact();
     final undo = _undoFor(beforeE, beforeD);
-    if (hasReply && reply!.trim().length > 90) {
-      await _showReply(reply!.trim());
+    if (hasReply && reply.trim().length > 90) {
+      await _showReply(reply.trim());
       if (message.trim().isNotEmpty) _snack(message.trim(), onUndo: undo);
     } else {
       final combined = [
         if (message.trim().isNotEmpty) message.trim(),
-        if (hasReply) reply!.trim(),
+        if (hasReply) reply.trim(),
       ].join('\n');
       _snack(combined.isEmpty ? 'Done' : combined, onUndo: undo);
     }
