@@ -111,7 +111,9 @@ String taka(double amount) {
   final s = whole.abs().toString();
   final buf = StringBuffer();
   for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+    if (i > 0 && (s.length - i) % 3 == 0) {
+      buf.write(',');
+    }
     buf.write(s[i]);
   }
   return '${whole < 0 ? '-' : ''}৳$buf';
@@ -122,8 +124,12 @@ String dayLabel(DateTime d) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(d.year, d.month, d.day);
   final diff = today.difference(day).inDays;
-  if (diff == 0) return 'Aaj';
-  if (diff == 1) return 'Gotokal';
+  if (diff == 0) {
+    return 'Aaj';
+  }
+  if (diff == 1) {
+    return 'Gotokal';
+  }
   const months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
