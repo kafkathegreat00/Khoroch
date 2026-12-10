@@ -36,14 +36,20 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _handleText(String text) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty || _parsing) return;
+    if (trimmed.isEmpty || _parsing) {
+      return;
+    }
     setState(() => _parsing = true);
     // Age Groq, na parle local — user ke opekkha korano jabe na.
     ParsedExpense? parsed;
     final groq = GroqService(store.groqApiKey);
-    if (groq.hasKey) parsed = await groq.parse(trimmed);
+    if (groq.hasKey) {
+      parsed = await groq.parse(trimmed);
+    }
     parsed ??= parseLocally(trimmed);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() => _parsing = false);
     _typed.clear();
 
@@ -66,7 +72,9 @@ class _HomePageState extends State<HomePage> {
     );
     await store.add(expense);
     HapticFeedback.mediumImpact();
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -93,7 +101,9 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _deleteWithUndo(Expense e) async {
     await store.remove(e.id);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${e.note} muche gelo'),
@@ -112,7 +122,9 @@ class _HomePageState extends State<HomePage> {
       if (_filterCategory != null && e.categoryId != _filterCategory) {
         return false;
       }
-      if (q.isEmpty) return true;
+      if (q.isEmpty) {
+        return true;
+      }
       return e.note.toLowerCase().contains(q) ||
           e.category.label.toLowerCase().contains(q);
     }).toList();
@@ -134,7 +146,9 @@ class _HomePageState extends State<HomePage> {
         child: AnimatedBuilder(
           animation: store,
           builder: (context, _) {
-            if (!store.loaded) return const _Skeleton();
+            if (!store.loaded) {
+              return const _Skeleton();
+            }
             final visible = _visible;
             final byCat = store.monthByCategory;
             final maxCat = byCat.isEmpty ? 1.0 : byCat.first.value;
