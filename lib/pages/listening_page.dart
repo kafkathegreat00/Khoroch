@@ -1,4 +1,4 @@
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, deprecated_member_use
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -360,7 +360,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (hasReply) {
         HapticFeedback.selectionClick();
         setState(() {
-          _reply = reply!.trim();
+          _reply = reply.trim();
           _status = 'Here you go';
         });
         return;
@@ -401,16 +401,16 @@ class _ListeningPageState extends State<ListeningPage>
     if (!mounted) return;
     setState(() => _busy = false);
     HapticFeedback.mediumImpact();
-    if (hasReply && reply!.trim().length > 90) {
+    if (hasReply && reply.trim().length > 90) {
       setState(() {
-        _reply = reply!.trim();
+        _reply = reply.trim();
         _status = 'Done';
       });
       return;
     }
     final combined = [
       if (message.trim().isNotEmpty) message.trim(),
-      if (hasReply) reply!.trim(),
+      if (hasReply) reply.trim(),
     ].join('\n');
     Navigator.of(context).pop(combined.isEmpty ? 'Done' : combined);
   }
