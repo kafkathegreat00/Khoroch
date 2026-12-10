@@ -15,8 +15,14 @@ animated charts, a waveform that reacts to your voice.
 
 - **AI Voice** (Bangla `bn_BD`): manual start/stop, editable
   transcript, retry — nothing auto-saves before you tap Save
-- **Type to add** alongside voice, same AI understanding
-- **Smart parsing** via Groq (`llama-3.3-70b-versatile`): self-
+- **Type to add** alongside voice, live preview, category chips,
+  suggestions from your past entries
+- **AI commands**: talk to it naturally — "last khoroch ta delete
+  koro", "budget 8000 kore dao", "Rahim er debt settle koro" —
+  it understands and acts (asks before anything destructive)
+- **Category picker** everywhere: add, edit, type, voice review,
+  plus create a category inline
+- **Smart parsing** via Groq (`openai/gpt-oss-120b`, automatic fallback to `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`): self-
   corrections, multiple expenses in one sentence, amounts in
   words, dates, debts, automatic new categories
 - **Offline parser** fallback — no key or no net, it still works
