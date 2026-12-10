@@ -14,6 +14,7 @@ class Store extends ChangeNotifier {
   static const _debtsKey = 'debts_v2';
   static const _categoriesKey = 'categories_v2';
   static const _groqKey = 'groq_api_key';
+  static const _groqModelKey = 'groq_model';
   static const _budgetKey = 'monthly_budget';
   static const _themeKey = 'theme_mode';
 
@@ -21,6 +22,10 @@ class Store extends ChangeNotifier {
   List<Debt> debts = [];
   List<CategoryDef> categories = List.of(builtinCategories);
   String groqApiKey = '';
+
+  /// Last Groq model that actually answered for this key, so the
+  /// next call can try it first instead of rediscovering it.
+  String groqModel = '';
   double monthlyBudget = 0;
   ThemeMode themeMode = ThemeMode.system;
   bool loaded = false;
@@ -54,6 +59,7 @@ class Store extends ChangeNotifier {
       } catch (_) {}
     }
     groqApiKey = prefs.getString(_groqKey) ?? '';
+    groqModel = prefs.getString(_groqModelKey) ?? '';
     monthlyBudget = prefs.getDouble(_budgetKey) ?? 0;
     themeMode = switch (prefs.getString(_themeKey)) {
       'light' => ThemeMode.light,
@@ -241,9 +247,34 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> setGroqKey(String key) async {
+    final previous = groqApiKey;
     groqApiKey = key.trim().replaceAll(RegExp(r'[\s"\x27]'), '');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_groqKey, groqApiKey);
+    // A different key may have different model access — forget the
+    // remembered model. Saving the same key (or the first key,
+    // whose model a test just discovered) keeps it.
+    if (previous.isNotEmpty &&
+        previous != groqApiKey &&
+        groqModel.isNotEmpty) {
+      groqModel = '';
+      await prefs.remove(_groqModelKey);
+    }
+    notifyListeners();
+  }
+
+  /// Remembers the Groq model that worked. No-op when unchanged,
+  /// so wiring it to every successful call costs nothing.
+  Future<void> setGroqModel(String model) async {
+    final clean = model.trim();
+    if (clean == groqModel) return;
+    groqModel = clean;
+    final prefs = await SharedPreferences.getInstance();
+    if (clean.isEmpty) {
+      await prefs.remove(_groqModelKey);
+    } else {
+      await prefs.setString(_groqModelKey, clean);
+    }
     notifyListeners();
   }
 
@@ -259,6 +290,81 @@ class Store extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themeKey, mode.name);
     notifyListeners();
+  }
+
+  // ---- helpers the AI command layer leans on ----
+
+  /// Most recently added expense (by creation time, not by the
+  /// date it belongs to and not pinned order) — "last khoroch".
+  Expense? get lastExpense {
+    Expense? latest;
+    for (final e in expenses) {
+      if (latest == null ||
+          e.createdAt.isAfter(latest.createdAt) ||
+          (e.createdAt.isAtSameMomentAs(latest.createdAt) &&
+              e.date.isAfter(latest.date))) {
+        latest = e;
+      }
+    }
+    return latest;
+  }
+
+  Expense? expenseById(String id) {
+    for (final e in expenses) {
+      if (e.id == id) return e;
+    }
+    return null;
+  }
+
+  List<Debt> get unsettledDebts =>
+      debts.where((d) => !d.settled).toList();
+
+  /// Settles every unsettled debt for [person], matching the name
+  /// case-insensitively. No-op when nothing matches.
+  Future<void> settleDebtsForPerson(String person) async {
+    final target = person.trim().toLowerCase();
+    if (target.isEmpty) return;
+    final now = DateTime.now();
+    var changed = false;
+    final updated = <Debt>[];
+    for (final d in debts) {
+      if (!d.settled && d.person.trim().toLowerCase() == target) {
+        changed = true;
+        updated.add(d.copyWith(settled: true, settledAt: now));
+      } else {
+        updated.add(d);
+      }
+    }
+    if (!changed) return;
+    debts = updated;
+    _sortAll();
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Unique recent expense notes, newest first — autocomplete and
+  /// title-style hints for the AI.
+  List<String> get recentNotes {
+    final sorted = [...expenses]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final seen = <String>{};
+    final notes = <String>[];
+    for (final e in sorted) {
+      final note = e.note.trim();
+      if (note.isEmpty) continue;
+      if (seen.add(note.toLowerCase())) notes.add(note);
+      if (notes.length >= 40) break;
+    }
+    return notes;
+  }
+
+  /// How often each category is actually used.
+  Map<String, int> get categoryUseCounts {
+    final counts = <String, int>{};
+    for (final e in expenses) {
+      counts[e.categoryId] = (counts[e.categoryId] ?? 0) + 1;
+    }
+    return counts;
   }
 
   // ---- numbers the dashboard answers with ----
