@@ -200,15 +200,28 @@ class _AnimatedTakaState extends State<AnimatedTaka>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 650),
-    value: 1,
+    duration: const Duration(milliseconds: 900),
   );
-  late double _from = widget.value;
+  late double _from = 0;
   late double _to = widget.value;
 
   double get _display {
     final t = K.ease.transform(_c.value);
     return _from + (_to - _from) * t;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _from = _to;
+        _c.value = 1;
+      } else {
+        _c.forward(from: 0);
+      }
+    });
   }
 
   @override
@@ -872,7 +885,7 @@ class WeekBars extends StatelessWidget {
 
 /// Segmented control: a quiet track, one raised thumb that
 /// springs between options. Selection, not primary action —
-/// so no ultramarine here.
+/// so no primary colour here.
 class Segmented<T> extends StatelessWidget {
   final List<({T value, String label})> options;
   final T selected;
