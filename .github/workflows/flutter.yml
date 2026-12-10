@@ -53,6 +53,61 @@ jobs:
           print(p.read_text())
           PY
 
+      # Stable release signing: same key every build, so a new APK
+      # installs over the old one (no package/signature error).
+      # Key is base64 in signing/ — personal app only, see README.
+      - name: Stable release signing
+        run: |
+          base64 -d signing/khoroch-release.p12.b64 > android/app/khoroch-release.p12
+          python3 - <<'PY'
+          import pathlib
+          kts = pathlib.Path('android/app/build.gradle.kts')
+          groovy = pathlib.Path('android/app/build.gradle')
+          if kts.exists():
+              s = kts.read_text()
+              if 'signingConfigs' not in s:
+                  block = (
+                      '    signingConfigs {\n'
+                      '        create("release") {\n'
+                      '            storeFile = file("khoroch-release.p12")\n'
+                      '            storePassword = "khoroch-salman-groovin"\n'
+                      '            keyAlias = "khoroch"\n'
+                      '            keyPassword = "khoroch-salman-groovin"\n'
+                      '            storeType = "PKCS12"\n'
+                      '        }\n'
+                      '    }\n'
+                  )
+                  s = s.replace('    buildTypes {', block + '    buildTypes {', 1)
+              s = s.replace(
+                  'signingConfig = signingConfigs.getByName("debug")',
+                  'signingConfig = signingConfigs.getByName("release")')
+              assert 'getByName("release")' in s, 'signing patch failed'
+              kts.write_text(s)
+              print(kts.read_text())
+          elif groovy.exists():
+              s = groovy.read_text()
+              if 'signingConfigs' not in s:
+                  block = (
+                      '    signingConfigs {\n'
+                      '        release {\n'
+                      "            storeFile file('khoroch-release.p12')\n"
+                      "            storePassword 'khoroch-salman-groovin'\n"
+                      "            keyAlias 'khoroch'\n"
+                      "            keyPassword 'khoroch-salman-groovin'\n"
+                      "            storeType 'PKCS12'\n"
+                      '        }\n'
+                      '    }\n'
+                  )
+                  s = s.replace('    buildTypes {', block + '    buildTypes {', 1)
+              s = s.replace('signingConfig signingConfigs.debug',
+                            'signingConfig signingConfigs.release')
+              assert 'signingConfigs.release' in s, 'signing patch failed'
+              groovy.write_text(s)
+              print(groovy.read_text())
+          else:
+              raise SystemExit('no android build.gradle found')
+          PY
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
