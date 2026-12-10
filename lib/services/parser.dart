@@ -48,12 +48,60 @@ const _numberWords = <String, double>{
   'চল্লিশ': 40, 'পঞ্চাশ': 50, 'একশো': 100, 'শো': 100,
   'দুইশো': 200, 'তিনশো': 300, 'চারশো': 400, 'পাঁচশো': 500,
   'হাজার': 1000, 'একহাজার': 1000,
+  // 11-19 and remaining tens, Bangla + romanised
+  'egaro': 11, 'baro': 12, 'tero': 13, 'choddo': 14, 'ponero': 15,
+  'sholo': 16, 'shotero': 17, 'atharo': 18, 'unish': 19,
+  'ekush': 21, 'baish': 22, 'teish': 23, 'chobbish': 24,
+  'pochish': 25, 'chabbish': 26, 'shataish': 27, 'ataish': 28,
+  'untirish': 29, 'ektirish': 31, 'botirish': 32, 'tetirish': 33,
+  'choutirish': 34, 'poitirish': 35, 'chottirish': 36,
+  'shaitirish': 37, 'atirish': 38, 'unochollish': 39,
+  'ekchollish': 41, 'biyallish': 42, 'tetallish': 43,
+  'chuallish': 44, 'poitallish': 45, 'chechollish': 46,
+  'shatchollish': 47, 'atollish': 48, 'unoponchash': 49,
+  'ekanno': 51, 'bahanno': 52, 'tippanno': 53, 'chuanno': 54,
+  'ponchanno': 55, 'chappanno': 56, 'shatanno': 57, 'atanno': 58,
+  'unoshait': 59, 'ekshatti': 61, 'bashatti': 62, 'teshatti': 63,
+  'choushatti': 64, 'poishatti': 65, 'cheshatti': 66,
+  'shatshatti': 67, 'atshatti': 68, 'unoshattor': 69,
+  'ekattor': 71, 'bahattor': 72, 'tihattor': 73, 'chuhattor': 74,
+  'pochattor': 75, 'chihattor': 76, 'shatattor': 77, 'atattor': 78,
+  'unoashi': 79, 'ekashi': 81, 'birashi': 82, 'tirashi': 83,
+  'churashi': 84, 'pochashi': 85, 'chiyashi': 86, 'shatashi': 87,
+  'atashi': 88, 'unonobboi': 89, 'ekanobboi': 91, 'biranobboi': 92,
+  'tiranobboi': 93, 'churanobboi': 94, 'pochanobboi': 95,
+  'chiyanobboi': 96, 'shatanobboi': 97, 'atanobboi': 98,
+  'nirannobboi': 99,
+  'এগারো': 11, 'বারো': 12, 'তেরো': 13, 'চৌদ্দ': 14, 'পনেরো': 15,
+  'ষোলো': 16, 'সতেরো': 17, 'আঠারো': 18, 'ঊনিশ': 19,
+  'একুশ': 21, 'বাইশ': 22, 'তেইশ': 23, 'চব্বিশ': 24, 'পঁচিশ': 25,
+  'ছাব্বিশ': 26, 'সাতাশ': 27, 'আঠাশ': 28, 'ঊনত্রিশ': 29,
+  'একত্রিশ': 31, 'বত্রিশ': 32, 'তেত্রিশ': 33, 'চৌত্রিশ': 34,
+  'পঁয়ত্রিশ': 35, 'ছত্রিশ': 36, 'সাঁইত্রিশ': 37, 'আটত্রিশ': 38,
+  'ঊনচল্লিশ': 39, 'একচল্লিশ': 41, 'বিয়াল্লিশ': 42, 'তেতাল্লিশ': 43,
+  'চুয়াল্লিশ': 44, 'পঁয়তাল্লিশ': 45, 'ছেচল্লিশ': 46,
+  'সাতচল্লিশ': 47, 'আটচল্লিশ': 48, 'ঊনপঞ্চাশ': 49,
+  'একান্ন': 51, 'বাহান্ন': 52, 'তিপ্পান্ন': 53, 'চুয়ান্ন': 54,
+  'পঞ্চান্ন': 55, 'ছাপ্পান্ন': 56, 'সাতান্ন': 57, 'আটান্ন': 58,
+  'ঊনষাট': 59, 'ষাট': 60, 'একষট্টি': 61, 'বাষট্টি': 62,
+  'তেষট্টি': 63, 'চৌষট্টি': 64, 'পঁয়ষট্টি': 65, 'ছেষট্টি': 66,
+  'সাতষট্টি': 67, 'আটষট্টি': 68, 'ঊনসত্তর': 69, 'সত্তর': 70,
+  'একাত্তর': 71, 'বাহাত্তর': 72, 'তিয়াত্তর': 73, 'চুয়াত্তর': 74,
+  'পঁচাত্তর': 75, 'ছিয়াত্তর': 76, 'সাতাত্তর': 77, 'আটাত্তর': 78,
+  'ঊনআশি': 79, 'আশি': 80, 'একাশি': 81, 'বিরাশি': 82,
+  'তিরাশি': 83, 'চুরাশি': 84, 'পঁচাশি': 85, 'ছিয়াশি': 86,
+  'সাতাশি': 87, 'আটাশি': 88, 'ঊননব্বই': 89, 'নব্বই': 90,
+  'একানব্বই': 91, 'বিরানব্বই': 92, 'তিরানব্বই': 93, 'চুরানব্বই': 94,
+  'পঁচানব্বই': 95, 'ছিয়ানব্বই': 96, 'সাতানব্বই': 97, 'আটানব্বই': 98,
+  'নিরানব্বই': 99, 'ছয়শো': 600, 'সাতশো': 700,
+  'আটশো': 800, 'নয়শো': 900,
+  'der': 1.5, 'দেড়': 1.5, 'arai': 2.5, 'আড়াই': 2.5,
 };
 
 const _categoryKeywords = <String, List<String>>{
   'transport': [
     'rickshaw', 'riksha', 'রিকশা', 'bus', 'বাস', 'cng', 'সিএনজি',
-    'uber', 'pathao', 'bike', 'train', 'ট্রেন', 'launch', 'ভাড়া',
+    'uber', 'pathao', 'train', 'ট্রেন', 'launch', 'ভাড়া',
     'vara', 'bhara', 'fare', 'auto', 'মিশুক', 'tempo', 'gari', 'গাড়ি',
     'car fare', 'fuel', 'petrol', 'octane',
   ],
@@ -102,7 +150,7 @@ const _categoryKeywords = <String, List<String>>{
     'shopping', 'kinakata', 'কেনাকাটা', 'shirt', 'শার্ট', 'pant',
     'pants', 't-shirt', 'tshirt', 'jama', 'জামা', 'juta', 'জুতা',
     'shoes', 'shoe', 'sneaker', 'clothes', 'dress', 'watch', 'ghori',
-    'bag', 'sunglass', 'perfume',
+    'bag', 'sunglass', 'perfume', 'bike', 'বাইক', 'motorcycle', 'মোটরসাইকেল',
   ],
   'gift': ['gift', 'upohar', 'উপহার'],
 };
@@ -149,7 +197,19 @@ double? extractAmount(String text) {
   if (digitMatch != null) {
     var value = double.parse(digitMatch.group(1)!);
     final after = normalized.substring(digitMatch.end).trimLeft();
-    if (after.startsWith('hajar') ||
+    // Bangla scale words multiply, they are not the amount:
+    // ১ লক্ষ = 100000, ২ হাজার = 2000, ১ কোটি = 10000000.
+    if (after.startsWith('কোটি') ||
+        after.startsWith('crore') ||
+        after.startsWith('koti')) {
+      value *= 10000000;
+    } else if (after.startsWith('লক্ষ') ||
+        after.startsWith('লাখ') ||
+        after.startsWith('lakh') ||
+        after.startsWith('lac') ||
+        after.startsWith('lokkho')) {
+      value *= 100000;
+    } else if (after.startsWith('hajar') ||
         after.startsWith('হাজার') ||
         after.startsWith('thousand') ||
         RegExp(r'^k(?![a-z])').hasMatch(after)) {
@@ -158,15 +218,47 @@ double? extractAmount(String text) {
     return value;
   }
   final words = text.toLowerCase().split(RegExp(r'\s+'));
+  const scales = <String, double>{
+    'লক্ষ': 100000, 'লাখ': 100000, 'lakh': 100000, 'lokkho': 100000,
+    'কোটি': 10000000, 'crore': 10000000, 'koti': 10000000,
+    'হাজার': 1000, 'hajar': 1000, 'thousand': 1000,
+  };
+  // Indian/Bangla grouping: "ek hajar eksho egaro" =
+  // (1 x 1000) + 100 + 11 = 1111. "arai hajar" = 2500,
+  // "der lakh" = 150000, "sare tin hajar" = 3500.
   double total = 0;
+  double current = 0;
   var found = false;
+  var sare = false;
   for (final w in words) {
+    if (w == 'সাড়ে' || w == 'sare' || w == 'saare') {
+      sare = true;
+      continue;
+    }
+    final scale = scales[w];
+    if (scale != null) {
+      var base = current == 0 ? 1.0 : current;
+      if (sare) base += 0.5;
+      total += base * scale;
+      current = 0;
+      sare = false;
+      found = true;
+      continue;
+    }
+    if (w == 'শো' || w == 'sho' || w == 'শত' || w == 'hundred') {
+      current = (current == 0 ? 1 : current) * 100;
+      found = true;
+      continue;
+    }
     final v = _numberWords[w];
     if (v != null) {
-      total += v;
+      // hajar inside _numberWords is a scale, handled above;
+      // eksho/duisho etc. arrive as their full value.
+      current += v;
       found = true;
     }
   }
+  total += current;
   return found ? total : null;
 }
 
@@ -241,6 +333,7 @@ const _noteFiller = <String>{
   'হইছে', 'হয়েছে', 'গেছে', 'দিছি', 'নিছি', 'খাইছি', 'জন্য', 'থেকে',
   // number words (amounts spoken, not written)
   'der', 'arai', 'hajar', 'হাজার', 'thousand', 'sho', 'শো',
+  'লক্ষ', 'লাখ', 'কোটি', 'lakh', 'lokkho', 'crore', 'koti', 'lac',
 };
 
 /// Banglish/Bangla item words -> the tidy English title word.
@@ -283,7 +376,7 @@ const _noteWords = <String, String>{
   'dudh': 'Milk',
   'misti': 'Sweets',
   'ar': '&', 'and': '&',
-  'মোবাইল': 'Mobile', 'ফোন': 'Phone', 'ল্যাপটপ': 'Laptop',
+  'বাইক': 'Bike', 'মোটরসাইকেল': 'Motorcycle', 'মোবাইল': 'Mobile', 'ফোন': 'Phone', 'ল্যাপটপ': 'Laptop',
   'কম্পিউটার': 'Computer', 'বিল': 'Bill', 'কফি': 'Coffee',
 };
 

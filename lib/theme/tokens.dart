@@ -122,6 +122,16 @@ ThemeData khorochTheme(Brightness brightness) {
     outline: ink.textMuted,
     outlineVariant: ink.line,
     error: ink.danger,
+    // Every generated role pinned warm — no blue can leak in
+    // from the seed (selection handles, containers, tertiary).
+    tertiary: ink.accent,
+    onTertiary: ink.onAccent,
+    tertiaryContainer: ink.primarySoft,
+    onTertiaryContainer: ink.text,
+    secondaryContainer: ink.primarySoft,
+    onSecondaryContainer: ink.text,
+    inversePrimary: ink.accent,
+    surfaceTint: Colors.transparent,
   );
   final serif = GoogleFonts.frauncesTextTheme();
   final sans = GoogleFonts.manropeTextTheme();
@@ -267,6 +277,11 @@ ThemeData khorochTheme(Brightness brightness) {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(K.r28)),
       ),
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: ink.accent,
+      selectionColor: ink.accent.withValues(alpha: 0.28),
+      selectionHandleColor: ink.accent,
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: ZoomPageTransitionsBuilder(),

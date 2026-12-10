@@ -92,6 +92,32 @@ void main() {
     expect(entries.first.amount, 80);
   });
 
+  test('bangla lakh multiplier', () {
+    final entries = parseLocallyAll('বাইক ১ লক্ষ');
+    expect(entries.length, 1);
+    expect(entries.first.amount, 100000);
+    expect(entries.first.note, 'Bike');
+  });
+
+  test('bangla hajar and crore multipliers', () {
+    expect(parseLocallyAll('২ হাজার টাকা বাজার').first.amount, 2000);
+    expect(parseLocallyAll('এক লক্ষ টাকা').first.amount, 100000);
+    expect(parseLocallyAll('১.৫ লক্ষ').first.amount, 150000);
+    expect(parseLocallyAll('২ কোটি').first.amount, 20000000);
+    expect(parseLocallyAll('dui lakh taka').first.amount, 200000);
+  });
+
+  test('bangla number word combinations', () {
+    expect(parseLocallyAll('এক হাজার একশো এগারো টাকা').first.amount, 1111);
+    expect(parseLocallyAll('ek hajar eksho egaro taka').first.amount, 1111);
+    expect(parseLocallyAll('আড়াই হাজার').first.amount, 2500);
+    expect(parseLocallyAll('দেড় লক্ষ').first.amount, 150000);
+    expect(parseLocallyAll('সাড়ে তিন হাজার').first.amount, 3500);
+    expect(parseLocallyAll('পাঁচশো টাকা বাজার').first.amount, 500);
+    expect(parseLocallyAll('দুই হাজার পাঁচশো').first.amount, 2500);
+    expect(parseLocallyAll('বারো শো').first.amount, 1200);
+  });
+
   test('no amount means no entries', () {
     expect(parseLocallyAll('rickshaw diye gelam'), isEmpty);
   });

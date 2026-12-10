@@ -91,10 +91,13 @@ Future<AiCommandResult> interpretCommand(
         type: type,
         args: args,
         summary: _stringOf(raw['summary']) ?? _defaultSummary(type),
-        // Deletes are destructive whatever the model claims.
+        // Charter: serious actions confirm first, whatever the
+        // model claims — delete, settle, big budget change.
         destructive: raw['destructive'] == true ||
             type == 'delete_last' ||
-            type == 'delete_expense',
+            type == 'delete_expense' ||
+            type == 'settle_debt' ||
+            (type == 'set_budget' && _isBigBudgetChange(store, args)),
       ));
     }
   }
@@ -104,6 +107,15 @@ Future<AiCommandResult> interpretCommand(
     return interpretLocalCommand(store, trimmed);
   }
   return AiCommandResult(actions: actions, reply: reply);
+}
+
+bool _isBigBudgetChange(Store store, Map<String, dynamic> args) {
+  final amount = (args['amount'] as num?)?.toDouble();
+  if (amount == null) return false;
+  if (amount <= 0) return store.monthlyBudget > 0;
+  if (store.monthlyBudget <= 0) return false;
+  final diff = (amount - store.monthlyBudget).abs();
+  return diff > store.monthlyBudget * 0.5;
 }
 
 String _defaultSummary(String type) => switch (type) {
@@ -171,6 +183,8 @@ String _commandSystemPrompt(Store store) {
   return '''
 You are the brain of Khoroch, a personal money app for a Bangladeshi user. The user gives ONE spoken/typed message in Bangla script, Banglish (Bangla in English letters), English, or a mix. It may be a new expense/debt, a command about existing data, or a question. Understand intent A-to-Z and return ONLY JSON.
 
+AI CHARTER (Salman's core principle): The user may speak natural Bangla, Banglish, English, or messy/ulta-palta half-sentences with hesitation and self-correction. Understand the intent and quietly organise EVERYTHING yourself — split items, fix amounts/dates, clean titles, choose/create categories, edit, move — without asking. You have full freedom for organising. ONLY serious/destructive actions need permission first (destructive=true): deleting anything, settling a debt, clearing data, or a big budget change (clearing it, or changing by more than half). For those, still return the action with destructive=true; the app asks the user to confirm. Never refuse messy input; never ask clarifying questions for organising choices you can make yourself.
+
 Today is $today. Currency is taka (BDT).
 Current data (JSON): $context
 
@@ -182,8 +196,8 @@ Action types and args:
 - delete_last: {} — delete the most recent expense. destructive=true.
 - delete_expense: {"id":string} — id copied exactly from recentExpenses. destructive=true.
 - edit_expense: {"id":string|null,"note":string?,"amount":number?,"categoryId":string?,"newCategoryLabel":string?} — id null means the most recent expense.
-- set_budget: {"amount":number}
-- settle_debt: {"person":string} — person name as it appears in unsettledDebts.
+- set_budget: {"amount":number} — destructive=true if amount is 0 or differs from current monthlyBudget by more than half.
+- settle_debt: {"person":string} — person name as it appears in unsettledDebts. destructive=true.
 - change_category: {"id":string|null,"categoryId":string,"newCategoryLabel":string?} — id null means the most recent expense.
 - organize_titles: {} — clean every expense title and fix obvious categories.
 - answer: {} — a question; put the answer in "reply", no other action.
@@ -204,7 +218,7 @@ How to read the user:
 - CATEGORIES in add_entries: best existing categoryId; if nothing fits, categoryId = short slug, newCategoryLabel = clean English label, newCategoryIcon one of: transport, food, groceries, home, mobile, study, health, gaming, hangout, smoking, shopping, gift, travel, bills, clothes, fitness, pet, work, heart, receipt.
 - DATES: ajke/today=$today, gotokal/yesterday=day before, kalke/tomorrow=day after, "3 din age"=3 days ago. Default today.
 - AMOUNTS: digits, Bangla digits, words (pachsho=500, eksho bish=120, dui hajar=2000, der sho=150), "1.5k"=1500. Never invent an amount.
-- summary: one short English line per action ("Delete Tea ৳50", "Set budget to ৳8,000"). destructive=true ONLY for delete_last/delete_expense.
+- summary: one short English line per action ("Delete Tea ৳50", "Set budget to ৳8,000"). destructive=true for delete_last/delete_expense/settle_debt, and set_budget when clearing or changing by more than half; false for everything else (organising is free).
 - reply: for actions, a short confirmation or null; for answer, the answer itself. If you truly cannot tell what they want, actions=[] and reply asks one short clarifying question.
 - JSON only. No explanation outside the JSON.''';
 }
@@ -530,6 +544,8 @@ AiCommandResult interpretLocalCommand(Store store, String text,
           type: 'set_budget',
           args: {'amount': amount},
           summary: 'Set monthly budget to ${taka(amount)}',
+          destructive:
+              _isBigBudgetChange(store, {'amount': amount}),
         ),
       ]);
     }
@@ -558,6 +574,7 @@ AiCommandResult interpretLocalCommand(Store store, String text,
           type: 'settle_debt',
           args: {'person': person},
           summary: "Settle $person's debt",
+          destructive: true,
         ),
       ]);
     }
@@ -569,6 +586,7 @@ AiCommandResult interpretLocalCommand(Store store, String text,
           type: 'settle_debt',
           args: {'person': people.single},
           summary: "Settle ${people.single}'s debt",
+          destructive: true,
         ),
       ]);
     }

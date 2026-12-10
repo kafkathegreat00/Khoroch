@@ -331,8 +331,7 @@ class _EditPageState extends State<EditPage> {
                                                         MainAxisSize.min,
                                                     children: [
                                                       SaluIcon(
-                                                          Icons
-                                                              .history_rounded,
+                                                          SaluIconKind.history,
                                                           size: 15,
                                                           color: ink.textMuted),
                                                       const SizedBox(
@@ -439,8 +438,7 @@ class _EditPageState extends State<EditPage> {
                                               MainAxisAlignment.center,
                                           children: [
                                             SaluIcon(
-                                                Icons
-                                                    .calendar_today_outlined,
+                                                SaluIconKind.calendar,
                                                 size: 18,
                                                 color: ink.textMuted),
                                             const SizedBox(width: K.s8),
