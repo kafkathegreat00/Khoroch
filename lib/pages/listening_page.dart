@@ -5,17 +5,69 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../models/expense.dart';
+import '../services/command.dart';
+import '../services/groq.dart';
+import '../services/parser.dart';
+import '../services/store.dart';
 import '../theme/tokens.dart';
+import '../widgets/category_picker.dart';
 import '../widgets/motion.dart';
 
 /// AI Voice mode. You are in control: nothing auto-saves and
 /// nothing auto-stops into a save. Stop when you want, edit the
-/// words, retry, then tap Save.
+/// words, fix each entry's amount / title / category, retry,
+/// then tap Save. Commands ("delete last", "how much on food?")
+/// are understood and acted on too.
+/// Pops with a short result message for the home snackbar.
 class ListeningPage extends StatefulWidget {
-  const ListeningPage({super.key});
+  final Store store;
+  const ListeningPage({super.key, required this.store});
 
   @override
   State<ListeningPage> createState() => _ListeningPageState();
+}
+
+/// One parsed entry being reviewed before save.
+class _Draft {
+  final ParsedEntry source;
+  final TextEditingController amount;
+  final TextEditingController note;
+  String categoryId;
+
+  _Draft(this.source, this.categoryId)
+      : amount =
+            TextEditingController(text: source.amount.round().toString()),
+        note = TextEditingController(text: source.note);
+
+  void dispose() {
+    amount.dispose();
+    note.dispose();
+  }
+}
+
+bool _looksLikeCommand(String text) {
+  final t = text.trim().toLowerCase();
+  if (t.isEmpty) return false;
+  if (t.contains('?')) return true;
+  const starts = [
+    'delete', 'remove', 'edit', 'change', 'update', 'pin', 'unpin',
+    'set ', 'show', 'list', 'how much', 'how many', 'total', 'undo',
+    'mark', 'settle', 'add category', 'create category', 'rename',
+    'move', 'make it', 'koto', 'koto taka',
+  ];
+  for (final s in starts) {
+    if (t.startsWith(s)) return true;
+  }
+  const contains = [
+    'delete last', 'remove last', 'last expense', 'set budget',
+    'how much did', 'how much have', 'ajke koto', 'ei mashe koto',
+    'this month on', 'spent on',
+  ];
+  for (final s in contains) {
+    if (t.contains(s)) return true;
+  }
+  return false;
 }
 
 class _ListeningPageState extends State<ListeningPage>
@@ -24,19 +76,54 @@ class _ListeningPageState extends State<ListeningPage>
   final TextEditingController _text = TextEditingController();
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
+    duration: const Duration(milliseconds: 1400),
   )..repeat();
 
   bool _ready = false;
   bool _listening = false;
   bool _failed = false;
+  bool _busy = false;
+  bool _draftTouched = false;
   String _status = 'Opening the mic…';
+  String? _reply;
+  String? _error;
   double _level = 0;
+  List<_Draft> _drafts = [];
+
+  Store get store => widget.store;
 
   @override
   void initState() {
     super.initState();
     _init();
+  }
+
+  GroqService _groq() => GroqService(
+        store.groqApiKey,
+        preferredModel: store.groqModel.isEmpty ? null : store.groqModel,
+        onModelUsed: (m) => store.setGroqModel(m),
+      );
+
+  /// Rebuild the review drafts from the transcript — unless the
+  /// user already edited a draft by hand (then their edits win
+  /// until they tap Re-read).
+  void _syncDrafts() {
+    if (_draftTouched) return;
+    final text = _text.text.trim();
+    final entries =
+        (text.isEmpty || _looksLikeCommand(text)) ? const <ParsedEntry>[] : parseLocallyAll(text);
+    for (final d in _drafts) {
+      d.dispose();
+    }
+    _drafts = [
+      for (final e in entries)
+        _Draft(
+          e,
+          store.categories.any((c) => c.id == e.categoryId)
+              ? e.categoryId
+              : 'other',
+        ),
+    ];
   }
 
   Future<void> _init() async {
@@ -49,7 +136,7 @@ class _ListeningPageState extends State<ListeningPage>
             _failed = true;
             _status = 'Mic stopped. Tap the mic to try again.';
           } else {
-            _status = 'Paused. Edit, retry, or save.';
+            _status = 'Paused. Review, then save.';
           }
         });
       },
@@ -58,7 +145,7 @@ class _ListeningPageState extends State<ListeningPage>
         if (status == 'listening') {
           setState(() {
             _listening = true;
-            _status = 'Listening… speak in Bangla or English';
+            _status = 'Listening…';
           });
         } else if (status == 'done' || status == 'notListening') {
           // Engine paused on its own — we do NOT save. The user decides.
@@ -66,7 +153,7 @@ class _ListeningPageState extends State<ListeningPage>
             _listening = false;
             _status = _text.text.trim().isEmpty
                 ? 'Tap the mic and speak'
-                : 'Paused. Edit, retry, or save.';
+                : 'Paused. Review, then save.';
           });
         }
       },
@@ -84,10 +171,12 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   Future<void> _startListening() async {
-    if (!_ready || _listening) return;
+    if (!_ready || _listening || _busy) return;
     setState(() {
       _failed = false;
-      _status = 'Listening… speak in Bangla or English';
+      _reply = null;
+      _error = null;
+      _status = 'Listening…';
     });
     await _speech.listen(
       localeId: 'bn_BD',
@@ -109,6 +198,7 @@ class _ListeningPageState extends State<ListeningPage>
           selection:
               TextSelection.collapsed(offset: result.recognizedWords.length),
         );
+        _syncDrafts();
         setState(() {});
       },
     );
@@ -119,9 +209,10 @@ class _ListeningPageState extends State<ListeningPage>
     if (!mounted) return;
     setState(() {
       _listening = false;
+      _level = 0;
       _status = _text.text.trim().isEmpty
           ? 'Tap the mic and speak'
-          : 'Paused. Edit, retry, or save.';
+          : 'Paused. Review, then save.';
     });
   }
 
@@ -132,15 +223,205 @@ class _ListeningPageState extends State<ListeningPage>
     setState(() {
       _listening = false;
       _level = 0;
+      _draftTouched = false;
+      _reply = null;
+      _error = null;
+      _syncDrafts();
     });
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    await _startListening();
+    if (mounted) await _startListening();
+  }
+
+  Future<bool> _confirmActions(List<AiAction> actions) async {
+    final ink = InkTone.of(context);
+    final theme = Theme.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: ink.bg,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(K.r28)),
+        title: Text('Do this?', style: theme.textTheme.headlineMedium),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final a in actions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: K.s12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      a.destructive
+                          ? Icons.delete_outline_rounded
+                          : Icons.auto_awesome_rounded,
+                      size: 20,
+                      color: a.destructive ? ink.danger : ink.primary,
+                    ),
+                    const SizedBox(width: K.s12),
+                    Expanded(
+                        child: Text(a.summary,
+                            style: theme.textTheme.bodyMedium)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: ink.primary,
+              foregroundColor: ink.onPrimary,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999)),
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Do it'),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
+  Future<void> _save() async {
+    final text = _text.text.trim();
+    if (text.isEmpty || _busy) return;
+    await _speech.stop();
+    if (!mounted) return;
+    setState(() => _listening = false);
+
+    // Reviewed entries save exactly as shown — chosen category,
+    // edited amount and title all win.
+    if (_drafts.isNotEmpty && !_looksLikeCommand(text)) {
+      final entries = <ParsedEntry>[];
+      for (final d in _drafts) {
+        final amount =
+            double.tryParse(d.amount.text.trim().replaceAll(',', ''));
+        if (amount == null || amount <= 0) {
+          setState(() => _error = 'One amount is missing — fix it, then save.');
+          return;
+        }
+        entries.add(ParsedEntry(
+          kind: d.source.kind,
+          amount: amount,
+          categoryId: d.categoryId,
+          note: d.note.text.trim().isEmpty
+              ? store.categoryById(d.categoryId).label
+              : d.note.text.trim(),
+          date: d.source.date,
+          person: d.source.person,
+          direction: d.source.direction,
+        ));
+      }
+      final created = await store.addEntries(entries);
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      final parts = <String>[
+        for (final e in created.expenses) '${e.note} · ${taka(e.amount)}',
+        for (final d in created.debts)
+          d.direction == DebtDirection.owedToMe
+              ? '${d.person} owes you ${taka(d.amount)}'
+              : 'You owe ${d.person} ${taka(d.amount)}',
+      ];
+      Navigator.of(context).pop('Saved: ${parts.join('  ·  ')}');
+      return;
+    }
+
+    // A command / question / anything the local parser missed:
+    // AI understands and acts.
+    setState(() {
+      _busy = true;
+      _error = null;
+      _reply = null;
+      _status = 'Thinking…';
+    });
+    AiCommandResult result;
+    try {
+      result = store.groqApiKey.trim().isNotEmpty
+          ? await interpretCommand(_groq(), store, text)
+          : interpretLocalCommand(store, text);
+    } catch (_) {
+      result = interpretLocalCommand(store, text);
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+
+    final reply = result.reply;
+    final error = result.error;
+    final hasReply = reply != null && reply.trim().isNotEmpty;
+
+    if (result.actions.isEmpty) {
+      if (hasReply) {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _reply = reply!.trim();
+          _status = 'Here you go';
+        });
+        return;
+      }
+      // Last resort: local entries, reviewed on this screen.
+      _draftTouched = false;
+      _syncDrafts();
+      setState(() {
+        _status = _drafts.isNotEmpty
+            ? 'Review, then save.'
+            : 'I did not catch that. Edit the words or retry.';
+        _error = error != null && error.trim().isNotEmpty
+            ? error.trim()
+            : null;
+      });
+      return;
+    }
+
+    if (result.needsConfirm || result.actions.any((a) => a.destructive)) {
+      final ok = await _confirmActions(result.actions);
+      if (!mounted) return;
+      if (!ok) {
+        setState(() => _status = 'Paused. Review, then save.');
+        return;
+      }
+    }
+
+    setState(() {
+      _busy = true;
+      _status = 'Doing it…';
+    });
+    String message;
+    try {
+      message = await executeAiActions(store, result.actions);
+    } catch (_) {
+      message = 'That did not work. Try saying it another way.';
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    HapticFeedback.mediumImpact();
+    if (hasReply && reply!.trim().length > 90) {
+      setState(() {
+        _reply = reply!.trim();
+        _status = 'Done';
+      });
+      return;
+    }
+    final combined = [
+      if (message.trim().isNotEmpty) message.trim(),
+      if (hasReply) reply!.trim(),
+    ].join('\n');
+    Navigator.of(context).pop(combined.isEmpty ? 'Done' : combined);
   }
 
   @override
   void dispose() {
     _pulse.dispose();
     _text.dispose();
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _speech.stop();
     super.dispose();
   }
@@ -150,16 +431,20 @@ class _ListeningPageState extends State<ListeningPage>
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     final energy = ((_level + 2) / 12).clamp(0.0, 1.0).toDouble();
-    final hasText = _text.text.trim().isNotEmpty;
+    final text = _text.text.trim();
+    final hasText = text.isNotEmpty;
+    final isCommand = _looksLikeCommand(text);
 
     return Scaffold(
+      // Bottom controls dock above the keyboard via viewInsets.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(K.s24, K.s16, K.s24, K.s24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s24, 0),
+              child: Row(
                 children: [
                   PressScale(
                     onTap: () => Navigator.of(context).pop(),
@@ -188,191 +473,574 @@ class _ListeningPageState extends State<ListeningPage>
                   ),
                 ],
               ),
-              const Spacer(),
-              // Waveform + pulse rings react to your voice.
-              Center(
-                child: AnimatedBuilder(
-                  animation: _pulse,
-                  builder: (context, _) {
-                    return SizedBox(
-                      height: 150,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          for (var ring = 0; ring < 2; ring++)
-                            Opacity(
-                              opacity: _listening
-                                  ? (0.22 - ring * 0.08) *
-                                      (1 - ((_pulse.value + ring * 0.5) % 1))
-                                  : 0,
-                              child: Container(
-                                width: 92 +
-                                    64 * ((_pulse.value + ring * 0.5) % 1),
-                                height: 92 +
-                                    64 * ((_pulse.value + ring * 0.5) % 1),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                      color: ink.primary, width: 1.6),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(K.s24, K.s8, K.s24, K.s24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Waveform orb — rings breathe, bars ride your voice.
+                    Center(
+                      child: AnimatedBuilder(
+                        animation: _pulse,
+                        builder: (context, _) {
+                          final t = _pulse.value;
+                          return SizedBox(
+                            height: 176,
+                            width: double.infinity,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                for (var ring = 0; ring < 3; ring++)
+                                  Opacity(
+                                    opacity: _listening
+                                        ? (0.20 - ring * 0.055) *
+                                            (1 - ((t + ring / 3) % 1))
+                                        : 0,
+                                    child: Container(
+                                      width: 96 +
+                                          84 * ((t + ring / 3) % 1) +
+                                          18 * energy,
+                                      height: 96 +
+                                          84 * ((t + ring / 3) % 1) +
+                                          18 * energy,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: ink.primary, width: 1.6),
+                                      ),
+                                    ),
+                                  ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    for (var i = 0; i < 27; i++) ...[
+                                      if (i > 0) const SizedBox(width: 4),
+                                      AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 110),
+                                        curve: K.ease,
+                                        width: 4.5,
+                                        height: _listening
+                                            ? 12 +
+                                                92 *
+                                                    (0.14 + energy) *
+                                                    (0.30 +
+                                                        0.70 *
+                                                            math
+                                                                .sin(i * 0.55 +
+                                                                    t *
+                                                                        math.pi *
+                                                                        2)
+                                                                .abs()) *
+                                                    (1 -
+                                                        0.45 *
+                                                            ((i - 13).abs() /
+                                                                13))
+                                            : 12 +
+                                                10 *
+                                                    math
+                                                        .sin(i * 0.55)
+                                                        .abs(),
+                                        decoration: BoxDecoration(
+                                          color: _listening
+                                              ? ink.primary.withValues(
+                                                  alpha: 0.45 +
+                                                      0.55 *
+                                                          (1 -
+                                                              (i - 13).abs() /
+                                                                  13))
+                                              : ink.surface2,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                              ),
-                            ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              for (var i = 0; i < 21; i++) ...[
-                                if (i > 0) const SizedBox(width: 4),
-                                AnimatedContainer(
-                                  duration:
-                                      const Duration(milliseconds: 110),
+                                AnimatedScale(
+                                  scale: _listening ? 1 + 0.10 * energy : 1,
+                                  duration: K.fast,
                                   curve: K.ease,
-                                  width: 5,
-                                  height: _listening
-                                      ? 14 +
-                                          78 *
-                                              (0.18 + energy) *
-                                              (0.35 +
-                                                  0.65 *
-                                                      math
-                                                          .sin(i * 0.65 +
-                                                              _pulse.value *
-                                                                  math.pi *
-                                                                  2)
-                                                          .abs())
-                                      : 14,
-                                  decoration: BoxDecoration(
-                                    color: _listening
-                                        ? ink.primary
-                                        : ink.surface2,
-                                    borderRadius:
-                                        BorderRadius.circular(999),
+                                  child: AnimatedContainer(
+                                    duration: K.med,
+                                    curve: K.ease,
+                                    width: 72,
+                                    height: 72,
+                                    decoration: BoxDecoration(
+                                      color: _listening
+                                          ? ink.primary
+                                          : ink.surface,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: ink.primary
+                                              .withValues(alpha: 0.28),
+                                          blurRadius: 22,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                      ],
+                                    ),
+                                    child: AnimatedSwitcher(
+                                      duration: K.fast,
+                                      transitionBuilder: (child, anim) =>
+                                          ScaleTransition(
+                                        scale: anim,
+                                        child: FadeTransition(
+                                            opacity: anim, child: child),
+                                      ),
+                                      child: Icon(
+                                        _busy
+                                            ? Icons.auto_awesome_rounded
+                                            : Icons.mic_rounded,
+                                        key: ValueKey(_busy),
+                                        color: _listening
+                                            ? ink.onPrimary
+                                            : ink.textMuted,
+                                        size: 32,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
-                            ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: K.med,
+                      switchInCurve: K.ease,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween(
+                                  begin: const Offset(0, 0.12),
+                                  end: Offset.zero)
+                              .animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: Text(
+                        _status,
+                        key: ValueKey(_status),
+                        style: theme.textTheme.displayLarge
+                            ?.copyWith(fontSize: 40),
+                      ),
+                    ),
+                    const SizedBox(height: K.s8),
+                    Text(
+                      'Speak in Bangla or English. An expense — '
+                      '“gari bhara na na, cigarette 60 taka” — or a command: '
+                      '“delete last”, “how much on food this month?” '
+                      'Nothing saves until you tap Save.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: K.s24),
+
+                    // Editable transcript.
+                    AnimatedContainer(
+                      duration: K.med,
+                      curve: K.ease,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: K.s16, vertical: K.s8),
+                      decoration: BoxDecoration(
+                        color: ink.surface,
+                        borderRadius: BorderRadius.circular(K.r28),
+                        border: Border.all(
+                          color: _listening
+                              ? ink.primary.withValues(alpha: 0.45)
+                              : Colors.transparent,
+                          width: 1.4,
+                        ),
+                      ),
+                      child: TextField(
+                        controller: _text,
+                        maxLines: 4,
+                        minLines: 1,
+                        textInputAction: TextInputAction.done,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(fontSize: 18, height: 1.4),
+                        decoration: const InputDecoration(
+                          hintText: 'Your words will appear here…',
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                        ),
+                        onChanged: (_) {
+                          _draftTouched = false;
+                          _reply = null;
+                          _error = null;
+                          _syncDrafts();
+                          setState(() {});
+                        },
+                      ),
+                    ),
+
+                    // Answer card.
+                    AnimatedSize(
+                      duration: K.med,
+                      curve: K.ease,
+                      alignment: Alignment.topCenter,
+                      child: _reply == null
+                          ? const SizedBox(width: double.infinity)
+                          : Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(top: K.s16),
+                              padding: const EdgeInsets.all(K.s16),
+                              decoration: BoxDecoration(
+                                color: Color.alphaBlend(
+                                    ink.primary.withValues(alpha: 0.10),
+                                    ink.surface),
+                                borderRadius: BorderRadius.circular(K.r28),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                        color: ink.primary,
+                                        shape: BoxShape.circle),
+                                    child: Icon(Icons.auto_awesome_rounded,
+                                        color: ink.onPrimary, size: 21),
+                                  ),
+                                  const SizedBox(width: K.s12),
+                                  Expanded(
+                                    child: Text(
+                                      _reply!,
+                                      style: theme.textTheme.headlineMedium
+                                          ?.copyWith(
+                                              fontSize: 20, height: 1.35),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: K.s12),
+                      Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded,
+                              size: 18, color: ink.warning),
+                          const SizedBox(width: K.s8),
+                          Expanded(
+                            child: Text(_error!,
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: ink.warning)),
                           ),
                         ],
                       ),
-                    );
-                  },
+                    ],
+
+                    // Command preview.
+                    if (hasText && isCommand) ...[
+                      const SizedBox(height: K.s16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(K.s16),
+                        decoration: BoxDecoration(
+                          color: ink.surface,
+                          borderRadius: BorderRadius.circular(K.r28),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.auto_awesome_rounded,
+                                color: ink.primary, size: 22),
+                            const SizedBox(width: K.s12),
+                            Expanded(
+                              child: Text(
+                                'This reads like a command. Tap '
+                                '“Run command” and I will understand and '
+                                'act — anything destructive asks first.',
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: ink.text),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    // Parsed entries — review & fix before save.
+                    if (_drafts.isNotEmpty) ...[
+                      const SizedBox(height: K.s24),
+                      Row(
+                        children: [
+                          Text(
+                            _drafts.length == 1
+                                ? 'ONE ENTRY — CHECK IT'
+                                : '${_drafts.length} ENTRIES — CHECK THEM',
+                            style: theme.textTheme.labelSmall,
+                          ),
+                          const Spacer(),
+                          if (_draftTouched)
+                            PressScale(
+                              shrink: 0.92,
+                              onTap: () {
+                                setState(() {
+                                  _draftTouched = false;
+                                  _syncDrafts();
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: K.s12, vertical: K.s4),
+                                decoration: BoxDecoration(
+                                  color: ink.surface,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.refresh_rounded,
+                                        size: 14, color: ink.primary),
+                                    const SizedBox(width: K.s4),
+                                    Text('Re-read words',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: ink.primary,
+                                        )),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: K.s12),
+                      for (var i = 0; i < _drafts.length; i++) ...[
+                        if (i > 0) const SizedBox(height: K.s12),
+                        _DraftCard(
+                          store: store,
+                          draft: _drafts[i],
+                          onTouched: () {
+                            if (!_draftTouched) {
+                              setState(() => _draftTouched = true);
+                            }
+                          },
+                          onCategory: (id) => setState(() {
+                            _drafts[i].categoryId = id;
+                            _draftTouched = true;
+                          }),
+                        ),
+                      ],
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: K.s24),
-              AnimatedSwitcher(
-                duration: K.med,
-                child: Text(
-                  _status,
-                  key: ValueKey(_status),
-                  style: theme.textTheme.headlineMedium,
-                ),
+            ),
+
+            // Bottom controls — ride above the keyboard.
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                K.s24,
+                K.s8,
+                K.s24,
+                K.s16 + MediaQuery.viewInsetsOf(context).bottom,
               ),
-              const SizedBox(height: K.s8),
-              Text(
-                'Try: “gari bhara na na, cigarette 60 taka” — '
-                'the AI keeps only your final words.',
-                style: theme.textTheme.bodySmall,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: PressScale(
+                          onTap: _busy ? null : _retry,
+                          child: Container(
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: ink.surface,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.refresh_rounded,
+                                    color: ink.text, size: 21),
+                                const SizedBox(width: K.s8),
+                                Text('Retry',
+                                    style: theme.textTheme.titleMedium),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: K.s12),
+                      PressScale(
+                        shrink: 0.9,
+                        onTap: (_failed && !_ready) || _busy
+                            ? null
+                            : (_listening
+                                ? _stopListening
+                                : _startListening),
+                        child: AnimatedContainer(
+                          duration: K.med,
+                          curve: K.ease,
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: _listening ? ink.danger : ink.surface,
+                            shape: BoxShape.circle,
+                          ),
+                          child: AnimatedSwitcher(
+                            duration: K.fast,
+                            transitionBuilder: (child, anim) =>
+                                ScaleTransition(scale: anim, child: child),
+                            child: Icon(
+                              _listening
+                                  ? Icons.stop_rounded
+                                  : Icons.mic_rounded,
+                              key: ValueKey(_listening),
+                              color: _listening ? Colors.white : ink.text,
+                              size: 26,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: K.s12),
+                  BottomPill(
+                    label: _busy
+                        ? _status
+                        : !hasText
+                            ? 'Speak first'
+                            : isCommand
+                                ? 'Run command'
+                                : _drafts.length > 1
+                                    ? 'Save ${_drafts.length} entries'
+                                    : 'Save expense',
+                    icon: isCommand
+                        ? Icons.auto_awesome_rounded
+                        : Icons.check_rounded,
+                    busy: _busy,
+                    onTap: hasText && !_busy ? _save : null,
+                  ),
+                ],
               ),
-              const SizedBox(height: K.s24),
-              // Editable transcript — fix anything before saving.
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DraftCard extends StatelessWidget {
+  final Store store;
+  final _Draft draft;
+  final VoidCallback onTouched;
+  final ValueChanged<String> onCategory;
+  const _DraftCard({
+    required this.store,
+    required this.draft,
+    required this.onTouched,
+    required this.onCategory,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    final theme = Theme.of(context);
+    final cat = store.categoryById(draft.categoryId);
+    final isDebt = draft.source.kind == EntryKind.debt;
+    return AnimatedContainer(
+      duration: K.med,
+      curve: K.ease,
+      padding: const EdgeInsets.all(K.s16),
+      decoration: BoxDecoration(
+        color: ink.surface,
+        borderRadius: BorderRadius.circular(K.r28),
+        border: Border.all(
+            color: cat.ink.withValues(alpha: 0.35), width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               AnimatedContainer(
                 duration: K.med,
                 curve: K.ease,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: K.s16, vertical: K.s8),
+                width: 3,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: ink.surface,
-                  borderRadius: BorderRadius.circular(K.r16),
-                  border: Border.all(
-                    color: _listening
-                        ? ink.primary.withValues(alpha: 0.45)
-                        : Colors.transparent,
-                    width: 1.4,
+                  color: cat.ink,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(width: K.s12),
+              SizedBox(
+                width: 104,
+                child: TextField(
+                  controller: draft.amount,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) => onTouched(),
+                  style: theme.textTheme.headlineMedium
+                      ?.copyWith(fontSize: 26),
+                  decoration: InputDecoration(
+                    prefixText: '৳',
+                    prefixStyle: theme.textTheme.headlineMedium
+                        ?.copyWith(fontSize: 22, color: ink.textMuted),
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: UnderlineInputBorder(
+                      borderSide:
+                          BorderSide(color: cat.ink, width: 1.6),
+                    ),
                   ),
                 ),
+              ),
+              const SizedBox(width: K.s12),
+              Expanded(
                 child: TextField(
-                  controller: _text,
-                  maxLines: 3,
-                  minLines: 1,
-                  style: theme.textTheme.bodyMedium
+                  controller: draft.note,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => onTouched(),
+                  style: theme.textTheme.titleMedium
                       ?.copyWith(fontSize: 17),
                   decoration: const InputDecoration(
-                    hintText: 'Your words will appear here…',
+                    hintText: 'Title',
+                    isDense: true,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                   ),
-                  onChanged: (_) => setState(() {}),
                 ),
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  Expanded(
-                    child: PressScale(
-                      onTap: _retry,
-                      child: Container(
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: ink.surface,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.refresh_rounded,
-                                color: ink.text, size: 21),
-                            const SizedBox(width: K.s8),
-                            Text('Retry',
-                                style: theme.textTheme.titleMedium),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: K.s12),
-                  PressScale(
-                    shrink: 0.92,
-                    onTap: _failed && !_ready
-                        ? null
-                        : (_listening ? _stopListening : _startListening),
-                    child: AnimatedContainer(
-                      duration: K.med,
-                      curve: K.ease,
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: _listening ? ink.danger : ink.surface,
-                        shape: BoxShape.circle,
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: K.fast,
-                        transitionBuilder: (child, anim) =>
-                            ScaleTransition(scale: anim, child: child),
-                        child: Icon(
-                          _listening
-                              ? Icons.stop_rounded
-                              : Icons.mic_rounded,
-                          key: ValueKey(_listening),
-                          color: _listening ? Colors.white : ink.text,
-                          size: 26,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: K.s12),
-              BottomPill(
-                label: hasText ? 'Save expense' : 'Speak first',
-                icon: Icons.check_rounded,
-                onTap: hasText
-                    ? () => Navigator.of(context).pop(_text.text.trim())
-                    : null,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: K.s8),
+          Text(
+            isDebt
+                ? (draft.source.direction == DebtDirection.iOwe
+                    ? 'Debt — you owe ${draft.source.person ?? 'someone'} · ${dayLabel(draft.source.date)}'
+                    : 'Debt — ${draft.source.person ?? 'someone'} owes you · ${dayLabel(draft.source.date)}')
+                : dayLabel(draft.source.date),
+            style: theme.textTheme.bodySmall,
+          ),
+          if (!isDebt) ...[
+            const SizedBox(height: K.s12),
+            Text('CATEGORY — TAP TO CHANGE',
+                style: theme.textTheme.labelSmall),
+            const SizedBox(height: K.s8),
+            CategoryPicker(
+              store: store,
+              selectedId: draft.categoryId,
+              onChanged: onCategory,
+            ),
+          ],
+        ],
       ),
     );
   }
