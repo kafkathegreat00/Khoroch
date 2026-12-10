@@ -17,6 +17,8 @@ class Store extends ChangeNotifier {
   static const _groqModelKey = 'groq_model';
   static const _budgetKey = 'monthly_budget';
   static const _themeKey = 'theme_mode';
+  static const _nameKey = 'user_name';
+  static const _onboardedKey = 'onboarded_v4';
 
   List<Expense> expenses = [];
   List<Debt> debts = [];
@@ -28,6 +30,8 @@ class Store extends ChangeNotifier {
   String groqModel = '';
   double monthlyBudget = 0;
   ThemeMode themeMode = ThemeMode.system;
+  String userName = 'Salman';
+  bool onboarded = false;
   bool loaded = false;
 
   Future<void> load() async {
@@ -61,6 +65,10 @@ class Store extends ChangeNotifier {
     groqApiKey = prefs.getString(_groqKey) ?? '';
     groqModel = prefs.getString(_groqModelKey) ?? '';
     monthlyBudget = prefs.getDouble(_budgetKey) ?? 0;
+    userName = prefs.getString(_nameKey)?.trim().isNotEmpty == true
+        ? prefs.getString(_nameKey)!.trim()
+        : 'Salman';
+    onboarded = prefs.getBool(_onboardedKey) ?? false;
     themeMode = switch (prefs.getString(_themeKey)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -282,6 +290,28 @@ class Store extends ChangeNotifier {
     monthlyBudget = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_budgetKey, value);
+    notifyListeners();
+  }
+
+  Future<void> setUserName(String name) async {
+    userName = name.trim().isEmpty ? 'Salman' : name.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_nameKey, userName);
+    notifyListeners();
+  }
+
+  Future<void> completeOnboarding(String name) async {
+    await setUserName(name);
+    onboarded = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardedKey, true);
+    notifyListeners();
+  }
+
+  Future<void> replayOnboarding() async {
+    onboarded = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardedKey, false);
     notifyListeners();
   }
 
