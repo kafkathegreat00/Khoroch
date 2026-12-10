@@ -1,0 +1,26 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+pubspec.lock
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+
+# Secrets — Groq API key kokhono commit na
+.env
+*.env
+secrets.json
+api_keys.dart
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
