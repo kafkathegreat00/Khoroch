@@ -439,7 +439,6 @@ class _BottomPillState extends State<BottomPill> {
             duration: K.fast,
             curve: K.ease,
             height: 60,
-            padding: const EdgeInsets.symmetric(horizontal: K.s24),
             decoration: BoxDecoration(
               color: dimmed ? ink.surface2 : ink.primary,
               borderRadius: BorderRadius.circular(999),
@@ -453,8 +452,15 @@ class _BottomPillState extends State<BottomPill> {
                       ),
                     ],
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: Stack(
+                children: [
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: K.s24),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedSlide(
                   offset: _down ? const Offset(0.22, 0) : Offset.zero,
@@ -520,7 +526,15 @@ class _BottomPillState extends State<BottomPill> {
                     ),
                   ),
                 ),
-              ],
+                      ],
+                    ),
+                  ),
+                  if (widget.busy)
+                    Positioned.fill(
+                      child: ProgressSweep(color: ink.accent),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1153,6 +1167,127 @@ class _ThinkingDotsState extends State<ThinkingDots>
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Indeterminate progress sweep that lives inside a busy button:
+/// a marigold light travels the pill while work happens, so the
+/// button itself shows progress — no spinner parked on top.
+class ProgressSweep extends StatefulWidget {
+  final Color color;
+  const ProgressSweep({super.key, required this.color});
+
+  @override
+  State<ProgressSweep> createState() => _ProgressSweepState();
+}
+
+class _ProgressSweepState extends State<ProgressSweep>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+      _c.value = 0.5;
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        // Ease the travel: slow at the edges, quick through middle.
+        final t = K.ease.transform(_c.value);
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final barW = w * 0.38;
+            return Stack(
+              children: [
+                Positioned(
+                  left: -barW + (w + barW) * t,
+                  bottom: 0,
+                  width: barW,
+                  height: 3,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        colors: [
+                          widget.color.withValues(alpha: 0),
+                          widget.color,
+                          widget.color.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Splash motion-graphic: the category inks arrive one by one,
+/// pop with a spring, and settle into a quiet row — the app's
+/// colour language introducing itself before any words.
+class InkDotsArrival extends StatelessWidget {
+  final List<Color> colors;
+  const InkDotsArrival({super.key, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < colors.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Duration(milliseconds: reduce ? 1 : 950),
+            curve: Curves.linear,
+            builder: (context, t, child) {
+              final local =
+                  ((t - i * 0.09) / 0.55).clamp(0.0, 1.0).toDouble();
+              final pop = K.spring.transform(local);
+              return Opacity(
+                opacity: _clamp01(local * 1.6),
+                child: Transform.translate(
+                  offset: Offset(0, 16 * (1 - pop)),
+                  child: Transform.scale(scale: pop, child: child),
+                ),
+              );
+            },
+            child: Container(
+              width: 11,
+              height: 11,
+              decoration: BoxDecoration(
+                color: colors[i],
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
