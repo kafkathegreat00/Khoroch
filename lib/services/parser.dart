@@ -276,12 +276,7 @@ const _noteWords = <String, String>{
   'misti': 'Sweets',
   'ar': '&', 'and': '&',
   'মোবাইল': 'Mobile', 'ফোন': 'Phone', 'ল্যাপটপ': 'Laptop',
-  'কম্পিউটার': 'Computer', 'জামা': 'Clothes', 'জুতা': 'Shoes',
-  'বই': 'Book', 'খাতা': 'Notebook', 'ওষুধ': 'Medicine',
-  'খাবার': 'Meal', 'নাস্তা': 'Breakfast', 'বাজার': 'Groceries',
-  'রিচার্জ': 'Recharge', 'বিল': 'Bill', 'ভাড়া': 'fare',
-  'গাড়ি': 'Car', 'বাস': 'Bus', 'রিকশা': 'Rickshaw',
-  'চা': 'Tea', 'কফি': 'Coffee', 'সিগারেট': 'Cigarette',
+  'কম্পিউটার': 'Computer', 'বিল': 'Bill', 'কফি': 'Coffee',
 };
 
 const _smallWords = {'for', 'with', 'of', 'to', 'from', 'in', 'on', '&'};
