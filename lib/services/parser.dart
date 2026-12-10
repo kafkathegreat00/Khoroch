@@ -54,18 +54,19 @@ const _categoryKeywords = <String, List<String>>{
   'transport': [
     'rickshaw', 'riksha', 'রিকশা', 'bus', 'বাস', 'cng', 'সিএনজি',
     'uber', 'pathao', 'bike', 'train', 'ট্রেন', 'launch', 'ভাড়া',
-    'vara', 'fare', 'auto', 'মিশুক', 'tempo', 'gari', 'গাড়ি',
+    'vara', 'bhara', 'fare', 'auto', 'মিশুক', 'tempo', 'gari', 'গাড়ি',
+    'car fare', 'fuel', 'petrol', 'octane',
   ],
   'food': [
-    'khawa', 'khabar', 'খাওয়া', 'খাবার', 'cha', 'চা', 'coffee',
+    'khawa', 'khabar', 'খাওয়া', 'খাবার', 'cha', 'চা', 'tea', 'coffee',
     'biryani', 'বিরিয়ানি', 'burger', 'pizza', 'hotel', 'restaurant',
-    'nasta', 'নাস্তা', 'lunch', 'dinner', 'snacks', 'fuchka', 'ফুচকা',
-    'singara', 'samosa', 'juice', 'cake', 'misti',
+    'nasta', 'নাস্তা', 'breakfast', 'lunch', 'dinner', 'meal', 'snacks',
+    'fuchka', 'ফুচকা', 'singara', 'samosa', 'juice', 'cake', 'misti',
   ],
   'groceries': [
-    'bazar', 'বাজার', 'chal', 'চাল', 'dim', 'ডিম', 'mach', 'মাছ',
-    'murgi', 'মুরগি', 'shobji', 'সবজি', 'tel', 'তেল', 'grocery',
-    'alu', 'peyaj', 'dudh', 'milk',
+    'bazar', 'বাজার', 'groceries', 'grocery', 'chal', 'চাল', 'dim',
+    'ডিম', 'mach', 'মাছ', 'murgi', 'মুরগি', 'shobji', 'সবজি', 'tel',
+    'তেল', 'alu', 'peyaj', 'dudh', 'milk',
   ],
   'home': [
     'basha', 'বাসা', 'rent', 'current bill', 'বিদ্যুৎ',
@@ -74,7 +75,7 @@ const _categoryKeywords = <String, List<String>>{
   ],
   'mobile': [
     'recharge', 'রিচার্জ', 'flexiload', 'mb', 'internet', 'wifi',
-    'mobile', 'মোবাইল', 'sim', 'data pack', 'minutes',
+    'wi-fi', 'mobile', 'মোবাইল', 'sim', 'data pack', 'minutes',
   ],
   'study': [
     'boi', 'বই', 'khata', 'খাতা', 'class', 'ক্লাস', 'exam', 'পরীক্ষা',
@@ -87,15 +88,18 @@ const _categoryKeywords = <String, List<String>>{
   ],
   'gaming': [
     'game', 'গেম', 'blood strike', 'diamond', 'topup', 'top up',
-    'pubg', 'free fire', 'steam', 'gaming',
+    'top-up', 'pubg', 'free fire', 'steam', 'gaming',
   ],
   'hangout': [
     'adda', 'আড্ডা', 'bondhu', 'বন্ধু', 'cinema', 'movie', 'সিনেমা',
     'ghura', 'ঘোরা', 'trip', 'hangout',
   ],
   'smoking': [
-    'cigarette', 'sigaret', 'সিগারেট', 'biri', 'বিড়ি', 'smoke',
+    'cigarette', 'cigarettes', 'sigaret', 'সিগারেট', 'biri', 'বিড়ি',
+    'smoke',
   ],
+  'shopping': ['shopping', 'kinakata', 'কেনাকাটা'],
+  'gift': ['gift', 'upohar', 'উপহার'],
 };
 
 String normalizeDigits(String input) {
@@ -143,7 +147,7 @@ double? extractAmount(String text) {
     if (after.startsWith('hajar') ||
         after.startsWith('হাজার') ||
         after.startsWith('thousand') ||
-        after.startsWith('k ')) {
+        RegExp(r'^k(?![a-z])').hasMatch(after)) {
       value *= 1000;
     }
     return value;
@@ -165,7 +169,17 @@ String extractCategoryId(String text) {
   final lower = text.toLowerCase();
   for (final entry in _categoryKeywords.entries) {
     for (final kw in entry.value) {
-      if (lower.contains(kw)) return entry.key;
+      // ASCII keywords must match as whole words, so "cha" does
+      // not fire inside "charge" and "tea" not inside "steam".
+      // Bangla keywords have no word boundaries to lean on.
+      final isAscii = kw.codeUnits.every((c) => c < 128);
+      if (isAscii) {
+        final pattern = RegExp(
+            r'(?<![a-z])' + RegExp.escape(kw) + r'(?![a-z])');
+        if (pattern.hasMatch(lower)) return entry.key;
+      } else if (lower.contains(kw)) {
+        return entry.key;
+      }
     }
   }
   return 'other';
@@ -193,19 +207,151 @@ DateTime extractDate(String text) {
   return today;
 }
 
+/// Words that carry no title meaning: pronouns, date/time words,
+/// money verbs and Banglish postpositions. Stripped so a messy
+/// utterance becomes an organized title, not a transcript.
+const _noteFiller = <String>{
+  // pronouns / particles
+  'ami', 'amar', 'amake', 'tumi', 'se', 'eta', 'oita', 'eita', 'oi',
+  'ei', 'je', 'na', 'ni', 'ki', 'ke', 'er', 'te', 'e', 'theke',
+  'diye', 'jonno', 'kache', 'kach', 'sathe', 'shathe', 'kore', 'kori',
+  'korlam', 'korchi', 'korsi', 'holo', 'hoise', 'hoyeche', 'hoye',
+  'gelo', 'gese', 'lagse', 'laglo', 'lagbe', 'ache', 'chilo', 'ekta',
+  'ekti', 'ta', 'ti', 'gula', 'gulo', 'kichu', 'ektu', 'onek', 'just',
+  'please', 'hmm', 'accha', 'acha', 'oh', 'are', 'mane', 'i', 'my',
+  'me', 'the', 'a', 'an', 'this', 'that', 'it', 'was', 'is',
+  // money verbs / nouns
+  'taka', 'tk', 'টাকা', 'khoroch', 'খরচ', 'kinlam', 'kinsi', 'kinchi',
+  'kena', 'kine', 'kinte', 'dilam', 'disi', 'diyechi', 'nilam', 'nisi',
+  'khaisi', 'kheyechi', 'kheye', 'khawa', 'খাওয়া', 'dhar', 'ধার',
+  'spent', 'spend', 'paid', 'pay', 'bought', 'buy', 'cost', 'costs',
+  'add', 'koro', 'korun', 'dao', 'rakho', 'likho',
+  // dates / times
+  'ajke', 'aaj', 'aj', 'gotokal', 'kalke', 'porshu', 'today',
+  'yesterday', 'tomorrow', 'sokale', 'sokal', 'dupure', 'dupur',
+  'bikele', 'bikel', 'rate', 'raat', 'din', 'age', 'ago', 'last',
+  'আজকে', 'আজ', 'গতকাল', 'কালকে', 'সকালে', 'দুপুরে', 'বিকেলে', 'রাতে',
+  // number words (amounts spoken, not written)
+  'der', 'arai', 'hajar', 'হাজার', 'thousand', 'sho', 'শো',
+};
+
+/// Banglish/Bangla item words -> the tidy English title word.
+/// Proper nouns are deliberately absent: they pass through as-is.
+const _noteWords = <String, String>{
+  'cha': 'Tea', 'চা': 'Tea',
+  'cigarette': 'Cigarette', 'cigarettes': 'Cigarette',
+  'sigaret': 'Cigarette', 'সিগারেট': 'Cigarette',
+  'biri': 'Biri', 'বিড়ি': 'Biri',
+  'rickshaw': 'Rickshaw', 'riksha': 'Rickshaw', 'রিকশা': 'Rickshaw',
+  'bus': 'Bus', 'বাস': 'Bus',
+  'cng': 'CNG', 'সিএনজি': 'CNG',
+  'gari': 'Car', 'গাড়ি': 'Car',
+  'bhara': 'fare', 'vara': 'fare', 'ভাড়া': 'fare',
+  'bazar': 'Groceries', 'বাজার': 'Groceries',
+  'oshudh': 'Medicine', 'ওষুধ': 'Medicine',
+  'boi': 'Book', 'বই': 'Book',
+  'khata': 'Notebook', 'খাতা': 'Notebook',
+  'nasta': 'Breakfast', 'নাস্তা': 'Breakfast',
+  'khabar': 'Meal', 'খাবার': 'Meal',
+  'basha': 'Home', 'বাসা': 'Home',
+  'khala': 'Khala', 'খালা': 'Khala',
+  'mess': 'Mess', 'মেস': 'Mess',
+  'recharge': 'Recharge', 'রিচার্জ': 'Recharge',
+  'wifi': 'Wi-Fi', 'sim': 'SIM', 'mb': 'MB',
+  'bkash': 'bKash', 'nagad': 'Nagad', 'pathao': 'Pathao',
+  'uber': 'Uber', 'pubg': 'PUBG',
+  'topup': 'Top-up', 'top-up': 'Top-up',
+  'adda': 'Adda', 'আড্ডা': 'Adda',
+  'bondhu': 'Friends', 'বন্ধু': 'Friends',
+  'upohar': 'Gift', 'উপহার': 'Gift',
+  'jama': 'Clothes', 'জামা': 'Clothes',
+  'juta': 'Shoes', 'জুতা': 'Shoes',
+  'dim': 'Eggs', 'ডিম': 'Eggs',
+  'mach': 'Fish', 'মাছ': 'Fish',
+  'murgi': 'Chicken', 'মুরগি': 'Chicken',
+  'chal': 'Rice', 'চাল': 'Rice',
+  'dudh': 'Milk',
+  'misti': 'Sweets',
+  'ar': '&', 'and': '&',
+};
+
+const _smallWords = {'for', 'with', 'of', 'to', 'from', 'in', 'on', '&'};
+
+/// Transport on its own almost always means the fare.
+const _fareWords = {'Rickshaw', 'Bus', 'CNG', 'Car'};
+
+/// Turns messy speech into an organized title:
+/// "ajke sokale 2 ta cigarette khaisi 40 taka" -> "Cigarette"
+/// "rickshaw bhara 120" -> "Rickshaw fare"
+/// "cha ar singara 80"  -> "Tea & Singara"
+/// Proper nouns survive; filler, amounts and date words do not.
 String cleanNote(String text) {
-  var note = normalizeDigits(text)
-      .replaceAll(RegExp(r'\d+(?:\.\d+)?\s*(taka|tk|টাকা)?'), '')
+  final corrected = applyCorrections(text.trim());
+  final stripped = normalizeDigits(corrected)
+      // amounts: 120, 1.5k, 500 taka, ৳500
       .replaceAll(
-          RegExp(r'\b(ajke|aaj|gotokal|kalke|today|yesterday)\b',
+          RegExp(r'৳?\s*\d+(?:\.\d+)?\s*(?:k|taka|tk|টাকা)?\b',
               caseSensitive: false),
-          '')
-      .replaceAll(RegExp(r'(আজকে|আজ|গতকাল|কালকে)'), '')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-  if (note.isEmpty) note = text.trim();
-  if (note.isEmpty) return 'Expense';
-  return note[0].toUpperCase() + note.substring(1);
+          ' ')
+      .replaceAll(RegExp(r'[.,;:!?()\[\]{}"“”]'), ' ');
+  final words = <String>[];
+  for (final raw in stripped.split(RegExp(r'\s+'))) {
+    final word = raw.trim();
+    if (word.isEmpty) continue;
+    final lower = word.toLowerCase();
+    if (_noteFiller.contains(lower) || _numberWords.containsKey(lower)) {
+      continue;
+    }
+    final mapped = _noteWords[lower] ?? _noteWords[word];
+    final titled = mapped ?? _titleWord(word);
+    // Drop consecutive duplicates ("cha cha") and stray "&".
+    if (words.isNotEmpty && words.last == titled) continue;
+    if (titled == '&' && (words.isEmpty || words.last == '&')) continue;
+    words.add(titled);
+  }
+  while (words.isNotEmpty && words.last == '&') {
+    words.removeLast();
+  }
+  if (words.isEmpty) return 'Expense';
+  // "Rickshaw" alone -> "Rickshaw fare"; never double the fare.
+  if (words.length == 1 && _fareWords.contains(words.single)) {
+    words.add('fare');
+  }
+  // A title, not a sentence.
+  final kept = words.length > 7 ? words.sublist(0, 7) : words;
+  while (kept.isNotEmpty && kept.last == '&') {
+    kept.removeLast();
+  }
+  if (kept.isEmpty) return 'Expense';
+  return [
+    for (var i = 0; i < kept.length; i++)
+      if (i > 0 && _smallWords.contains(kept[i].toLowerCase()))
+        kept[i].toLowerCase()
+      else if (i == 0 &&
+          kept[i].length > 1 &&
+          kept[i] == kept[i].toLowerCase())
+        kept[i][0].toUpperCase() + kept[i].substring(1)
+      else
+        kept[i],
+  ].join(' ');
+}
+
+String _titleWord(String word) {
+  // Keep words that already carry casing (bKash, Wi-Fi, iPhone,
+  // a name typed with capitals) exactly as they are.
+  final hasInnerCapital = word.length > 1 &&
+      word.substring(1).contains(RegExp(r'[A-Z]'));
+  if (hasInnerCapital) return word;
+  final lower = word.toLowerCase();
+  if (_smallWords.contains(lower)) return lower;
+  // Hyphenated words title-case each part: top-up -> Top-Up is
+  // handled by the map; cash-out -> Cash-Out.
+  return lower
+      .split('-')
+      .map((part) => part.isEmpty
+          ? part
+          : part[0].toUpperCase() + part.substring(1))
+      .join('-');
 }
 
 /// Debt detection for the local parser. Returns direction + person
