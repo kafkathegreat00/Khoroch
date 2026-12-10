@@ -1,4 +1,4 @@
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, deprecated_member_use
 import '../models/expense.dart';
 
 /// One thing the user said, understood. An utterance can produce
