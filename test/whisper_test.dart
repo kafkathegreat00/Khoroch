@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khoroch/services/groq.dart';
 import 'package:khoroch/services/parser.dart';
+import 'package:khoroch/services/voice_transcribe.dart';
 
 void main() {
   group('Groq Whisper request', () {
@@ -97,6 +98,111 @@ void main() {
       expect(entries.length, 1);
       expect(entries.first.amount, 40);
       expect(entries.first.categoryId, 'food');
+    });
+  });
+
+  group('voice transcribe guards (v4.2.1 auto-pause fix)', () {
+    test('missing recording is an error, never a silent return', () {
+      expect(
+        recordingProblem(path: null, exists: false, sizeBytes: 0),
+        contains('No voice recording was captured'),
+      );
+      expect(
+        recordingProblem(path: '', exists: false, sizeBytes: 0),
+        contains('No voice recording was captured'),
+      );
+      expect(
+        recordingProblem(
+            path: '/tmp/nope.m4a', exists: false, sizeBytes: 0),
+        contains('No voice recording was captured'),
+      );
+    });
+
+    test('empty recording file is an error', () {
+      expect(
+        recordingProblem(
+            path: '/tmp/voice.m4a', exists: true, sizeBytes: 0),
+        contains('empty'),
+      );
+    });
+
+    test('a real recording file has no problem', () {
+      expect(
+        recordingProblem(
+            path: '/tmp/voice.m4a', exists: true, sizeBytes: 1234),
+        isNull,
+      );
+    });
+
+    test('auto-pause transcribes a real listening session', () {
+      expect(
+        shouldTranscribeOnAutoPause(
+          wasListening: true,
+          suppressAutoTranscribe: false,
+          alreadyTranscribing: false,
+          recordingPath: '/tmp/voice.m4a',
+        ),
+        isTrue,
+      );
+    });
+
+    test('auto-pause does NOT transcribe after an explicit stop/save/retry',
+        () {
+      expect(
+        shouldTranscribeOnAutoPause(
+          wasListening: true,
+          suppressAutoTranscribe: true,
+          alreadyTranscribing: false,
+          recordingPath: '/tmp/voice.m4a',
+        ),
+        isFalse,
+      );
+    });
+
+    test('auto-pause does NOT transcribe without a session or recording',
+        () {
+      expect(
+        shouldTranscribeOnAutoPause(
+          wasListening: false,
+          suppressAutoTranscribe: false,
+          alreadyTranscribing: false,
+          recordingPath: '/tmp/voice.m4a',
+        ),
+        isFalse,
+      );
+      expect(
+        shouldTranscribeOnAutoPause(
+          wasListening: true,
+          suppressAutoTranscribe: false,
+          alreadyTranscribing: false,
+          recordingPath: null,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldTranscribeOnAutoPause(
+          wasListening: true,
+          suppressAutoTranscribe: false,
+          alreadyTranscribing: true,
+          recordingPath: '/tmp/voice.m4a',
+        ),
+        isFalse,
+      );
+    });
+
+    test('recorder failing to start is an error, not silent', () {
+      expect(
+        recorderStartProblem(hasPermission: false, isRecording: false),
+        contains('permission'),
+      );
+      expect(
+        recorderStartProblem(hasPermission: true, isRecording: false),
+        contains('did not start'),
+      );
+      expect(
+        recorderStartProblem(hasPermission: true, isRecording: true),
+        isNull,
+      );
     });
   });
 }

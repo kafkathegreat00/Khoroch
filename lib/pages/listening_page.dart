@@ -13,6 +13,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../models/expense.dart';
 import '../services/command.dart';
 import '../services/groq.dart';
+import '../services/voice_transcribe.dart';
 import '../services/parser.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
@@ -91,6 +92,13 @@ class _ListeningPageState extends State<ListeningPage>
   StreamSubscription<Amplitude>? _ampSub;
   String? _recordingPath;
   bool _transcribing = false;
+  // True while the page itself is stopping the engine on purpose
+  // (explicit stop tap / Save / Retry): the on-device engine's
+  // `done` status must NOT fire a second, duplicate transcription.
+  bool _suppressAutoTranscribe = false;
+  // Guards _handleAutoPause against re-entry from repeated
+  // `done` / `notListening` / error callbacks for one utterance.
+  bool _handlingAutoPause = false;
   final TextEditingController _text = TextEditingController();
   late final AnimationController _pulse = AnimationController(
     vsync: this,
@@ -148,6 +156,7 @@ class _ListeningPageState extends State<ListeningPage>
     final available = await _speech.initialize(
       onError: (error) {
         if (!mounted) return;
+        final wasListening = _listening;
         setState(() {
           _listening = false;
           if (_text.text.trim().isEmpty) {
@@ -157,6 +166,9 @@ class _ListeningPageState extends State<ListeningPage>
             _status = 'Paused. Review, then save.';
           }
         });
+        // The engine errored mid-utterance: whatever was recorded
+        // still goes to Whisper instead of being thrown away.
+        unawaited(_handleAutoPause(wasListening: wasListening));
       },
       onStatus: (status) {
         if (!mounted) return;
@@ -166,13 +178,19 @@ class _ListeningPageState extends State<ListeningPage>
             _status = 'Listening…';
           });
         } else if (status == 'done' || status == 'notListening') {
-          // Engine paused on its own — we do NOT save. The user decides.
+          // Engine paused on its own (~12s silence) — we do NOT
+          // save, but the recording DOES go to Whisper now. This
+          // was the v4.2.0 bug: the pause only flipped the label
+          // to PAUSED, Whisper never ran, and the next mic tap
+          // started a fresh listen that overwrote the recording.
+          final wasListening = _listening;
           setState(() {
             _listening = false;
             _status = _text.text.trim().isEmpty
                 ? 'Tap the mic and speak'
                 : 'Paused. Review, then save.';
           });
+          unawaited(_handleAutoPause(wasListening: wasListening));
         }
       },
     );
@@ -196,10 +214,15 @@ class _ListeningPageState extends State<ListeningPage>
       _error = null;
       _status = 'Listening…';
     });
-    // Record to a file for Whisper (best-effort: if the recorder
-    // cannot start, live on-device preview still works).
+    // Record to a file for Whisper — and VERIFY it actually
+    // started. In v4.2.0 a failed start was swallowed silently
+    // (catch -> _recordingPath = null), so Whisper had nothing
+    // to transcribe and the user just saw nothing written.
+    var permissionGranted = false;
+    var recording = false;
     try {
-      if (await _recorder.hasPermission()) {
+      permissionGranted = await _recorder.hasPermission();
+      if (permissionGranted) {
         final dir = await getTemporaryDirectory();
         _recordingPath =
             '${dir.path}/khoroch-voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
@@ -207,17 +230,30 @@ class _ListeningPageState extends State<ListeningPage>
           const RecordConfig(encoder: AudioEncoder.aacLc),
           path: _recordingPath!,
         );
-        await _ampSub?.cancel();
-        _ampSub = _recorder
-            .onAmplitudeChanged(const Duration(milliseconds: 150))
-            .listen((amp) {
-          if (!mounted || !_listening) return;
-          // dB roughly -60..0 -> the 0..12 range the orb expects.
-          setState(() => _level = ((amp.current + 60) / 5).clamp(0, 12));
-        });
+        recording = await _recorder.isRecording();
+        if (recording) {
+          await _ampSub?.cancel();
+          _ampSub = _recorder
+              .onAmplitudeChanged(const Duration(milliseconds: 150))
+              .listen((amp) {
+            if (!mounted || !_listening) return;
+            // dB roughly -60..0 -> the 0..12 range the orb expects.
+            setState(() => _level = ((amp.current + 60) / 5).clamp(0, 12));
+          });
+        }
       }
     } catch (_) {
+      recording = false;
+    }
+    if (!recording) {
       _recordingPath = null;
+      final problem = recorderStartProblem(
+        hasPermission: permissionGranted,
+        isRecording: recording,
+      );
+      if (mounted && problem != null) {
+        setState(() => _error = problem);
+      }
     }
     await _speech.listen(
       localeId: 'bn_BD',
@@ -245,15 +281,54 @@ class _ListeningPageState extends State<ListeningPage>
     );
   }
 
-  Future<void> _stopListening() async {
-    await _speech.stop();
-    String? recordedPath;
+  /// Stop the recorder and return the file path it wrote (or the
+  /// path we asked it to write to), or null when nothing was
+  /// recorded. Cancels the amplitude stream either way.
+  Future<String?> _stopRecorder() async {
+    String? stoppedPath;
     try {
-      recordedPath = await _recorder.stop();
+      stoppedPath = await _recorder.stop();
     } catch (_) {
-      recordedPath = null;
+      stoppedPath = null;
     }
     await _ampSub?.cancel();
+    final path = stoppedPath ?? _recordingPath;
+    _recordingPath = null;
+    return path;
+  }
+
+  /// The on-device engine paused/errored on its own: stop the
+  /// recorder and send what was captured to Whisper. This is the
+  /// fix for "I spoke, nothing was written" — in v4.2.0 this
+  /// path did not exist, so an auto-pause simply stranded the
+  /// recording and the next mic tap overwrote it.
+  Future<void> _handleAutoPause({required bool wasListening}) async {
+    if (!shouldTranscribeOnAutoPause(
+      wasListening: wasListening,
+      suppressAutoTranscribe: _suppressAutoTranscribe,
+      alreadyTranscribing: _transcribing || _handlingAutoPause,
+      recordingPath: _recordingPath,
+    )) {
+      return;
+    }
+    _handlingAutoPause = true;
+    try {
+      final path = await _stopRecorder();
+      if (!mounted) return;
+      await _transcribeRecording(path);
+    } finally {
+      _handlingAutoPause = false;
+    }
+  }
+
+  Future<void> _stopListening() async {
+    // The engine's `done` status fires when we stop it ourselves:
+    // suppress the auto-pause handler or the same recording gets
+    // transcribed twice.
+    _suppressAutoTranscribe = true;
+    await _speech.stop();
+    final recordedPath = await _stopRecorder();
+    _suppressAutoTranscribe = false;
     if (!mounted) return;
     setState(() {
       _listening = false;
@@ -262,7 +337,7 @@ class _ListeningPageState extends State<ListeningPage>
           ? 'Tap the mic and speak'
           : 'Paused. Review, then save.';
     });
-    await _transcribeRecording(recordedPath ?? _recordingPath);
+    await _transcribeRecording(recordedPath);
   }
 
   /// Send the recorded audio to Groq Whisper and replace the
@@ -270,8 +345,28 @@ class _ListeningPageState extends State<ListeningPage>
   /// On-device words are kept as fallback, and a Whisper failure
   /// is shown — never silently kept as if it worked.
   Future<void> _transcribeRecording(String? path) async {
-    if (path == null || path.isEmpty) return;
-    if (!File(path).existsSync()) return;
+    // Trap #1 from v4.2.0, fixed: a null/missing/empty recording
+    // used to return silently, so the user saw nothing written
+    // and no message at all. Now it always says why.
+    final file = path == null ? null : File(path);
+    final problem = recordingProblem(
+      path: path,
+      exists: file?.existsSync() ?? false,
+      sizeBytes: file != null && file.existsSync() ? file.lengthSync() : 0,
+    );
+    if (problem != null) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$problem Tap Retry and speak again.';
+        _status = _text.text.trim().isEmpty
+            ? 'Tap the mic and speak'
+            : 'Paused. Review, then save.';
+      });
+      return;
+    }
+    // recordingProblem already returned for a null path; this
+    // narrows the type for the analyzer.
+    if (path == null) return;
     // Even if the on-device engine heard nothing, still try
     // Whisper — it often catches a whole dialect utterance the
     // on-device engine missed entirely.
@@ -321,12 +416,12 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _retry() async {
     HapticFeedback.selectionClick();
+    // Discarding this take on purpose: suppress the auto-pause
+    // transcription so the old recording is not sent to Whisper.
+    _suppressAutoTranscribe = true;
     await _speech.stop();
-    try {
-      await _recorder.stop();
-    } catch (_) {}
-    await _ampSub?.cancel();
-    _recordingPath = null;
+    await _stopRecorder();
+    _suppressAutoTranscribe = false;
     _text.clear();
     setState(() {
       _listening = false;
@@ -400,11 +495,12 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _save() async {
     final text = _text.text.trim();
     if (text.isEmpty || _busy || _transcribing) return;
+    // Saving the reviewed text as-is: suppress the auto-pause
+    // transcription so the recording is not sent after Save.
+    _suppressAutoTranscribe = true;
     await _speech.stop();
-    try {
-      await _recorder.stop();
-    } catch (_) {}
-    await _ampSub?.cancel();
+    await _stopRecorder();
+    _suppressAutoTranscribe = false;
     if (!mounted) return;
     setState(() => _listening = false);
 
