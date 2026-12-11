@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <!-- Empty state: a receipt growing into a plant -->
+  <rect width="320" height="220" fill="none"/>
+  <circle cx="160" cy="105" r="82" fill="#FDEDEC"/>
+  <circle cx="160" cy="105" r="82" fill="none" stroke="#0F5C46" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <!-- pot -->
+  <path d="M130 150 L190 150 L182 190 L138 190 Z" fill="#0F5C46"/>
+  <rect x="126" y="144" width="68" height="10" rx="5" fill="#0E7A5B"/>
+  <!-- stems -->
+  <path d="M160 144 C160 120 150 108 138 98" fill="none" stroke="#0F5C46" stroke-width="3" stroke-linecap="round"/>
+  <path d="M160 144 C160 116 172 104 184 94" fill="none" stroke="#0F5C46" stroke-width="3" stroke-linecap="round"/>
+  <path d="M160 144 L160 92" fill="none" stroke="#0F5C46" stroke-width="3" stroke-linecap="round"/>
+  <!-- leaves -->
+  <ellipse cx="134" cy="94" rx="12" ry="7" fill="#0E7A5B" transform="rotate(-35 134 94)"/>
+  <ellipse cx="188" cy="90" rx="12" ry="7" fill="#0E7A5B" transform="rotate(35 188 90)"/>
+  <circle cx="160" cy="84" r="9" fill="#0E7A5B"/>
+  <!-- tiny coins -->
+  <circle cx="96" cy="168" r="10" fill="#FFFFFF" stroke="#0F5C46" stroke-width="2"/>
+  <text x="96" y="173" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#0F5C46">৳</text>
+  <circle cx="228" cy="176" r="8" fill="#FFFFFF" stroke="#0F5C46" stroke-width="2"/>
+  <text x="228" y="180" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#0F5C46">৳</text>
+</svg>

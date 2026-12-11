@@ -1,6 +1,4 @@
 // ignore_for_file: type=lint, deprecated_member_use
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,15 +8,16 @@ import '../services/groq.dart';
 import '../services/parser.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
-import '../widgets/category_picker.dart';
 import '../widgets/motion.dart';
+import '../widgets/poster.dart';
+import '../widgets/salu_icons.dart';
 import 'debts_page.dart';
 import 'edit_page.dart';
 import 'settings_page.dart';
 import 'stats_page.dart';
-import '../widgets/salu_icons.dart';
 
-/// App shell — floating pill navigation, sliding spring indicator.
+/// App shell — iOS tab bar, redesigned: white pill floating above
+/// the safe area, Salu icons, the selected tab's icon redraws.
 /// Order: Home, Debts, Insights, Settings.
 class HomePage extends StatefulWidget {
   final Store store;
@@ -31,211 +30,85 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _tab = 0;
 
+  Store get store => widget.store;
+
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final pages = <Widget>[
-      _Dashboard(store: widget.store),
-      DebtsPage(store: widget.store),
-      StatsPage(store: widget.store),
-      SettingsPage(store: widget.store),
+      _Dashboard(store: store),
+      DebtsPage(store: store),
+      StatsPage(store: store),
+      SettingsPage(store: store),
+    ];
+    const tabs = [
+      (SaluIconKind.home, 'Home'),
+      (SaluIconKind.debts, 'Debts'),
+      (SaluIconKind.insights, 'Insights'),
+      (SaluIconKind.settings, 'Settings'),
     ];
     return Scaffold(
-      // Composer docks above the keyboard via viewInsets;
-      // the nav pill slides underneath it.
-      resizeToAvoidBottomInset: false,
-      body: SafeArea(
-        bottom: false,
-        child: AnimatedBuilder(
-          animation: widget.store,
-          builder: (context, _) {
-            if (!widget.store.loaded) return const _LoadingSkeleton();
-            // Pages stay alive (search/composer survive tab switches)
-            // and crossfade + drift when the tab changes.
-            return Stack(
+      body: IndexedStack(index: _tab, children: pages),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s12),
+          child: Container(
+            height: 64,
+            decoration: BoxDecoration(
+              color: ink.surface,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
               children: [
-                for (var i = 0; i < pages.length; i++)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      ignoring: i != _tab,
-                      child: AnimatedOpacity(
-                        duration: K.med,
-                        curve: K.ease,
-                        opacity: i == _tab ? 1 : 0,
-                        child: AnimatedSlide(
-                          duration: K.med,
-                          curve: K.ease,
-                          offset: i == _tab
-                              ? Offset.zero
-                              : Offset(i < _tab ? -0.035 : 0.035, 0),
-                          child: pages[i],
-                        ),
+                for (var i = 0; i < tabs.length; i++)
+                  Expanded(
+                    child: PressScale(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _tab = i);
+                      },
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SaluIcon(
+                            tabs[i].$1,
+                            size: 24,
+                            color: i == _tab ? ink.primary : ink.textMuted,
+                            active: i == _tab,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            tabs[i].$2,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  fontSize: 10,
+                                  color:
+                                      i == _tab ? ink.primary : ink.textMuted,
+                                ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
               ],
-            );
-          },
-        ),
-      ),
-      bottomNavigationBar: Container(
-        color: ink.bg,
-        padding: EdgeInsets.fromLTRB(
-          K.s24,
-          K.s8,
-          K.s24,
-          MediaQuery.paddingOf(context).bottom + K.s12,
-        ),
-        child: _FloatingNav(
-          index: _tab,
-          onChanged: (i) {
-            if (i == _tab) return;
-            HapticFeedback.selectionClick();
-            setState(() => _tab = i);
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _FloatingNav extends StatelessWidget {
-  final int index;
-  final ValueChanged<int> onChanged;
-  const _FloatingNav({required this.index, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    final items =
-        <({SaluIconKind icon, SaluIconKind activeIcon, String label})>[
-      (icon: SaluIconKind.home, activeIcon: SaluIconKind.home, label: 'Home'),
-      (
-        icon: SaluIconKind.debts,
-        activeIcon: SaluIconKind.debts,
-        label: 'Debts'
-      ),
-      (
-        icon: SaluIconKind.insights,
-        activeIcon: SaluIconKind.insights,
-        label: 'Insights'
-      ),
-      (
-        icon: SaluIconKind.settings,
-        activeIcon: SaluIconKind.settings,
-        label: 'Settings'
-      ),
-    ];
-    return Container(
-      height: 66,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: ink.surface,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: ink.text.withValues(alpha: 0.10),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            ),
           ),
-        ],
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final w = constraints.maxWidth / items.length;
-          return Stack(
-            children: [
-              // Sliding indicator with a spring settle + squash.
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 420),
-                curve: K.spring,
-                left: w * index,
-                width: w,
-                top: 0,
-                bottom: 0,
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey(index),
-                  tween: Tween(begin: 0.82, end: 1),
-                  duration: K.med,
-                  curve: K.spring,
-                  builder: (context, s, child) => Transform.scale(
-                    scaleX: s,
-                    scaleY: 2 - s > 1.12 ? 1.12 : 2 - s,
-                    child: child,
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: ink.primary,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: PressScale(
-                        shrink: 0.88,
-                        haptic: false,
-                        onTap: () => onChanged(i),
-                        child: SizedBox(
-                          height: 56,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AnimatedSwitcher(
-                                duration: K.med,
-                                switchInCurve: K.spring,
-                                transitionBuilder: (child, anim) =>
-                                    ScaleTransition(
-                                  scale: anim,
-                                  child: FadeTransition(
-                                      opacity: anim, child: child),
-                                ),
-                                child: SaluIcon(
-                                  i == index
-                                      ? items[i].activeIcon
-                                      : items[i].icon,
-                                  key: ValueKey(i == index),
-                                  size: i == index ? 24 : 22,
-                                  color: i == index
-                                      ? ink.onPrimary
-                                      : ink.textMuted,
-                                  active: i == index,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              AnimatedDefaultTextStyle(
-                                duration: K.fast,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: i == index
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                  color: i == index
-                                      ? ink.onPrimary
-                                      : ink.textMuted,
-                                ),
-                                child: Text(items[i].label),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
+        ),
       ),
     );
   }
 }
 
-/// Words that mean "do something / answer me", not "log this expense".
 bool _looksLikeCommand(String text) {
   final t = text.trim().toLowerCase();
   if (t.isEmpty) return false;
@@ -286,14 +159,6 @@ bool _looksLikeCommand(String text) {
     if (t.contains(s)) return true;
   }
   return false;
-}
-
-String _greeting(int hour) {
-  if (hour < 5) return 'Still up,';
-  if (hour < 12) return 'Good morning,';
-  if (hour < 17) return 'Good afternoon,';
-  if (hour < 21) return 'Good evening,';
-  return 'Good night,';
 }
 
 class _Dashboard extends StatefulWidget {
@@ -359,7 +224,7 @@ class _DashboardState extends State<_Dashboard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: ink.bg,
+        backgroundColor: ink.surface,
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r28)),
         title: Text('Do this?', style: theme.textTheme.headlineMedium),
@@ -380,8 +245,8 @@ class _DashboardState extends State<_Dashboard> {
                     ),
                     const SizedBox(width: K.s12),
                     Expanded(
-                        child:
-                            Text(a.summary, style: theme.textTheme.bodyMedium)),
+                      child: Text(a.summary, style: theme.textTheme.bodyMedium),
+                    ),
                   ],
                 ),
               ),
@@ -414,7 +279,7 @@ class _DashboardState extends State<_Dashboard> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: ink.bg,
+        backgroundColor: ink.surface,
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r28)),
         content: Column(
@@ -473,8 +338,6 @@ class _DashboardState extends State<_Dashboard> {
     }
   }
 
-  /// Snapshot diff → undo that removes what was created and
-  /// restores what was deleted.
   VoidCallback? _undoFor(
     Map<String, Expense> beforeE,
     Map<String, Debt> beforeD,
@@ -543,7 +406,6 @@ class _DashboardState extends State<_Dashboard> {
     if (text.isEmpty || _busy) return;
     final isCommand = _looksLikeCommand(text);
 
-    // The user picked a tarikh — that date wins over everything.
     if (!isCommand && _chosenDate != null) {
       final entries = parseLocallyAll(text);
       if (entries.isNotEmpty) {
@@ -569,8 +431,6 @@ class _DashboardState extends State<_Dashboard> {
       }
     }
 
-    // The user picked a category by hand — that choice wins over
-    // every guess. Save the previewed entry exactly as shown.
     if (!isCommand && _chosenCategory != null) {
       final entries = parseLocallyAll(text);
       if (entries.length == 1 && entries.first.kind == EntryKind.expense) {
@@ -617,7 +477,6 @@ class _DashboardState extends State<_Dashboard> {
         await _showReply(reply.trim());
         return;
       }
-      // AI couldn't / offline — the local parser still can.
       final entries = parseLocallyAll(text);
       if (entries.isNotEmpty) {
         _clearComposer();
@@ -632,7 +491,6 @@ class _DashboardState extends State<_Dashboard> {
         _snack(error.trim());
         return;
       }
-      // Nothing understood — open the editor, words kept.
       _clearComposer();
       _typedFocus.unfocus();
       await Navigator.of(context).push(
@@ -644,7 +502,7 @@ class _DashboardState extends State<_Dashboard> {
     if (result.needsConfirm || result.actions.any((a) => a.destructive)) {
       final ok = await _confirmActions(result.actions);
       if (!mounted) return;
-      if (!ok) return; // text stays — user can edit and retry
+      if (!ok) return;
     }
 
     final beforeE = {for (final e in store.expenses) e.id: e};
@@ -732,48 +590,17 @@ class _DashboardState extends State<_Dashboard> {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     final now = DateTime.now();
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    const weekdays = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
 
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
         final visible = _visible;
-        final byCat = store.monthByCategory;
-        final maxCat = byCat.isEmpty ? 1.0 : byCat.first.value;
-        final budget = store.monthlyBudget;
-        final budgetLeft = budget - store.monthTotal;
-        final safe = store.safeToSpendPerDay;
-        final pace = store.budgetPaceDelta;
         final weekTotal =
             store.last7Days.fold<double>(0, (s, d) => s + d.total);
-        final lastMonth = store.lastMonthTotal;
-        final delta = lastMonth > 0
-            ? ((store.monthTotal - lastMonth) / lastMonth * 100).round()
-            : null;
-        final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
-        final monthGone = now.day / daysInMonth;
+        final byCat = store.monthByCategory;
+        final topCat = byCat.isEmpty ? null : byCat.first;
+        final biggest = store.biggestThisMonth;
+        final safe = store.safeToSpendPerDay;
 
         // Live typing preview.
         final text = _typed.text.trim();
@@ -792,7 +619,6 @@ class _DashboardState extends State<_Dashboard> {
         final previewTitle = preview.isNotEmpty
             ? preview.map((e) => e.note).join(' · ')
             : cleanNote(text);
-        final composerOpen = _typedFocus.hasFocus || text.isNotEmpty;
         final query = text.toLowerCase();
         final suggestions = store.recentNotes
             .where((n) =>
@@ -813,940 +639,288 @@ class _DashboardState extends State<_Dashboard> {
                 physics: const ClampingScrollPhysics(),
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, 0),
+                    padding: const EdgeInsets.fromLTRB(K.s24, K.s16, K.s24, 0),
                     sliver: SliverList.list(children: [
-                      // ---- Poster homepage: typography is the UI ----
-                      StaggerIn(
-                        index: 0,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      // Date line.
+                      Row(
+                        children: [
+                          Text(
+                            '${_weekday(now.weekday)} · ${now.day} ${_month(now.month)}'
+                                .toUpperCase(),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              letterSpacing: 1.6,
+                            ),
+                          ),
+                          const Spacer(),
+                          PressScale(
+                            onTap: () => Navigator.of(context).push(
+                              KPageRoute(
+                                builder: (_) => EditPage(store: store),
+                              ),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: ink.primary,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SaluIcon(SaluIconKind.add,
+                                      size: 16, color: ink.onPrimary),
+                                  const SizedBox(width: 4),
+                                  Text('Add',
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(
+                                              color: ink.onPrimary,
+                                              fontSize: 14)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: K.s24),
+                      // ---- Poster hero ----
+                      PosterHero(
+                        name: store.userName,
+                        monthTotal: store.monthTotal,
+                        todayTotal: store.todayTotal,
+                        weekTotal: weekTotal,
+                        lastMonthTotal: store.lastMonthTotal,
+                      ),
+                      const SizedBox(height: K.s32),
+                      // ---- Pinterest pins: highlights ----
+                      SizedBox(
+                        height: 190,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
                           children: [
-                            Row(
-                              children: [
-                                InkDotsArrival(
-                                  colors: [
-                                    for (final c in store.categories.take(7))
-                                      c.ink,
-                                  ],
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '${weekdays[now.weekday - 1]} · ${now.day} ${months[now.month - 1]}'
-                                      .toUpperCase(),
-                                  style: theme.textTheme.labelSmall
-                                      ?.copyWith(letterSpacing: 1.6),
-                                ),
-                              ],
+                            PinCard(
+                              art: 'assets/art/insights_banner.svg',
+                              caption: 'Biggest',
+                              value:
+                                  biggest == null ? '—' : taka(biggest.amount),
+                              footnote: biggest?.note ?? 'Nothing yet',
                             ),
-                            const SizedBox(height: K.s32),
-                            RevealText(
-                              text: _greeting(now.hour),
-                              style: theme.textTheme.displayMedium!
-                                  .copyWith(fontSize: 38, height: 1.04),
+                            const SizedBox(width: K.s12),
+                            PinCard(
+                              art: 'assets/art/hero_poster.svg',
+                              caption: 'Safe / day',
+                              value: safe == null ? '—' : taka(safe),
+                              footnote: store.monthlyBudget > 0
+                                  ? 'of ${taka(store.monthlyBudget)} budget'
+                                  : 'Set a budget in Settings',
                             ),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Flexible(
-                                  child: RevealText(
-                                    text: store.userName,
-                                    style:
-                                        theme.textTheme.displayMedium!.copyWith(
-                                      fontSize: 38,
-                                      height: 1.04,
-                                      fontStyle: FontStyle.italic,
-                                      color: ink.accent,
-                                    ),
-                                  ),
-                                ),
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.only(left: 4, bottom: 8),
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween(begin: 0, end: 1),
-                                    duration: const Duration(milliseconds: 900),
-                                    curve: K.ease,
-                                    builder: (context, t, _) => Transform.scale(
-                                      scale: t,
-                                      child: Container(
-                                        width: 11,
-                                        height: 11,
-                                        decoration: BoxDecoration(
-                                          color: ink.accent,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: K.s24),
-                            // ---- Cinematic typography hero ----
-                            // No card, no panel: the type IS the hero.
-                            // Greeting + name in editorial serif, the
-                            // month total huge, one emerald hairline.
-                            Text(
-                              '${months[now.month - 1]} so far'.toUpperCase(),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                letterSpacing: 2.2,
-                                color: ink.accent,
-                              ),
-                            ),
-                            const SizedBox(height: K.s8),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: AnimatedTaka(
-                                value: store.monthTotal,
-                                format: taka,
-                                style: theme.textTheme.displayLarge!
-                                    .copyWith(fontSize: 84, height: 1.0),
-                              ),
-                            ),
-                            const SizedBox(height: K.s12),
-                            TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: const Duration(milliseconds: 1000),
-                              curve: K.ease,
-                              builder: (context, t, _) => FractionallySizedBox(
-                                widthFactor: t,
-                                alignment: Alignment.centerLeft,
-                                child: Container(height: 2, color: ink.accent),
-                              ),
-                            ),
-                            const SizedBox(height: K.s12),
-                            Text(
-                              delta == null
-                                  ? 'spent this month'
-                                  : delta >= 0
-                                      ? '$delta% more than last month'
-                                      : '${-delta}% less than last month',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontStyle: FontStyle.italic,
-                                color: ink.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: K.s24),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('TODAY',
-                                          style: theme.textTheme.labelSmall),
-                                      AnimatedTaka(
-                                        value: store.todayTotal,
-                                        format: taka,
-                                        style: theme.textTheme.headlineMedium!
-                                            .copyWith(fontSize: 28),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                    width: 1, height: 52, color: ink.line),
-                                const SizedBox(width: K.s24),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('THIS WEEK',
-                                          style: theme.textTheme.labelSmall),
-                                      AnimatedTaka(
-                                        value: weekTotal,
-                                        format: taka,
-                                        style: theme.textTheme.headlineMedium!
-                                            .copyWith(fontSize: 28),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(width: K.s12),
+                            PinCard(
+                              art: 'assets/art/onboard_organise.svg',
+                              caption: 'Top category',
+                              value: topCat == null
+                                  ? '—'
+                                  : store.categoryById(topCat.key).label,
+                              footnote: topCat == null
+                                  ? 'Nothing yet'
+                                  : taka(topCat.value),
                             ),
                           ],
                         ),
                       ),
-
-                      // ---- Category ink ribbon (the signature) ----
-                      if (byCat.isNotEmpty) ...[
-                        const SizedBox(height: K.s24),
-                        StaggerIn(
-                          index: 2,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: Row(
-                              children: [
-                                for (final entry in byCat)
-                                  Expanded(
-                                    flex: math.max(
-                                        1, (entry.value * 100).round()),
-                                    child: AnimatedContainer(
-                                      duration: K.slower,
-                                      curve: K.ease,
-                                      height: 10,
-                                      color: store.categoryById(entry.key).ink,
-                                    ),
-                                  ),
-                              ],
-                            ),
+                      const SizedBox(height: K.s32),
+                      // ---- Search + filter ----
+                      TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: 'Search expenses',
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: SaluIcon(SaluIconKind.search,
+                                size: 20, color: ink.textMuted),
                           ),
+                          filled: true,
+                          fillColor: ink.surface,
                         ),
-                      ],
-
-                      // ---- Safe to spend / budget pace ----
-                      if (budget > 0) ...[
-                        const SizedBox(height: K.s24),
-                        StaggerIn(
-                          index: 3,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('SAFE TO SPEND / DAY',
-                                            style: theme.textTheme.labelSmall),
-                                        AnimatedTaka(
-                                          value: safe ?? 0,
-                                          format: taka,
-                                          style: theme.textTheme.headlineMedium!
-                                              .copyWith(
-                                            fontSize: 34,
-                                            color: budgetLeft < 0
-                                                ? ink.danger
-                                                : ink.primary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                          budgetLeft >= 0
-                                              ? 'LEFT'
-                                              : 'OVER BUDGET',
-                                          style: theme.textTheme.labelSmall),
-                                      AnimatedTaka(
-                                        value: budgetLeft.abs(),
-                                        format: taka,
-                                        style: theme.textTheme.titleMedium!
-                                            .copyWith(
-                                          fontSize: 19,
-                                          color: budgetLeft < 0
-                                              ? ink.danger
-                                              : ink.text,
-                                        ),
-                                      ),
-                                      Text('of ${taka(budget)}',
-                                          style: theme.textTheme.bodySmall),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: K.s12),
-                              LayoutBuilder(
-                                builder: (context, constraints) => Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    GrowBar(
-                                      fraction: store.monthTotal / budget,
-                                      color: budgetLeft < 0
-                                          ? ink.danger
-                                          : ink.primary,
-                                      height: 8,
-                                    ),
-                                    // Where the month itself has reached.
-                                    Positioned(
-                                      left: constraints.maxWidth *
-                                              monthGone.clamp(0.0, 1.0) -
-                                          1,
-                                      top: -3,
-                                      child: Container(
-                                        width: 2,
-                                        height: 14,
-                                        decoration: BoxDecoration(
-                                          color: ink.text,
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: K.s8),
-                              Text(
-                                budgetLeft < 0
-                                    ? 'Over budget — the bar passed the month marker long ago.'
-                                    : pace > 0.12
-                                        ? 'Spending faster than the month is passing.'
-                                        : pace < -0.12
-                                            ? 'Comfortably behind the month marker. Good pace.'
-                                            : 'Right on pace with the month.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: budgetLeft < 0
-                                      ? ink.danger
-                                      : pace > 0.12
-                                          ? ink.warning
-                                          : ink.textMuted,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ] else if (store.expenses.isNotEmpty) ...[
-                        const SizedBox(height: K.s24),
-                        StaggerIn(
-                          index: 3,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('DAILY AVERAGE',
-                                        style: theme.textTheme.labelSmall),
-                                    AnimatedTaka(
-                                      value: store.dailyAverageThisMonth,
-                                      format: taka,
-                                      style: theme.textTheme.headlineMedium!
-                                          .copyWith(fontSize: 28),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (store.biggestThisMonth != null)
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text('BIGGEST THIS MONTH',
-                                        style: theme.textTheme.labelSmall),
-                                    Text(
-                                      '${store.biggestThisMonth!.note} · ${taka(store.biggestThisMonth!.amount)}',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                              color: ink.text,
-                                              fontWeight: FontWeight.w700),
-                                    ),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-
-                      // ---- Where it went (tap = filter) ----
-                      if (byCat.isNotEmpty) ...[
-                        const SizedBox(height: K.s32),
-                        StaggerIn(
-                          index: 4,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('WHERE IT WENT',
-                                  style: theme.textTheme.labelSmall),
-                              const SizedBox(height: K.s12),
-                              for (final entry in byCat.take(4))
-                                PressScale(
-                                  shrink: 0.985,
-                                  onTap: () => setState(() => _filterCategory =
-                                      _filterCategory == entry.key
-                                          ? null
-                                          : entry.key),
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsets.only(bottom: K.s12),
-                                    child: Row(
-                                      children: [
-                                        AnimatedContainer(
-                                          duration: K.med,
-                                          curve: K.ease,
-                                          width: _filterCategory == entry.key
-                                              ? 6
-                                              : 3,
-                                          height: 34,
-                                          decoration: BoxDecoration(
-                                            color: store
-                                                .categoryById(entry.key)
-                                                .ink,
-                                            borderRadius:
-                                                BorderRadius.circular(999),
-                                          ),
-                                        ),
-                                        const SizedBox(width: K.s12),
-                                        SaluIcon(
-                                            store.categoryById(entry.key).icon,
-                                            size: 19,
-                                            color: store
-                                                .categoryById(entry.key)
-                                                .ink),
-                                        const SizedBox(width: K.s8),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Text(
-                                                    store
-                                                        .categoryById(entry.key)
-                                                        .label,
-                                                    style: theme
-                                                        .textTheme.bodySmall
-                                                        ?.copyWith(
-                                                      color: ink.text,
-                                                      fontWeight:
-                                                          _filterCategory ==
-                                                                  entry.key
-                                                              ? FontWeight.w800
-                                                              : FontWeight.w600,
-                                                    ),
-                                                  ),
-                                                  const Spacer(),
-                                                  AnimatedTaka(
-                                                    value: entry.value,
-                                                    format: taka,
-                                                    style: theme
-                                                        .textTheme.bodySmall!
-                                                        .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      color: ink.text,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: K.s4),
-                                              GrowBar(
-                                                fraction: entry.value / maxCat,
-                                                color: store
-                                                    .categoryById(entry.key)
-                                                    .ink,
-                                                height: 5,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-
-                      // ---- Search + category filter ----
-                      const SizedBox(height: K.s16),
-                      StaggerIn(
-                        index: 5,
-                        child: Column(
+                      ),
+                      const SizedBox(height: K.s12),
+                      SizedBox(
+                        height: 36,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
                           children: [
-                            TextField(
-                              controller: _search,
-                              onChanged: (_) => setState(() {}),
-                              textInputAction: TextInputAction.search,
-                              style: theme.textTheme.bodyMedium,
-                              decoration: InputDecoration(
-                                hintText: 'Search expenses…',
-                                prefixIcon: SaluIcon(SaluIconKind.search,
-                                    color: ink.textMuted, size: 22),
-                                suffixIcon: _search.text.isEmpty
-                                    ? null
-                                    : PressScale(
-                                        onTap: () {
-                                          _search.clear();
-                                          setState(() {});
-                                        },
-                                        child: SizedBox(
-                                          width: 48,
-                                          height: 48,
-                                          child: SaluIcon(SaluIconKind.close,
-                                              color: ink.textMuted, size: 20),
-                                        ),
-                                      ),
-                              ),
+                            _FilterChip(
+                              label: 'All',
+                              selected: _filterCategory == null,
+                              onTap: () =>
+                                  setState(() => _filterCategory = null),
                             ),
-                            const SizedBox(height: K.s12),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  _FilterChip(
-                                    label: 'All',
-                                    selected: _filterCategory == null,
-                                    color: ink.primary,
-                                    onTap: () =>
-                                        setState(() => _filterCategory = null),
-                                  ),
-                                  for (final c in store.categories) ...[
-                                    const SizedBox(width: K.s8),
-                                    _FilterChip(
-                                      label: c.label,
-                                      icon: c.icon,
-                                      selected: _filterCategory == c.id,
-                                      color: c.ink,
-                                      onTap: () => setState(() =>
-                                          _filterCategory =
-                                              _filterCategory == c.id
-                                                  ? null
-                                                  : c.id),
-                                    ),
-                                  ],
-                                ],
+                            for (final c in store.categories)
+                              _FilterChip(
+                                label: c.label,
+                                selected: _filterCategory == c.id,
+                                onTap: () => setState(() => _filterCategory =
+                                    _filterCategory == c.id ? null : c.id),
                               ),
-                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: K.s24),
+                      Row(
+                        children: [
+                          Text(
+                            'YOUR MONTH, PINNED',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              letterSpacing: 2.5,
+                              fontSize: 11,
+                              color: ink.accent,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${visible.length} ${visible.length == 1 ? 'expense' : 'expenses'}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: K.s16),
                     ]),
                   ),
+                  // ---- Masonry expense pins ----
                   if (visible.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: _EmptyState(
-                        searching:
-                            _search.text.isNotEmpty || _filterCategory != null,
-                        onClear: () {
-                          _search.clear();
-                          setState(() => _filterCategory = null);
-                        },
-                        onType: _focusComposer,
-                      ),
+                    SliverPadding(
+                      padding:
+                          const EdgeInsets.fromLTRB(K.s24, 0, K.s24, K.s24),
+                      sliver: SliverList.list(children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(K.r20),
+                          child: Container(
+                            color: ink.surface,
+                            padding: const EdgeInsets.all(K.s24),
+                            child: Column(
+                              children: [
+                                const ArtImage(
+                                  'assets/art/empty.svg',
+                                  height: 180,
+                                ),
+                                const SizedBox(height: K.s16),
+                                Text(
+                                  'Nothing here yet.',
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                                const SizedBox(height: K.s8),
+                                Text(
+                                  'Type your first expense below —\n“cha 50” is enough.',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: ink.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ]),
                     )
                   else
                     SliverPadding(
                       padding:
                           const EdgeInsets.fromLTRB(K.s24, 0, K.s24, K.s24),
-                      sliver: SliverList.builder(
-                        itemCount: visible.length,
-                        itemBuilder: (context, i) {
-                          final e = visible[i];
-                          final showDay = i == 0 ||
-                              dayLabel(visible[i - 1].date) != dayLabel(e.date);
-                          final dayTotal = visible
-                              .where(
-                                  (x) => dayLabel(x.date) == dayLabel(e.date))
-                              .fold<double>(0, (s, x) => s + x.amount);
-                          return StaggerIn(
-                            index: i,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (showDay) ...[
-                                  if (i > 0) const SizedBox(height: K.s24),
-                                  Row(
-                                    children: [
-                                      Text(dayLabel(e.date).toUpperCase(),
-                                          style: theme.textTheme.labelSmall),
-                                      const Spacer(),
-                                      Text(taka(dayTotal),
-                                          style: theme.textTheme.labelSmall),
-                                    ],
-                                  ),
-                                  const SizedBox(height: K.s8),
+                      sliver: SliverToBoxAdapter(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  for (var i = 0; i < visible.length; i += 2)
+                                    Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: K.s12),
+                                      child: StaggerIn(
+                                        index: i,
+                                        child: ExpensePin(
+                                          expense: visible[i],
+                                          category: store.categoryById(
+                                              visible[i].categoryId),
+                                          onTap: () =>
+                                              Navigator.of(context).push(
+                                            KPageRoute(
+                                              builder: (_) => EditPage(
+                                                store: store,
+                                                existing: visible[i],
+                                              ),
+                                            ),
+                                          ),
+                                          onDelete: () =>
+                                              _deleteWithUndo(visible[i]),
+                                        ),
+                                      ),
+                                    ),
                                 ],
-                                _ExpenseRow(
-                                  store: store,
-                                  expense: e,
-                                  onTap: () => Navigator.of(context).push(
-                                    KPageRoute(
-                                        builder: (_) => EditPage(
-                                            store: store, existing: e)),
-                                  ),
-                                  onPin: () {
-                                    HapticFeedback.selectionClick();
-                                    store.updateExpense(
-                                        e.copyWith(pinned: !e.pinned));
-                                  },
-                                  onDelete: () => _deleteWithUndo(e),
-                                ),
-                              ],
+                              ),
                             ),
-                          );
-                        },
+                            const SizedBox(width: K.s12),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  const SizedBox(height: K.s24),
+                                  for (var i = 1; i < visible.length; i += 2)
+                                    Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: K.s12),
+                                      child: StaggerIn(
+                                        index: i,
+                                        child: ExpensePin(
+                                          expense: visible[i],
+                                          category: store.categoryById(
+                                              visible[i].categoryId),
+                                          onTap: () =>
+                                              Navigator.of(context).push(
+                                            KPageRoute(
+                                              builder: (_) => EditPage(
+                                                store: store,
+                                                existing: visible[i],
+                                              ),
+                                            ),
+                                          ),
+                                          onDelete: () =>
+                                              _deleteWithUndo(visible[i]),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
                 ],
               ),
             ),
-
-            // ---- AI composer: type it, AI organises it ----
-            AnimatedPadding(
-              duration: K.med,
-              curve: K.ease,
-              padding: EdgeInsets.fromLTRB(
-                K.s16,
-                K.s8,
-                K.s16,
-                K.s8 +
-                    (_typedFocus.hasFocus
-                        ? MediaQuery.viewInsetsOf(context).bottom
-                        : 0),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedSize(
-                    duration: K.med,
-                    curve: K.ease,
-                    alignment: Alignment.bottomCenter,
-                    child: !composerOpen
-                        ? const SizedBox(width: double.infinity)
-                        : Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: K.s8),
-                            padding: const EdgeInsets.all(K.s16),
-                            decoration: BoxDecoration(
-                              color: ink.surface,
-                              borderRadius: BorderRadius.circular(K.r28),
-                            ),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 320),
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (text.isEmpty) ...[
-                                      Text('TRY ASKING',
-                                          style: theme.textTheme.labelSmall),
-                                      const SizedBox(height: K.s8),
-                                      Wrap(
-                                        spacing: K.s8,
-                                        runSpacing: K.s8,
-                                        children: [
-                                          _MiniChip(
-                                            label: 'How much today?',
-                                            icon: SaluIconKind.spark,
-                                            onTap: () => _submit(
-                                                'How much did I spend today?'),
-                                          ),
-                                          _MiniChip(
-                                            label: 'This month on food?',
-                                            icon: SaluIconKind.spark,
-                                            onTap: () => _submit(
-                                                'How much did I spend this month on food?'),
-                                          ),
-                                          if (store.lastExpense != null)
-                                            _MiniChip(
-                                              label: 'Delete last entry',
-                                              icon: SaluIconKind.delete,
-                                              onTap: () => _submit(
-                                                  'Delete the last expense'),
-                                            ),
-                                        ],
-                                      ),
-                                    ] else if (isCommand) ...[
-                                      Row(
-                                        children: [
-                                          SaluIcon(SaluIconKind.spark,
-                                              color: ink.primary, size: 20),
-                                          const SizedBox(width: K.s8),
-                                          Expanded(
-                                            child: Text(
-                                              'AI command — I will understand and act. Anything destructive asks first.',
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(color: ink.text),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ] else ...[
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          AnimatedSwitcher(
-                                            duration: K.fast,
-                                            child: Text(
-                                              previewAmount != null &&
-                                                      previewAmount > 0
-                                                  ? taka(previewAmount)
-                                                  : '৳—',
-                                              key: ValueKey(previewAmount),
-                                              style: theme
-                                                  .textTheme.headlineMedium
-                                                  ?.copyWith(fontSize: 30),
-                                            ),
-                                          ),
-                                          const SizedBox(width: K.s12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  previewTitle,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: theme
-                                                      .textTheme.titleMedium,
-                                                ),
-                                                Text(
-                                                  preview.length > 1
-                                                      ? '${preview.length} entries · ${dayLabel(_chosenDate ?? preview.first.date)}'
-                                                      : dayLabel(_chosenDate ??
-                                                          extractDate(text)),
-                                                  style:
-                                                      theme.textTheme.bodySmall,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: K.s12),
-                                      if (preview.length > 1)
-                                        Text(
-                                          'Several entries — each gets its own category. Tap one below to change it.',
-                                          style: theme.textTheme.bodySmall,
-                                        )
-                                      else if (preview.isNotEmpty &&
-                                          preview.first.kind == EntryKind.debt)
-                                        Text(
-                                          preview.first.direction ==
-                                                  DebtDirection.iOwe
-                                              ? 'Debt — you owe ${preview.first.person ?? 'someone'}'
-                                              : 'Debt — ${preview.first.person ?? 'someone'} owes you',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                  color: ink.text,
-                                                  fontWeight: FontWeight.w700),
-                                        )
-                                      else ...[
-                                        Text(
-                                          _chosenCategory != null
-                                              ? 'CATEGORY — YOUR PICK'
-                                              : 'CATEGORY — TAP TO CHANGE',
-                                          style: theme.textTheme.labelSmall,
-                                        ),
-                                        const SizedBox(height: K.s8),
-                                        CategoryPicker(
-                                          store: store,
-                                          selectedId: selectedCategory,
-                                          onChanged: (id) => setState(
-                                              () => _chosenCategory = id),
-                                        ),
-                                      ],
-                                    ],
-                                    if (!isCommand) ...[
-                                      const SizedBox(height: K.s12),
-                                      Text('DATE',
-                                          style: theme.textTheme.labelSmall),
-                                      const SizedBox(height: K.s8),
-                                      SingleChildScrollView(
-                                        scrollDirection: Axis.horizontal,
-                                        child: Row(
-                                          children: [
-                                            _MiniChip(
-                                              label: 'Today',
-                                              icon: SaluIconKind.calendar,
-                                              onTap: () => setState(() =>
-                                                  _chosenDate = DateTime.now()),
-                                            ),
-                                            const SizedBox(width: K.s8),
-                                            _MiniChip(
-                                              label: 'Yesterday',
-                                              onTap: () => setState(() =>
-                                                  _chosenDate = DateTime.now()
-                                                      .subtract(const Duration(
-                                                          days: 1))),
-                                            ),
-                                            const SizedBox(width: K.s8),
-                                            _MiniChip(
-                                              label: _chosenDate == null
-                                                  ? 'Pick date'
-                                                  : dayLabel(_chosenDate!),
-                                              icon: SaluIconKind.calendar,
-                                              onTap: _pickComposerDate,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: K.s12),
-                                      SingleChildScrollView(
-                                        scrollDirection: Axis.horizontal,
-                                        child: Row(
-                                          children: [
-                                            for (final v in const [
-                                              50,
-                                              100,
-                                              200,
-                                              500,
-                                              1000
-                                            ]) ...[
-                                              _MiniChip(
-                                                label: taka(v.toDouble()),
-                                                onTap: () =>
-                                                    _applyAmountChip(v),
-                                              ),
-                                              const SizedBox(width: K.s8),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                    if (suggestions.isNotEmpty &&
-                                        !isCommand) ...[
-                                      const SizedBox(height: K.s12),
-                                      Text('RECENT',
-                                          style: theme.textTheme.labelSmall),
-                                      const SizedBox(height: K.s8),
-                                      SingleChildScrollView(
-                                        scrollDirection: Axis.horizontal,
-                                        child: Row(
-                                          children: [
-                                            for (final n in suggestions) ...[
-                                              _MiniChip(
-                                                label: n,
-                                                icon: SaluIconKind.history,
-                                                onTap: () =>
-                                                    _applySuggestion(n),
-                                              ),
-                                              const SizedBox(width: K.s8),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                  AnimatedContainer(
-                    duration: K.med,
-                    curve: K.ease,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: ink.surface,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: _busy || _typedFocus.hasFocus
-                            ? ink.primary.withValues(alpha: 0.55)
-                            : Colors.transparent,
-                        width: 1.4,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ink.text.withValues(alpha: 0.07),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        PressScale(
-                          shrink: 0.88,
-                          onTap: _focusComposer,
-                          child: AnimatedContainer(
-                            duration: K.med,
-                            curve: K.ease,
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: ink.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: SaluIcon(SaluIconKind.spark,
-                                color: ink.onPrimary, size: 24),
-                          ),
-                        ),
-                        const SizedBox(width: K.s8),
-                        Expanded(
-                          child: TextField(
-                            controller: _typed,
-                            focusNode: _typedFocus,
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(fontSize: 16),
-                            textInputAction: TextInputAction.send,
-                            keyboardType: TextInputType.text,
-                            autocorrect: false,
-                            onChanged: (_) => setState(() {}),
-                            onSubmitted: _submit,
-                            decoration: const InputDecoration(
-                              hintText: 'Add or ask anything…',
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                        AnimatedSwitcher(
-                          duration: K.fast,
-                          switchInCurve: K.spring,
-                          transitionBuilder: (child, anim) => ScaleTransition(
-                            scale: anim,
-                            child: FadeTransition(opacity: anim, child: child),
-                          ),
-                          child: _busy
-                              ? Padding(
-                                  key: const ValueKey('thinking'),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: K.s12),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      ThinkingDots(color: ink.primary),
-                                      const SizedBox(width: K.s8),
-                                      Text(_busyLabel,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                  color: ink.primary,
-                                                  fontWeight: FontWeight.w700)),
-                                    ],
-                                  ),
-                                )
-                              : PressScale(
-                                  key: const ValueKey('send'),
-                                  shrink: 0.85,
-                                  onTap: text.isEmpty
-                                      ? null
-                                      : () => _submit(_typed.text),
-                                  child: AnimatedContainer(
-                                    duration: K.fast,
-                                    curve: K.ease,
-                                    width: 48,
-                                    height: 48,
-                                    decoration: BoxDecoration(
-                                      color: text.isEmpty
-                                          ? ink.surface2
-                                          : ink.text,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: SaluIcon(SaluIconKind.up,
-                                        color: text.isEmpty
-                                            ? ink.textMuted
-                                            : ink.bg,
-                                        size: 23),
-                                  ),
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            // ---- AI composer: the floating white pill ----
+            _Composer(
+              controller: _typed,
+              focus: _typedFocus,
+              busy: _busy,
+              busyLabel: _busyLabel,
+              previewAmount: previewAmount,
+              previewTitle: previewTitle,
+              selectedCategory: selectedCategory,
+              chosenDate: _chosenDate,
+              suggestions: suggestions,
+              onSubmit: _submit,
+              onFocusComposer: _focusComposer,
+              onPickDate: _pickComposerDate,
+              onClearDate: () => setState(() => _chosenDate = null),
+              onChooseCategory: (id) => setState(() => _chosenCategory = id),
+              onApplySuggestion: _applySuggestion,
+              onApplyAmountChip: _applyAmountChip,
+              store: store,
             ),
           ],
         );
@@ -1755,244 +929,39 @@ class _DashboardState extends State<_Dashboard> {
   }
 }
 
-class _MiniChip extends StatelessWidget {
-  final String label;
-  final SaluIconKind? icon;
-  final VoidCallback onTap;
-  const _MiniChip({required this.label, this.icon, required this.onTap});
+String _weekday(int w) => const [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ][w - 1];
 
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    return PressScale(
-      shrink: 0.92,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: K.s12, vertical: K.s8),
-        decoration: BoxDecoration(
-          color: ink.bg,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              SaluIcon(icon!, size: 15, color: ink.primary),
-              const SizedBox(width: K.s4),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: ink.text,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+String _month(int m) => const [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ][m - 1];
 
 class _FilterChip extends StatelessWidget {
   final String label;
-  final SaluIconKind? icon;
   final bool selected;
-  final Color color;
   final VoidCallback onTap;
   const _FilterChip({
     required this.label,
-    this.icon,
     required this.selected,
-    required this.color,
     required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    return PressScale(
-      shrink: 0.92,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: K.med,
-        curve: K.ease,
-        padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: K.s8),
-        decoration: BoxDecoration(
-          color: selected ? color : ink.surface,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              SaluIcon(icon!, size: 16, color: selected ? Colors.white : color),
-              const SizedBox(width: K.s4),
-            ],
-            AnimatedDefaultTextStyle(
-              duration: K.fast,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: selected ? Colors.white : ink.textMuted,
-              ),
-              child: Text(label),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ExpenseRow extends StatelessWidget {
-  final Store store;
-  final Expense expense;
-  final VoidCallback onTap;
-  final VoidCallback onPin;
-  final VoidCallback onDelete;
-  const _ExpenseRow({
-    required this.store,
-    required this.expense,
-    required this.onTap,
-    required this.onPin,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    final theme = Theme.of(context);
-    final cat = store.categoryById(expense.categoryId);
-    return Dismissible(
-      key: ValueKey(expense.id),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDelete(),
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: K.s24),
-        decoration: BoxDecoration(
-          color: ink.danger.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(K.r16),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Text('Delete',
-                style:
-                    TextStyle(color: ink.danger, fontWeight: FontWeight.w800)),
-            const SizedBox(width: K.s8),
-            SaluIcon(SaluIconKind.delete, color: ink.danger),
-          ],
-        ),
-      ),
-      child: PressScale(
-        shrink: 0.985,
-        onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: K.s8),
-          padding: const EdgeInsets.fromLTRB(K.s16, K.s12, K.s8, K.s12),
-          decoration: BoxDecoration(
-            color: ink.surface,
-            borderRadius: BorderRadius.circular(K.r16),
-            border: Border.all(color: ink.line, width: 1),
-          ),
-          child: Row(
-            children: [
-              // Category ink spine.
-              AnimatedContainer(
-                duration: K.med,
-                curve: K.ease,
-                width: 3,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: cat.ink,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              const SizedBox(width: K.s12),
-              AnimatedContainer(
-                duration: K.med,
-                curve: K.ease,
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Color.alphaBlend(
-                      cat.ink.withValues(alpha: 0.13), ink.surface),
-                  borderRadius: BorderRadius.circular(K.r12),
-                ),
-                child: SaluIcon(cat.icon, size: 21, color: cat.ink),
-              ),
-              const SizedBox(width: K.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(expense.note,
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                              color: cat.ink, shape: BoxShape.circle),
-                        ),
-                        const SizedBox(width: K.s4),
-                        Text(cat.label, style: theme.textTheme.bodySmall),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              AnimatedTaka(
-                value: expense.amount,
-                format: taka,
-                style: theme.textTheme.titleMedium!.copyWith(fontSize: 18),
-              ),
-              PressScale(
-                shrink: 0.82,
-                haptic: false,
-                onTap: onPin,
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: AnimatedSwitcher(
-                    duration: K.med,
-                    switchInCurve: K.spring,
-                    transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: anim,
-                      child: FadeTransition(opacity: anim, child: child),
-                    ),
-                    child: SaluIcon(
-                      expense.pinned ? SaluIconKind.pin : SaluIconKind.pin,
-                      key: ValueKey(expense.pinned),
-                      size: 20,
-                      color: expense.pinned ? cat.ink : ink.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  final bool searching;
-  final VoidCallback onClear;
-  final VoidCallback onType;
-  const _EmptyState({
-    required this.searching,
-    required this.onClear,
-    required this.onType,
   });
 
   @override
@@ -2000,98 +969,293 @@ class _EmptyState extends StatelessWidget {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(K.s32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: K.slower,
-            curve: K.spring,
-            builder: (context, t, child) => Transform.scale(
-              scale: 0.7 + 0.3 * t.clamp(0.0, 1.0),
-              child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
-            ),
-            child: SaluIcon(
-              searching ? SaluIconKind.searchOff : SaluIconKind.receipt,
-              size: 46,
-              color: ink.textMuted,
-            ),
+      padding: const EdgeInsets.only(right: K.s8),
+      child: PressScale(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: K.fast,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? ink.primary : ink.surface,
+            borderRadius: BorderRadius.circular(999),
           ),
-          const SizedBox(height: K.s16),
-          Text(
-            searching ? 'Nothing found' : 'No expenses yet',
-            style: theme.textTheme.headlineMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: K.s8),
-          Text(
-            searching
-                ? 'Try another word, or clear the filter.'
-                : 'Type it in Bangla — '
-                    '“ajke 120 taka rickshaw” — and AI organises it. '
-                    'Or ask “how much today?”',
-            style: theme.textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: K.s24),
-          PressScale(
-            onTap: searching ? onClear : onType,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: K.s24, vertical: K.s12),
-              decoration: BoxDecoration(
-                color: searching ? ink.surface : ink.primary,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SaluIcon(
-                    searching ? SaluIconKind.close : SaluIconKind.edit,
-                    size: 19,
-                    color: searching ? ink.text : ink.onPrimary,
-                  ),
-                  const SizedBox(width: K.s8),
-                  Text(
-                    searching ? 'Clear filter' : 'Type an expense',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(color: searching ? ink.text : ink.onPrimary),
-                  ),
-                ],
-              ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontSize: 13,
+              color: selected ? ink.onPrimary : ink.text,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _LoadingSkeleton extends StatelessWidget {
-  const _LoadingSkeleton();
+class _Composer extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focus;
+  final bool busy;
+  final String busyLabel;
+  final double? previewAmount;
+  final String previewTitle;
+  final String selectedCategory;
+  final DateTime? chosenDate;
+  final List<String> suggestions;
+  final Future<void> Function(String) onSubmit;
+  final VoidCallback onFocusComposer;
+  final VoidCallback onPickDate;
+  final VoidCallback onClearDate;
+  final ValueChanged<String> onChooseCategory;
+  final ValueChanged<String> onApplySuggestion;
+  final ValueChanged<int> onApplyAmountChip;
+  final Store store;
+
+  const _Composer({
+    required this.controller,
+    required this.focus,
+    required this.busy,
+    required this.busyLabel,
+    required this.previewAmount,
+    required this.previewTitle,
+    required this.selectedCategory,
+    required this.chosenDate,
+    required this.suggestions,
+    required this.onSubmit,
+    required this.onFocusComposer,
+    required this.onPickDate,
+    required this.onClearDate,
+    required this.onChooseCategory,
+    required this.onApplySuggestion,
+    required this.onApplyAmountChip,
+    required this.store,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(K.s24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ShimmerBlock(width: 120, height: 14),
-          SizedBox(height: K.s12),
-          ShimmerBlock(width: 210, height: 54),
-          SizedBox(height: K.s32),
-          ShimmerBlock(width: 150, height: 40),
-          SizedBox(height: K.s32),
-          ShimmerBlock(width: double.infinity, height: 22),
-          SizedBox(height: K.s16),
-          ShimmerBlock(width: double.infinity, height: 22),
-          SizedBox(height: K.s16),
-          ShimmerBlock(width: double.infinity, height: 22),
-          SizedBox(height: K.s16),
-          ShimmerBlock(width: 240, height: 22),
-        ],
+    final ink = InkTone.of(context);
+    final theme = Theme.of(context);
+    final open = focus.hasFocus || controller.text.isNotEmpty;
+    final hasPreview = previewTitle.trim().isNotEmpty || previewAmount != null;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: ink.surface,
+            borderRadius: BorderRadius.circular(K.r28),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(K.s16, K.s12, K.s16, K.s12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (open && hasPreview) ...[
+                Row(
+                  children: [
+                    if (previewAmount != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: ink.primarySoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          taka(previewAmount!),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: ink.primary,
+                          ),
+                        ),
+                      ),
+                    if (previewTitle.trim().isNotEmpty) ...[
+                      const SizedBox(width: K.s8),
+                      Expanded(
+                        child: Text(
+                          previewTitle,
+                          style: theme.textTheme.bodyMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    PressScale(
+                      onTap: onPickDate,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: ink.surface2,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SaluIcon(SaluIconKind.calendar,
+                                size: 14, color: ink.textMuted),
+                            const SizedBox(width: 4),
+                            Text(
+                              chosenDate == null
+                                  ? 'Today'
+                                  : dayLabel(chosenDate!),
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: K.s8),
+                SizedBox(
+                  height: 34,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final c in store.categories)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: PressScale(
+                            onTap: () => onChooseCategory(c.id),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: selectedCategory == c.id
+                                    ? c.ink
+                                    : ink.surface2,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                c.label,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontSize: 12,
+                                  color: selectedCategory == c.id
+                                      ? Colors.white
+                                      : ink.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (suggestions.isNotEmpty) ...[
+                  const SizedBox(height: K.s8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final s in suggestions.take(4))
+                        PressScale(
+                          onTap: () => onApplySuggestion(s),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: ink.line),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(s, style: theme.textTheme.labelMedium),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                if (controller.text.trim().isEmpty) ...[
+                  const SizedBox(height: K.s8),
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final v in [20, 50, 100, 500])
+                        PressScale(
+                          onTap: () => onApplyAmountChip(v),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: ink.primarySoft,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '৳$v',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: ink.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: K.s8),
+              ],
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: ink.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: SaluIcon(SaluIconKind.spark,
+                        size: 18, color: ink.onPrimary),
+                  ),
+                  const SizedBox(width: K.s12),
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      focusNode: focus,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: onSubmit,
+                      onChanged: (_) {},
+                      decoration: InputDecoration(
+                        hintText: busy
+                            ? busyLabel
+                            : 'type in Bangla… I’ll organise it all',
+                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                          fontStyle: FontStyle.italic,
+                          color: ink.textMuted,
+                        ),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ),
+                  if (busy)
+                    const ThinkingDots()
+                  else
+                    PressScale(
+                      onTap: () => onSubmit(controller.text),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: ink.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.arrow_upward,
+                            size: 20, color: ink.onPrimary),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

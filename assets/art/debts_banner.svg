@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" width="400" height="140">
+  <!-- Debts banner: two faces, one line between them -->
+  <rect width="400" height="140" fill="#FDEDEC"/>
+  <circle cx="120" cy="70" r="34" fill="#0F5C46"/>
+  <text x="120" y="80" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#FFFFFF">R</text>
+  <circle cx="280" cy="70" r="34" fill="#FFFFFF" stroke="#0F5C46" stroke-width="2"/>
+  <text x="280" y="80" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#0F5C46">S</text>
+  <line x1="158" y1="70" x2="242" y2="70" stroke="#0F5C46" stroke-width="2" stroke-dasharray="5 5"/>
+  <circle cx="200" cy="70" r="7" fill="#0E7A5B"/>
+  <text x="200" y="122" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-style="italic" fill="#6B6B70">every taka accounted for</text>
+</svg>

@@ -7,10 +7,11 @@ import '../services/groq.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion.dart';
+import '../widgets/poster.dart';
 import '../widgets/salu_icons.dart';
 
-/// Settings — English UI. Groq key + live model chain, budget,
-/// appearance, category management, data export.
+/// Settings — English UI, grouped iOS lists. Groq key + live model
+/// chain, budget, appearance, category management, data export.
 class SettingsPage extends StatefulWidget {
   final Store store;
   const SettingsPage({super.key, required this.store});
@@ -19,8 +20,6 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-/// Pretty names for the models Groq actually serves now.
-/// (The old llama ids 404 — they are gone from the chain.)
 String prettyModel(String id) {
   if (id.contains('gpt-oss-120b')) return 'GPT-OSS 120B';
   if (id.contains('gpt-oss-20b')) return 'GPT-OSS 20B';
@@ -32,21 +31,24 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _key;
   late final TextEditingController _budget;
   late final TextEditingController _name;
-  bool _obscure = true;
-  bool _testing = false;
-  String? _keyStatus;
+  late final TextEditingController _newCategory;
   bool _keyOk = false;
+  String? _keyStatus;
+  bool _testing = false;
+
+  Store get store => widget.store;
 
   @override
   void initState() {
     super.initState();
-    _key = TextEditingController(text: widget.store.groqApiKey);
-    _name = TextEditingController(text: widget.store.userName);
+    _key = TextEditingController(text: store.groqApiKey);
     _budget = TextEditingController(
-      text: widget.store.monthlyBudget > 0
-          ? widget.store.monthlyBudget.round().toString()
-          : '',
+      text:
+          store.monthlyBudget > 0 ? store.monthlyBudget.round().toString() : '',
     );
+    _name = TextEditingController(text: store.userName);
+    _newCategory = TextEditingController();
+    _keyOk = store.groqApiKey.trim().isNotEmpty;
   }
 
   @override
@@ -54,6 +56,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _key.dispose();
     _budget.dispose();
     _name.dispose();
+    _newCategory.dispose();
     super.dispose();
   }
 
@@ -65,7 +68,7 @@ class _SettingsPageState extends State<SettingsPage> {
       });
       return;
     }
-    await widget.store.setGroqKey(_key.text);
+    await store.setGroqKey(_key.text);
     if (!mounted) return;
     HapticFeedback.selectionClick();
     setState(() {
@@ -89,15 +92,14 @@ class _SettingsPageState extends State<SettingsPage> {
     });
     final result = await GroqService(
       key,
-      preferredModel:
-          widget.store.groqModel.isEmpty ? null : widget.store.groqModel,
-      onModelUsed: widget.store.setGroqModel,
+      preferredModel: store.groqModel.isEmpty ? null : store.groqModel,
+      onModelUsed: store.setGroqModel,
     ).testKeyDetailed();
     if (!mounted) return;
     if (result.error == null) {
-      await widget.store.setGroqKey(key);
+      await store.setGroqKey(key);
       if (result.model != null && result.model!.isNotEmpty) {
-        await widget.store.setGroqModel(result.model!);
+        await store.setGroqModel(result.model!);
       }
       HapticFeedback.mediumImpact();
     }
@@ -115,7 +117,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _saveBudget() async {
     final value = double.tryParse(_budget.text.trim()) ?? 0;
-    await widget.store.setBudget(value < 0 ? 0 : value);
+    await store.setBudget(value < 0 ? 0 : value);
     if (!mounted) return;
     HapticFeedback.mediumImpact();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -127,451 +129,284 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _saveName() async {
+    await store.setUserName(_name.text);
+    if (!mounted) return;
+    HapticFeedback.selectionClick();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Name saved.')),
+    );
+  }
+
+  Future<void> _renameCategory(CategoryDef c) async {
+    final controller = TextEditingController(text: c.label);
+    final next = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename category'),
+        content: TextField(
+          controller: controller,
+          textCapitalization: TextCapitalization.words,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (next != null && next.isNotEmpty && next != c.label) {
+      await store.saveCategory(c.copyWith(label: next));
+    }
+  }
+
+  Future<void> _deleteCategory(CategoryDef c) async {
+    final used = store.categoryUseCounts[c.id] ?? 0;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Delete ${c.label}?'),
+        content: Text(used > 0
+            ? '$used ${used == 1 ? 'expense' : 'expenses'} will move to Other.'
+            : 'This category is not used yet.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: InkTone.of(context).danger,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await store.deleteCategory(c.id);
+  }
+
+  Future<void> _addCategory() async {
+    final label = _newCategory.text.trim();
+    if (label.isEmpty) return;
+    await store.ensureCategory(label, 'receipt');
+    _newCategory.clear();
+    HapticFeedback.selectionClick();
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return AnimatedBuilder(
-      animation: widget.store,
+      animation: store,
       builder: (context, _) {
-        final store = widget.store;
-        return CustomScrollView(
-          physics: const ClampingScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, K.s48),
-              sliver: SliverList.list(children: [
-                StaggerIn(
-                  index: 0,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('PREFERENCES', style: theme.textTheme.labelSmall),
-                      const SizedBox(height: K.s4),
-                      RevealText(
-                        text: 'Settings.',
-                        style: theme.textTheme.displayLarge!,
+        return Scaffold(
+          body: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding:
+                      const EdgeInsets.fromLTRB(K.s24, K.s16, K.s24, K.s24),
+                  sliver: SliverList.list(children: [
+                    Text(
+                      'SETTINGS',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        letterSpacing: 3,
+                        fontSize: 11,
+                        color: ink.accent,
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: K.s32),
-                StaggerIn(
-                  index: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Your name', style: theme.textTheme.headlineMedium),
-                      const SizedBox(height: K.s16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _name,
-                              textCapitalization: TextCapitalization.words,
-                              style: theme.textTheme.bodyMedium
-                                  ?.copyWith(fontSize: 17),
-                              decoration:
-                                  const InputDecoration(hintText: 'Salman'),
-                              onSubmitted: (v) => store.setUserName(v),
-                            ),
-                          ),
-                          const SizedBox(width: K.s12),
-                          PressScale(
-                            onTap: () => store.setUserName(_name.text),
-                            child: Container(
-                              height: 52,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: K.s24),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: ink.primary,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text('Save',
-                                  style: TextStyle(
-                                    color: ink.onPrimary,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                  )),
-                            ),
-                          ),
-                        ],
+                    ),
+                    const SizedBox(height: K.s4),
+                    Text(
+                      'Make it yours.',
+                      style: theme.textTheme.displayMedium?.copyWith(
+                        fontSize: 40,
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: K.s48),
-
-                // ---- Groq ----
-                StaggerIn(
-                  index: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          SaluIcon(SaluIconKind.spark,
-                              size: 22, color: ink.primary),
-                          const SizedBox(width: K.s8),
-                          Text('Groq AI key',
-                              style: theme.textTheme.headlineMedium),
-                          const Spacer(),
-                          AnimatedSwitcher(
-                            duration: K.med,
-                            child: store.groqApiKey.isEmpty
-                                ? const SizedBox.shrink(key: ValueKey('none'))
-                                : Container(
-                                    key: const ValueKey('set'),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: K.s12, vertical: K.s4),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          ink.success.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SaluIcon(SaluIconKind.check,
-                                            size: 14, color: ink.success),
-                                        const SizedBox(width: K.s4),
-                                        Text('Key set',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              color: ink.success,
-                                            )),
-                                      ],
-                                    ),
-                                  ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: K.s24),
-                      TextField(
+                    ),
+                    const SizedBox(height: K.s24),
+                    // ---- AI ----
+                    _SectionTitle('AI · GROQ'),
+                    _Group(children: [
+                      _FieldRow(
+                        label: 'Groq API key',
+                        hint: 'gsk_…',
                         controller: _key,
-                        obscureText: _obscure,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        style: theme.textTheme.bodyMedium,
-                        decoration: InputDecoration(
-                          hintText: 'gsk_…',
-                          suffixIcon: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        obscure: true,
+                        onSubmitted: (_) => _saveKey(),
+                      ),
+                      if (_keyStatus != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                              K.s16, K.s8, K.s16, K.s8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              PressScale(
-                                onTap: () async {
-                                  final data = await Clipboard.getData(
-                                      Clipboard.kTextPlain);
-                                  final text = data?.text?.trim() ?? '';
-                                  if (text.isNotEmpty && mounted) {
-                                    setState(() => _key.text = text);
-                                  }
-                                },
-                                child: SizedBox(
-                                  width: 48,
-                                  height: 48,
-                                  child: SaluIcon(SaluIconKind.paste,
-                                      size: 20, color: ink.textMuted),
-                                ),
+                              SaluIcon(
+                                _keyOk
+                                    ? SaluIconKind.checkCircle
+                                    : SaluIconKind.error,
+                                size: 18,
+                                color: _keyOk ? ink.success : ink.danger,
                               ),
-                              PressScale(
-                                onTap: () =>
-                                    setState(() => _obscure = !_obscure),
-                                child: SizedBox(
-                                  width: 48,
-                                  height: 48,
-                                  child: AnimatedSwitcher(
-                                    duration: K.fast,
-                                    transitionBuilder: (child, anim) =>
-                                        ScaleTransition(
-                                            scale: anim, child: child),
-                                    child: SaluIcon(
-                                      _obscure
-                                          ? SaluIconKind.eye
-                                          : SaluIconKind.eyeOff,
-                                      key: ValueKey(_obscure),
-                                      color: ink.textMuted,
-                                    ),
+                              const SizedBox(width: K.s8),
+                              Expanded(
+                                child: Text(
+                                  _keyStatus!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: _keyOk ? ink.success : ink.danger,
                                   ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: K.s16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: PressScale(
-                              onTap: _saveKey,
-                              child: Container(
-                                height: 52,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: ink.surface,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text('Save',
-                                    style: theme.textTheme.titleMedium),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: K.s12),
-                          Expanded(
-                            child: PressScale(
-                              onTap: _testing ? null : _testKey,
-                              child: AnimatedContainer(
-                                duration: K.fast,
-                                curve: K.ease,
-                                height: 52,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: _testing ? ink.surface2 : ink.primary,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: AnimatedSwitcher(
-                                  duration: K.fast,
-                                  child: _testing
-                                      ? Row(
-                                          key: const ValueKey('testing'),
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2.4,
-                                                color: ink.textMuted,
-                                              ),
-                                            ),
-                                            const SizedBox(width: K.s8),
-                                            Text('Testing…',
-                                                style: TextStyle(
-                                                  color: ink.textMuted,
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: 16,
-                                                )),
-                                          ],
-                                        )
-                                      : Text(
-                                          'Test key',
-                                          key: const ValueKey('label'),
-                                          style: TextStyle(
-                                            color: ink.onPrimary,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      AnimatedSize(
-                        duration: K.med,
-                        curve: K.ease,
-                        alignment: Alignment.topLeft,
-                        child: _keyStatus == null
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.only(top: K.s16),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    SaluIcon(
-                                      _keyOk
-                                          ? SaluIconKind.checkCircle
-                                          : SaluIconKind.error,
-                                      size: 19,
-                                      color: _keyOk ? ink.success : ink.danger,
-                                    ),
-                                    const SizedBox(width: K.s8),
-                                    Expanded(
-                                      child: Text(
-                                        _keyStatus!,
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color:
-                                              _keyOk ? ink.success : ink.danger,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: K.s48),
-
-                // ---- Budget ----
-                StaggerIn(
-                  index: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Monthly budget',
-                          style: theme.textTheme.headlineMedium),
-                      const SizedBox(height: K.s16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _budget,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(8),
-                              ],
-                              style: theme.textTheme.bodyMedium
-                                  ?.copyWith(fontSize: 17),
-                              decoration: const InputDecoration(
-                                hintText: 'e.g. 8000',
-                                prefixText: '৳ ',
-                              ),
-                              onSubmitted: (_) => _saveBudget(),
-                            ),
-                          ),
-                          const SizedBox(width: K.s12),
-                          PressScale(
-                            onTap: _saveBudget,
-                            child: Container(
-                              height: 52,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: K.s24),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: ink.primary,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text('Save',
-                                  style: TextStyle(
-                                    color: ink.onPrimary,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                  )),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: K.s12),
-                      Wrap(
-                        spacing: K.s8,
-                        runSpacing: K.s8,
-                        children: [
-                          for (final v in const [5000, 8000, 10000, 15000])
-                            PressScale(
-                              shrink: 0.94,
-                              onTap: () {
-                                setState(() => _budget.text = '$v');
-                                _saveBudget();
-                              },
-                              child: AnimatedContainer(
-                                duration: K.fast,
-                                curve: K.ease,
-                                height: 48,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: K.s16),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: store.monthlyBudget == v
-                                      ? ink.primary
-                                      : ink.surface,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  taka(v.toDouble()),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: store.monthlyBudget == v
-                                        ? ink.onPrimary
-                                        : ink.text,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.s16, K.s8, K.s16, K.s16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PressScale(
+                                onTap: _saveKey,
+                                child: Container(
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: ink.primary,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    'Save key',
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(color: ink.onPrimary),
                                   ),
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                      if (store.monthlyBudget > 0) ...[
-                        const SizedBox(height: K.s24),
-                        Row(
-                          children: [
+                            const SizedBox(width: K.s12),
                             Expanded(
-                              child: Text(
-                                '${taka(store.monthTotal)} spent of '
-                                '${taka(store.monthlyBudget)}',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ),
-                            if (store.safeToSpendPerDay != null)
-                              Text(
-                                '${taka(store.safeToSpendPerDay!)}/day safe',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: ink.success,
-                                  fontWeight: FontWeight.w700,
+                              child: PressScale(
+                                onTap: _testing ? null : _testKey,
+                                child: Container(
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: ink.surface2,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: _testing
+                                      ? const ThinkingDots()
+                                      : Text(
+                                          'Test key',
+                                          style: theme.textTheme.titleMedium,
+                                        ),
                                 ),
                               ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: K.s8),
-                        GrowBar(
-                          fraction: store.monthTotal / store.monthlyBudget,
-                          color: store.budgetPaceDelta > 0.08
-                              ? ink.danger
-                              : ink.primary,
-                          height: 8,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: K.s48),
-
-                // ---- Appearance ----
-                StaggerIn(
-                  index: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Appearance', style: theme.textTheme.headlineMedium),
-                      const SizedBox(height: K.s16),
-                      Segmented<ThemeMode>(
-                        options: const [
-                          (value: ThemeMode.system, label: 'System'),
-                          (value: ThemeMode.light, label: 'Light'),
-                          (value: ThemeMode.dark, label: 'Dark'),
-                        ],
-                        selected: store.themeMode,
-                        onChanged: (mode) => store.setThemeMode(mode),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: K.s48),
-
-                // ---- Categories ----
-                StaggerIn(
-                  index: 4,
-                  child: _CategoriesSection(store: store),
-                ),
-                const SizedBox(height: K.s48),
-
-                // ---- Data ----
-                StaggerIn(
-                  index: 5,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Your data', style: theme.textTheme.headlineMedium),
-                      const SizedBox(height: K.s16),
-                      PressScale(
+                    ]),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(left: K.s16, top: K.s4),
+                      child: Text(
+                        'Without a key, the offline parser still organises your typing.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    const SizedBox(height: K.s24),
+                    // ---- You ----
+                    _SectionTitle('YOU'),
+                    _Group(children: [
+                      _FieldRow(
+                        label: 'Your name',
+                        hint: 'Salman',
+                        controller: _name,
+                        onSubmitted: (_) => _saveName(),
+                      ),
+                      _FieldRow(
+                        label: 'Monthly budget (৳)',
+                        hint: '8000',
+                        controller: _budget,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        onSubmitted: (_) => _saveBudget(),
+                      ),
+                      Padding(
+                        padding:
+                            const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s16),
+                        child: Segmented<ThemeMode>(
+                          options: const [
+                            (ThemeMode.system, 'System'),
+                            (ThemeMode.light, 'Light'),
+                            (ThemeMode.dark, 'Dark'),
+                          ],
+                          selected: store.themeMode,
+                          onChanged: (m) => store.setThemeMode(m),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: K.s24),
+                    // ---- Categories ----
+                    _SectionTitle('CATEGORIES'),
+                    _Group(children: [
+                      for (final c in store.categories)
+                        _CategoryRow(
+                          category: c,
+                          count: store.categoryUseCounts[c.id] ?? 0,
+                          onRename: () => _renameCategory(c),
+                          onDelete: c.builtin ? null : () => _deleteCategory(c),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.s16, K.s8, K.s16, K.s16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _newCategory,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(
+                                  hintText: 'New category…',
+                                ),
+                                onSubmitted: (_) => _addCategory(),
+                              ),
+                            ),
+                            const SizedBox(width: K.s12),
+                            PressScale(
+                              onTap: _addCategory,
+                              child: Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: ink.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: SaluIcon(SaluIconKind.add,
+                                    size: 22, color: ink.onPrimary),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: K.s24),
+                    // ---- Data ----
+                    _SectionTitle('YOUR DATA'),
+                    _Group(children: [
+                      _ActionRow(
+                        icon: SaluIconKind.share,
+                        label: 'Export as CSV',
+                        note: 'Copied to clipboard',
                         onTap: () async {
                           await Clipboard.setData(
                               ClipboardData(text: store.exportCsv()));
@@ -584,351 +419,239 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           );
                         },
-                        child: Container(
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: ink.surface,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SaluIcon(SaluIconKind.share,
-                                  color: ink.primary, size: 20),
-                              const SizedBox(width: K.s8),
-                              Text('Export as CSV',
-                                  style: theme.textTheme.titleMedium),
-                            ],
-                          ),
-                        ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: K.s48),
-                PressScale(
-                  onTap: () => store.replayOnboarding(),
-                  child: SizedBox(
-                    height: 48,
-                    child: Row(
-                      children: [
-                        SaluIcon(SaluIconKind.refresh,
-                            size: 20, color: ink.textMuted),
-                        const SizedBox(width: K.s12),
-                        Text('Replay intro',
-                            style: theme.textTheme.titleMedium),
-                      ],
+                      _ActionRow(
+                        icon: SaluIconKind.refresh,
+                        label: 'Replay intro',
+                        note: 'See the landing again',
+                        onTap: () => store.replayOnboarding(),
+                      ),
+                    ]),
+                    const SizedBox(height: K.s32),
+                    Center(
+                      child: Column(
+                        children: [
+                          const ArtImage(
+                            'assets/art/hero_poster.svg',
+                            height: 110,
+                          ),
+                          const SizedBox(height: K.s12),
+                          Text(
+                            'Khoroch v6.0 · by Salman Groovin',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: K.s4),
+                          Text(
+                            'Type it in Bangla. See it clearly.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ]),
                 ),
-                const SizedBox(height: K.s24),
-                Text(
-                  'Khoroch v4 · by Salman Groovin',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ]),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
   }
 }
 
-class _CategoriesSection extends StatefulWidget {
-  final Store store;
-  const _CategoriesSection({required this.store});
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
 
   @override
-  State<_CategoriesSection> createState() => _CategoriesSectionState();
-}
-
-class _CategoriesSectionState extends State<_CategoriesSection> {
-  final TextEditingController _newName = TextEditingController();
-  bool _adding = false;
-
-  @override
-  void dispose() {
-    _newName.dispose();
-    super.dispose();
-  }
-
-  Future<void> _create() async {
-    final label = _newName.text.trim();
-    if (label.isEmpty) return;
-    await widget.store.ensureCategory(label, 'receipt');
-    _newName.clear();
-    if (mounted) setState(() => _adding = false);
-  }
-
-  Future<void> _editCategory(CategoryDef cat) async {
-    final controller = TextEditingController(text: cat.label);
-    var inkValue = cat.inkValue;
-    final ink = InkTone.of(context);
-    final theme = Theme.of(context);
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: ink.bg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(K.r28)),
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: K.s16, bottom: K.s8),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              letterSpacing: 2.5,
+              fontSize: 11,
+              color: InkTone.of(context).accent,
+            ),
       ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                K.s24,
-                K.s24,
-                K.s24,
-                MediaQuery.viewInsetsOf(sheetContext).bottom + K.s24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      AnimatedContainer(
-                        duration: K.fast,
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Color(inkValue).withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: SaluIcon(cat.icon,
-                            color: Color(inkValue), size: 22),
-                      ),
-                      const SizedBox(width: K.s12),
-                      Text('Edit category',
-                          style: theme.textTheme.headlineMedium),
-                    ],
-                  ),
-                  const SizedBox(height: K.s16),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    textCapitalization: TextCapitalization.words,
-                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 17),
-                    decoration: const InputDecoration(hintText: 'Name'),
-                  ),
-                  const SizedBox(height: K.s24),
-                  Wrap(
-                    spacing: K.s8,
-                    runSpacing: K.s8,
-                    children: [
-                      for (final value in categoryInkPalette)
-                        PressScale(
-                          shrink: 0.88,
-                          onTap: () => setSheetState(() => inkValue = value),
-                          child: SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: Center(
-                              child: AnimatedContainer(
-                                duration: K.fast,
-                                curve: K.ease,
-                                width: inkValue == value ? 42 : 36,
-                                height: inkValue == value ? 42 : 36,
-                                decoration: BoxDecoration(
-                                  color: Color(value),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: inkValue == value
-                                        ? ink.text
-                                        : Colors.transparent,
-                                    width: 2.4,
-                                  ),
-                                ),
-                                child: inkValue == value
-                                    ? SaluIcon(SaluIconKind.check,
-                                        color: Colors.white, size: 20)
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: K.s24),
-                  Row(
-                    children: [
-                      if (cat.id != 'other')
-                        PressScale(
-                          onTap: () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            await widget.store.deleteCategory(cat.id);
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop(false);
-                            }
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content:
-                                    Text('${cat.label} deleted — its expenses '
-                                        'moved to Other'),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            height: 52,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: K.s24),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: ink.surface,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text('Delete',
-                                style: theme.textTheme.titleMedium
-                                    ?.copyWith(color: ink.danger)),
-                          ),
-                        ),
-                      const Spacer(),
-                      PressScale(
-                        onTap: () => Navigator.of(sheetContext).pop(true),
-                        child: Container(
-                          height: 52,
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: K.s32),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: ink.primary,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text('Save',
-                              style: TextStyle(
-                                color: ink.onPrimary,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                              )),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
     );
-    if (saved == true && controller.text.trim().isNotEmpty) {
-      await widget.store.saveCategory(cat.copyWith(
-        label: controller.text.trim(),
-        inkValue: inkValue,
-      ));
-    }
-    controller.dispose();
   }
+}
+
+class _Group extends StatelessWidget {
+  final List<Widget> children;
+  const _Group({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: ink.surface,
+        borderRadius: BorderRadius.circular(K.r20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
+    );
+  }
+}
+
+class _FieldRow extends StatelessWidget {
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final ValueChanged<String> onSubmitted;
+  const _FieldRow({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.onSubmitted,
+    this.obscure = false,
+    this.keyboardType,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(K.s16, K.s16, K.s16, K.s8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: theme.textTheme.labelMedium?.copyWith(
+              letterSpacing: 2,
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: K.s8),
+          TextField(
+            controller: controller,
+            obscureText: obscure,
+            keyboardType: keyboardType,
+            decoration: InputDecoration(hintText: hint),
+            onSubmitted: onSubmitted,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  final SaluIconKind icon;
+  final String label;
+  final String note;
+  final VoidCallback onTap;
+  const _ActionRow({
+    required this.icon,
+    required this.label,
+    required this.note,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    return PressScale(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: 14),
+        child: Row(
           children: [
-            Text('Categories', style: theme.textTheme.headlineMedium),
-            const Spacer(),
-            PressScale(
-              shrink: 0.94,
-              onTap: () => setState(() => _adding = !_adding),
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: K.s16),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: ink.surface,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SaluIcon(SaluIconKind.add, size: 18, color: ink.primary),
-                    const SizedBox(width: K.s4),
-                    Text('Add',
-                        style: TextStyle(
-                          color: ink.primary,
-                          fontWeight: FontWeight.w800,
-                        )),
-                  ],
-                ),
+            SaluIcon(icon, size: 20, color: ink.primary),
+            const SizedBox(width: K.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: theme.textTheme.titleMedium),
+                  Text(note, style: theme.textTheme.bodySmall),
+                ],
               ),
             ),
+            SaluIcon(SaluIconKind.forward, size: 18, color: ink.textMuted),
           ],
         ),
-        AnimatedSize(
-          duration: K.med,
-          curve: K.ease,
-          alignment: Alignment.topLeft,
-          child: _adding
-              ? Padding(
-                  padding: const EdgeInsets.only(top: K.s12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _newName,
-                          autofocus: true,
-                          textCapitalization: TextCapitalization.words,
-                          style: theme.textTheme.bodyMedium,
-                          decoration: const InputDecoration(
-                            hintText: 'New category name, e.g. Cigarettes',
-                          ),
-                          onSubmitted: (_) => _create(),
-                        ),
-                      ),
-                      PressScale(
-                        onTap: _create,
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: SaluIcon(SaluIconKind.checkCircle,
-                              color: ink.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-        const SizedBox(height: K.s16),
-        Wrap(
-          spacing: K.s8,
-          runSpacing: K.s8,
-          children: [
-            for (final c in widget.store.categories)
-              PressScale(
-                shrink: 0.93,
-                onTap: () => _editCategory(c),
-                child: Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
-                  decoration: BoxDecoration(
-                    color: Color.alphaBlend(
-                        c.ink.withValues(alpha: 0.08), ink.surface),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SaluIcon(c.icon, size: 18, color: c.ink),
-                      const SizedBox(width: K.s8),
-                      Text(c.label,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: ink.text,
-                          )),
-                    ],
-                  ),
+      ),
+    );
+  }
+}
+
+class _CategoryRow extends StatelessWidget {
+  final CategoryDef category;
+  final int count;
+  final VoidCallback onRename;
+  final VoidCallback? onDelete;
+  const _CategoryRow({
+    required this.category,
+    required this.count,
+    required this.onRename,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: category.ink.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: SaluIcon(category.icon, size: 20, color: category.ink),
+          ),
+          const SizedBox(width: K.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(category.label, style: theme.textTheme.titleMedium),
+                Text(
+                  count == 0
+                      ? 'Not used yet'
+                      : '$count ${count == 1 ? 'expense' : 'expenses'}',
+                  style: theme.textTheme.bodySmall,
                 ),
-              ),
+              ],
+            ),
+          ),
+          PressScale(
+            onTap: onRename,
+            child: Text('Edit',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: ink.primary,
+                )),
+          ),
+          if (onDelete != null) ...[
+            const SizedBox(width: K.s16),
+            PressScale(
+              onTap: onDelete,
+              child: SaluIcon(SaluIconKind.delete, size: 18, color: ink.danger),
+            ),
           ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

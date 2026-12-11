@@ -4,12 +4,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'models/expense.dart';
 import 'pages/home_page.dart';
 import 'pages/onboarding_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
 import 'widgets/motion.dart';
+import 'widgets/poster.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,10 +72,9 @@ class _KhorochAppState extends State<KhorochApp> {
   }
 }
 
-/// Editorial splash: the word rises letter by letter on porcelain,
-/// a emerald full stop lands after it, a hairline draws itself,
-/// then the tagline — one italic word, nothing else competing.
-/// Then the app crossfades in. Never a blank flash.
+/// Splash: the poster art fades in first, then the wordmark rises
+/// letter by letter, the emerald full stop lands, the hairline
+/// draws itself. Then the app crossfades in. Never a blank flash.
 class _SplashGate extends StatefulWidget {
   final Store store;
   const _SplashGate({required this.store});
@@ -96,7 +95,7 @@ class _SplashGateState extends State<_SplashGate> {
     _timerSet = true;
     final reduce = MediaQuery.disableAnimationsOf(context);
     _timer = Timer(
-      Duration(milliseconds: reduce ? 450 : 1500),
+      Duration(milliseconds: reduce ? 450 : 1600),
       () {
         if (mounted) setState(() => _done = true);
       },
@@ -113,7 +112,6 @@ class _SplashGateState extends State<_SplashGate> {
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    final display = theme.textTheme.displayLarge!.copyWith(fontSize: 72);
     return AnimatedSwitcher(
       duration: K.slow,
       switchInCurve: K.ease,
@@ -138,20 +136,32 @@ class _SplashGateState extends State<_SplashGate> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Spacer(flex: 5),
-                      InkDotsArrival(
-                        colors: [
-                          for (final c in builtinCategories.take(7)) c.ink,
-                        ],
+                      const Spacer(flex: 3),
+                      FadeSlideIn(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(K.r20),
+                          child: const SizedBox(
+                            height: 180,
+                            width: double.infinity,
+                            child: ArtImage(
+                              'assets/art/hero_poster.svg',
+                              fit: BoxFit.cover,
+                              height: 180,
+                            ),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: K.s24),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          RevealText(text: 'Khoroch', style: display),
+                          RevealText(
+                            text: 'Khoroch',
+                            style: theme.textTheme.displayLarge?.copyWith(
+                              fontSize: 72,
+                            ),
+                          ),
                           const SizedBox(width: 5),
-                          // The emerald full stop — the one loud
-                          // mark on the whole screen.
                           Padding(
                             padding: const EdgeInsets.only(bottom: 13),
                             child: TweenAnimationBuilder<double>(
@@ -181,21 +191,7 @@ class _SplashGateState extends State<_SplashGate> {
                         ],
                       ),
                       const SizedBox(height: K.s24),
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 1000),
-                        curve: Curves.linear,
-                        builder: (context, t, child) {
-                          final line = K.ease.transform(
-                            ((t - 0.35) / 0.65).clamp(0.0, 1.0).toDouble(),
-                          );
-                          return Container(
-                            width: 168 * line,
-                            height: 1.5,
-                            color: ink.text.withValues(alpha: 0.85),
-                          );
-                        },
-                      ),
+                      Hairline(color: ink.text, height: 1.5),
                       const SizedBox(height: K.s16),
                       FadeSlideIn(
                         delay: const Duration(milliseconds: 650),
@@ -222,7 +218,7 @@ class _SplashGateState extends State<_SplashGate> {
                           ),
                         ),
                       ),
-                      const Spacer(flex: 6),
+                      const Spacer(flex: 4),
                       FadeSlideIn(
                         delay: const Duration(milliseconds: 900),
                         child: Text(

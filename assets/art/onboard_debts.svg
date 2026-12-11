@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <!-- Onboarding 3: debts — two people, one settled line -->
+  <rect width="320" height="220" fill="none"/>
+  <circle cx="160" cy="105" r="80" fill="#FDEDEC"/>
+  <circle cx="112" cy="92" r="26" fill="#0F5C46"/>
+  <text x="112" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#FFFFFF">R</text>
+  <circle cx="208" cy="92" r="26" fill="#FFFFFF" stroke="#0F5C46" stroke-width="2"/>
+  <text x="208" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#0F5C46">S</text>
+  <path d="M138 92 L182 92" stroke="#0F5C46" stroke-width="2" stroke-dasharray="4 4"/>
+  <rect x="96" y="132" width="128" height="34" rx="17" fill="#0F5C46"/>
+  <text x="160" y="154" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#FFFFFF">Settled ✓</text>
+  <text x="160" y="196" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-style="italic" fill="#6B6B70">who owes whom, settled</text>
+</svg>

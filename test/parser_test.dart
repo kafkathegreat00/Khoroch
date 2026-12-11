@@ -29,8 +29,7 @@ void main() {
   });
 
   test('self-correction keeps only final intent', () {
-    final entries =
-        parseLocallyAll('gari bhara na na na cigarette 60 taka');
+    final entries = parseLocallyAll('gari bhara na na na cigarette 60 taka');
     expect(entries.length, 1);
     expect(entries.first.amount, 60);
     expect(entries.first.categoryId, 'smoking');
@@ -53,8 +52,7 @@ void main() {
   });
 
   test('debt I owe', () {
-    final entries =
-        parseLocallyAll('Rahim er kach theke 500 taka dhar nilam');
+    final entries = parseLocallyAll('Rahim er kach theke 500 taka dhar nilam');
     expect(entries.first.kind, EntryKind.debt);
     expect(entries.first.direction, DebtDirection.iOwe);
     expect(entries.first.person, 'Rahim');
@@ -80,8 +78,7 @@ void main() {
   });
 
   test('amounts without connectors still split', () {
-    final entries =
-        parseLocallyAll('shirt 599 vara 20 singara 40');
+    final entries = parseLocallyAll('shirt 599 vara 20 singara 40');
     expect(entries.length, 3);
     expect(entries.map((e) => e.amount), [599, 20, 40]);
   });
@@ -187,9 +184,8 @@ void main() {
     test('gotokal 200 taka', () {
       final entries = parseLocallyAll('gotokal 200 taka');
       final now = DateTime.now();
-      final yesterday =
-          DateTime(now.year, now.month, now.day)
-              .subtract(const Duration(days: 1));
+      final yesterday = DateTime(now.year, now.month, now.day)
+          .subtract(const Duration(days: 1));
       expect(entries.length, 1);
       expect(entries.first.amount, 200);
       expect(entries.first.date, yesterday);
@@ -210,19 +206,14 @@ void main() {
       expect(bangla.first.note, 'Tea');
       expect(bangla.first.date, DateTime(now.year, now.month, 3));
 
-      expect(parseLocallyAll('5 december 200 taka cha').first.amount,
-          200);
-      expect(
-          parseLocallyAll('december 5 e 200 taka cha').first.amount, 200);
-      expect(parseLocallyAll('2026-12-01 200 taka cha').first.amount,
-          200);
+      expect(parseLocallyAll('5 december 200 taka cha').first.amount, 200);
+      expect(parseLocallyAll('december 5 e 200 taka cha').first.amount, 200);
+      expect(parseLocallyAll('2026-12-01 200 taka cha').first.amount, 200);
       expect(parseLocallyAll('2026-12-01 200 taka cha').first.date,
           DateTime(2026, 12, 1));
-      expect(parseLocallyAll('2 din age 300 taka bazar').first.amount,
-          300);
+      expect(parseLocallyAll('2 din age 300 taka bazar').first.amount, 300);
       // A year-shaped amount followed by taka stays money.
-      expect(parseLocallyAll('5 december 2025 taka cha').first.amount,
-          2025);
+      expect(parseLocallyAll('5 december 2025 taka cha').first.amount, 2025);
     });
 
     test('date words are stripped from the title', () {
@@ -235,8 +226,8 @@ void main() {
 
     test('quantity and duration numbers are not amounts', () {
       expect(parseLocallyAll('2 ta cigarette 40 taka').first.amount, 40);
-      expect(parseLocallyAll('dui ta cigarette pachsho taka').first.amount,
-          500);
+      expect(
+          parseLocallyAll('dui ta cigarette pachsho taka').first.amount, 500);
       expect(parseLocallyAll('hotel 2 din 3000 taka').first.amount, 3000);
       // A number too big to be a day stays money.
       expect(parseLocallyAll('cha 50 december e').first.amount, 50);
@@ -254,9 +245,8 @@ void main() {
           'gotokal 599 taka shirt kine pore clg e gechi 20 tk vara '
           'diye tarpor singara puri khaisi 40 tk');
       final now = DateTime.now();
-      final yesterday =
-          DateTime(now.year, now.month, now.day)
-              .subtract(const Duration(days: 1));
+      final yesterday = DateTime(now.year, now.month, now.day)
+          .subtract(const Duration(days: 1));
       expect(entries.length, 3);
       expect(entries.map((e) => e.amount), [599, 20, 40]);
       expect(entries.every((e) => e.date == yesterday), isTrue);
