@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -39,6 +40,110 @@ class GroqService {
   ];
   static const primaryModel = 'openai/gpt-oss-120b';
   static const fallbackModel = 'openai/gpt-oss-20b';
+
+  /// Whisper transcription models (audio, not chat). The turbo
+  /// model is the fast, accurate default; the full large model
+  /// is the fallback when turbo is unavailable for a key.
+  static const whisperModels = <String>[
+    'whisper-large-v3-turbo',
+    'whisper-large-v3',
+  ];
+  static const primaryWhisperModel = 'whisper-large-v3-turbo';
+  static const _whisperEndpoint =
+      'https://api.groq.com/openai/v1/audio/transcriptions';
+
+  /// Prompt hint for Whisper: Bangladeshi Bangla, including
+  /// regional/dialectal (ancholik) speech, about money.
+  static const whisperPrompt =
+      'Bangladeshi Bangla speech, including regional and dialectal '
+      'Bangla (ancholik kotha). The speaker talks about daily expenses '
+      'and debts: taka, teka, bhara, vara, cha, singara, puri, bazar, '
+      'dhar, rickshaw, cigarette, khabar, oshudh, boi, shirt, mobile. '
+      'Transcribe in Bangla script or Banglish exactly as spoken.';
+
+  /// Testable multipart request builder for Whisper. The file is
+  /// sent as `file`, with language forced to Bangla so regional
+  /// speech is not mis-detected as another language.
+  static http.MultipartRequest buildWhisperRequest({
+    required String filePath,
+    required String model,
+    required String apiKey,
+  }) {
+    final request =
+        http.MultipartRequest('POST', Uri.parse(_whisperEndpoint));
+    request.headers['Authorization'] =
+        'Bearer ${apiKey.trim().replaceAll(RegExp(r'[\s"\x27]'), '')}';
+    request.fields['model'] = model;
+    request.fields['language'] = 'bn';
+    request.fields['response_format'] = 'json';
+    request.fields['prompt'] = whisperPrompt;
+    request.files.add(http.MultipartFile.fromBytes(
+      'file',
+      File(filePath).readAsBytesSync(),
+      filename: filePath.split('/').last,
+    ));
+    return request;
+  }
+
+  /// Transcribe a recorded audio file with Groq Whisper.
+  /// Returns (text, null) on success or (null, error) with a
+  /// human-readable reason. 401 stops immediately (bad key);
+  /// 400/403/404/429/5xx try the next Whisper model.
+  Future<({String? text, String? error})> transcribeAudio(
+      String filePath) async {
+    if (!hasKey) {
+      return (text: null, error: 'No Groq key saved.');
+    }
+    final file = File(filePath);
+    if (!await file.exists()) {
+      return (text: null, error: 'No recording found. Try again.');
+    }
+    String? lastError;
+    for (final model in whisperModels) {
+      final http.Response res;
+      try {
+        final request = buildWhisperRequest(
+            filePath: filePath, model: model, apiKey: _cleanKey);
+        final streamed = await request.send().timeout(
+              const Duration(seconds: 60),
+            );
+        res = await http.Response.fromStream(streamed);
+      } catch (_) {
+        return (
+          text: null,
+          error: 'Could not reach Groq. Check your internet and try again.'
+        );
+      }
+      if (res.statusCode == 200) {
+        try {
+          final body = jsonDecode(res.body) as Map<String, dynamic>;
+          final text = (body['text'] as String?)?.trim();
+          if (text == null || text.isEmpty) {
+            return (text: null, error: 'Whisper heard nothing. Try again.');
+          }
+          return (text: text, error: null);
+        } catch (_) {
+          return (
+            text: null,
+            error: 'Whisper returned something unreadable. Try again.'
+          );
+        }
+      }
+      if (res.statusCode == 401) {
+        return (
+          text: null,
+          error: 'Groq rejected this key (401). Copy it again '
+              'from console.groq.com.'
+        );
+      }
+      lastError = _errorFrom(res);
+      continue;
+    }
+    return (
+      text: null,
+      error: lastError ?? 'Whisper is unavailable for this key right now.'
+    );
+  }
 
   final String apiKey;
 
@@ -336,8 +441,9 @@ AI CHARTER (Salman's core principle): The user may speak natural Bangla, Banglis
 5. DEBTS: "Rahim ke 500 taka dhar dilam" / "lent Rahim 500" => kind debt, direction owedToMe, person Rahim. "Rahim er kach theke 500 dhar nilam" / "I owe Rahim 500" / "Rahim amar kache 500 pabe" => kind debt, direction iOwe. "Rahim amar kach theke 500 pabe" also iOwe. Paying back / receiving back is still a debt entry with the matching direction.
 6. DATES (compute from today=$todayStr, return YYYY-MM-DD): ajke/today=today, gotokal/গতকাল/yesterday=1 day before, kalke/agamikal/আগামীকাল/tomorrow=1 day after, porshu/পরশু=2 days AFTER (day after tomorrow), "goto porshu"/গত পরশু=2 days before. "3 tarikh"/"৩ তারিখ"/"3rd"/"tarikh 3"/"tin tarikh" = day 3 of THIS month (past or future, still this month). "5 December"/"December 5"/"5 dec"/"৫ ডিসেম্বর" = that month-day this year (explicit year if given); Bangla month names count too. "2 din age"/"২ দিন আগে"/"dui din age"=2 days ago, "2 din pore"=2 days later, "last week"/"goto soptaho"/গত সপ্তাহ=7 days ago. ISO dates (2026-12-05) pass through as-is. A tarikh/month-day number is a DATE, never the amount: "3 tarikh e 200 taka cha" => amount 200, note "Tea", date = day 3 of this month. Default today.
 7. NOTE = an organized title, never a transcript: 1-4 words, clean English, title case, singular item, no amount, no date words, no filler ("ami", "ajke", "khoroch", "kinlam", "taka"). Translate Banglish/Bangla items: cha/চা => "Tea", rickshaw bhara => "Rickshaw fare", bus bhara => "Bus fare", bazar => "Groceries", oshudh => "Medicine", boi => "Book", nasta => "Breakfast", khabar => "Meal", cigarette => "Cigarette". Messy input like "ajke sokale 2 ta cigarette khaisi 40 taka" => note "Cigarette". Keep proper nouns exactly (Blood Strike, bKash, Pathao, a person's name in a gift). For debts use "Loan to <person>" or "Borrowed from <person>".
-8. If there is genuinely no amount or no money intent, return {"entries":[]}.
-9. Never invent amounts. Never explain. JSON only.''';
+8. REGIONAL / DIALECTAL BANGLA (ancholik): the user may speak a regional dialect, not textbook Bangla. Understand it as the same expense intent: "teka/tyaka" = taka, "khaisi/khaici/khailam" = ate, "gelam/gelam" = went, "korlam/korci/koilam" = did, "disi/dilam" = gave, "nisi/nilam" = took, "aisi/ailam" = came, "jaisi/gelam" = went, "bhara/vara" = fare, "bazaar/bajar" = market, "khaon/khawa" = food, "moshjid/mosjid" = mosque, "barit/bari" = home. Dialect spellings of the same word are the same word — never drop an entry because the spelling is regional.
+9. If there is genuinely no amount or no money intent, return {"entries":[]}.
+10. Never invent amounts. Never explain. JSON only.''';
   }
 
   Future<GroqResult> parseAll(

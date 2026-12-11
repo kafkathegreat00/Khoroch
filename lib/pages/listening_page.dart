@@ -1,8 +1,13 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'dart:math' as math;
 
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../models/expense.dart';
@@ -76,6 +81,16 @@ bool _looksLikeCommand(String text) {
 class _ListeningPageState extends State<ListeningPage>
     with SingleTickerProviderStateMixin {
   final SpeechToText _speech = SpeechToText();
+  // Whisper path: the mic is ALSO recorded to a file while the
+  // on-device engine gives a live preview. On stop, the file goes
+  // to Groq Whisper (whisper-large-v3-turbo, language bn) which
+  // understands regional/dialectal Bangla far better than the
+  // on-device bn_BD engine. No key / no net / Whisper error:
+  // the on-device words stay as the fallback.
+  final AudioRecorder _recorder = AudioRecorder();
+  StreamSubscription<Amplitude>? _ampSub;
+  String? _recordingPath;
+  bool _transcribing = false;
   final TextEditingController _text = TextEditingController();
   late final AnimationController _pulse = AnimationController(
     vsync: this,
@@ -181,6 +196,29 @@ class _ListeningPageState extends State<ListeningPage>
       _error = null;
       _status = 'Listening…';
     });
+    // Record to a file for Whisper (best-effort: if the recorder
+    // cannot start, live on-device preview still works).
+    try {
+      if (await _recorder.hasPermission()) {
+        final dir = await getTemporaryDirectory();
+        _recordingPath =
+            '${dir.path}/khoroch-voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
+        await _recorder.start(
+          const RecordConfig(encoder: AudioEncoder.aacLc),
+          path: _recordingPath!,
+        );
+        await _ampSub?.cancel();
+        _ampSub = _recorder
+            .onAmplitudeChanged(const Duration(milliseconds: 150))
+            .listen((amp) {
+          if (!mounted || !_listening) return;
+          // dB roughly -60..0 -> the 0..12 range the orb expects.
+          setState(() => _level = ((amp.current + 60) / 5).clamp(0, 12));
+        });
+      }
+    } catch (_) {
+      _recordingPath = null;
+    }
     await _speech.listen(
       localeId: 'bn_BD',
       listenFor: const Duration(minutes: 2),
@@ -209,10 +247,72 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _stopListening() async {
     await _speech.stop();
+    String? recordedPath;
+    try {
+      recordedPath = await _recorder.stop();
+    } catch (_) {
+      recordedPath = null;
+    }
+    await _ampSub?.cancel();
     if (!mounted) return;
     setState(() {
       _listening = false;
       _level = 0;
+      _status = _text.text.trim().isEmpty
+          ? 'Tap the mic and speak'
+          : 'Paused. Review, then save.';
+    });
+    await _transcribeRecording(recordedPath ?? _recordingPath);
+  }
+
+  /// Send the recorded audio to Groq Whisper and replace the
+  /// transcript with its (usually far better) Bangla text.
+  /// On-device words are kept as fallback, and a Whisper failure
+  /// is shown — never silently kept as if it worked.
+  Future<void> _transcribeRecording(String? path) async {
+    if (path == null || path.isEmpty) return;
+    if (!File(path).existsSync()) return;
+    // Even if the on-device engine heard nothing, still try
+    // Whisper — it often catches a whole dialect utterance the
+    // on-device engine missed entirely.
+    if (store.groqApiKey.trim().isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Add a Groq key in Settings for better Bangla '
+            'voice — using on-device words for now.';
+      });
+      return;
+    }
+    if (_transcribing) return;
+    setState(() {
+      _transcribing = true;
+      _status = 'Whisper sunche…';
+      _error = null;
+    });
+    final result = await _groq().transcribeAudio(path);
+    if (!mounted) return;
+    setState(() => _transcribing = false);
+    final text = result.text;
+    if (text != null && text.trim().isNotEmpty) {
+      final before = _text.text.trim();
+      _draftTouched = false;
+      _text.value = TextEditingValue(
+        text: text.trim(),
+        selection: TextSelection.collapsed(offset: text.trim().length),
+      );
+      _syncDrafts();
+      setState(() {
+        _status = before.isEmpty || before != text.trim()
+            ? 'Whisper heard it — review, then save.'
+            : 'Paused. Review, then save.';
+      });
+      return;
+    }
+    // Whisper failed: keep the on-device words, say so clearly.
+    setState(() {
+      _error =
+          '${result.error ?? 'Whisper did not work.'} Using on-device '
+          'words instead — edit them if they are wrong.';
       _status = _text.text.trim().isEmpty
           ? 'Tap the mic and speak'
           : 'Paused. Review, then save.';
@@ -222,6 +322,11 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _retry() async {
     HapticFeedback.selectionClick();
     await _speech.stop();
+    try {
+      await _recorder.stop();
+    } catch (_) {}
+    await _ampSub?.cancel();
+    _recordingPath = null;
     _text.clear();
     setState(() {
       _listening = false;
@@ -294,8 +399,12 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _save() async {
     final text = _text.text.trim();
-    if (text.isEmpty || _busy) return;
+    if (text.isEmpty || _busy || _transcribing) return;
     await _speech.stop();
+    try {
+      await _recorder.stop();
+    } catch (_) {}
+    await _ampSub?.cancel();
     if (!mounted) return;
     setState(() => _listening = false);
 
@@ -425,6 +534,8 @@ class _ListeningPageState extends State<ListeningPage>
     for (final d in _drafts) {
       d.dispose();
     }
+    _ampSub?.cancel();
+    _recorder.dispose();
     _speech.stop();
     super.dispose();
   }
@@ -876,7 +987,7 @@ class _ListeningPageState extends State<ListeningPage>
                       const SizedBox(width: K.s12),
                       PressScale(
                         shrink: 0.9,
-                        onTap: (_failed && !_ready) || _busy
+                        onTap: (_failed && !_ready) || _busy || _transcribing
                             ? null
                             : (_listening
                                 ? _stopListening

@@ -103,10 +103,14 @@ const _categoryKeywords = <String, List<String>>{
     'rickshaw', 'riksha', 'রিকশা', 'bus', 'বাস', 'cng', 'সিএনজি',
     'uber', 'pathao', 'train', 'ট্রেন', 'launch', 'ভাড়া',
     'vara', 'bhara', 'fare', 'auto', 'মিশুক', 'tempo', 'gari', 'গাড়ি',
-    'car fare', 'fuel', 'petrol', 'octane',
+    'car fare', 'fuel', 'petrol', 'octane', 'bada', 'ভাড়া',
+    // Regional/dialectal spellings of fare/vehicle words.
+    'bara', 'bada', 'bhada',
   ],
   'food': [
     'khawa', 'khabar', 'খাওয়া', 'খাবার', 'cha', 'চা', 'tea', 'coffee',
+    // Regional/dialectal: khaon/khaici/khaisi (ate), khailam.
+    'khaon', 'khaici', 'khaisi', 'khailam',
     'biryani', 'বিরিয়ানি', 'burger', 'pizza', 'hotel', 'restaurant',
     'nasta', 'নাস্তা', 'breakfast', 'lunch', 'dinner', 'meal', 'snacks',
     'fuchka', 'ফুচকা', 'singara', 'সিঙ্গারা', 'puri', 'পুরি', 'samosa', 'juice', 'cake', 'misti',
@@ -842,8 +846,36 @@ String _titleWord(String word) {
 /// Local fallback parser — the app must work with no key, no net.
 /// Handles corrections, multiple expenses ("120 rickshaw ar 50 cha"),
 /// Bangla digits/words, dates and simple debts.
+/// Regional/dialectal Bangla (ancholik) -> standard forms the
+/// parser already understands. Whisper may transcribe dialect
+/// faithfully ("teka", "khaisi", "koilam"); normalise before
+/// parsing so a regional speaker is never dropped.
+const _dialectWords = <String, String>{
+  'teka': 'taka', 'tyaka': 'taka', 'tika': 'taka',
+  'khaisi': 'khawa', 'khaici': 'khawa', 'khailam': 'khawa',
+  'khaon': 'khawa', 'khaichi': 'khawa',
+  'geci': 'gelam', 'jaisi': 'gelam',
+  'korci': 'korlam', 'koilam': 'korlam', 'koirsi': 'korlam',
+  'disi': 'dilam', 'dichi': 'dilam',
+  'nisi': 'nilam', 'nichi': 'nilam',
+  'aisi': 'ailam', 'aichi': 'ailam',
+  'bara': 'bhara', 'bada': 'bhara', 'bhada': 'bhara',
+  'bazaar': 'bazar', 'bajare': 'bazar',
+};
+
+String normalizeDialect(String text) {
+  var out = text;
+  for (final entry in _dialectWords.entries) {
+    out = out.replaceAllMapped(
+      RegExp('\\b${RegExp.escape(entry.key)}\\b', caseSensitive: false),
+      (_) => entry.value,
+    );
+  }
+  return out;
+}
+
 List<ParsedEntry> parseLocallyAll(String text) {
-  final corrected = applyCorrections(text.trim());
+  final corrected = applyCorrections(normalizeDialect(text.trim()));
   if (corrected.isEmpty) return const [];
 
   final debt = detectDebt(corrected);
