@@ -18,14 +18,15 @@ String greetingFor(DateTime now) {
   return 'Good night';
 }
 
-/// Page transition: subtle fade + small rise, spring settle, faster
-/// on the way back. Motion shows where the page came from; nothing
-/// just appears, nothing showboats.
+/// Page transition: the new page springs in — a visible rise
+/// (6% of the screen) and a whisper of scale, settling on the
+/// spring; the old page fades behind it. Motion shows where the
+/// page came from; nothing just appears, nothing showboats.
 class KPageRoute<T> extends PageRouteBuilder<T> {
   KPageRoute({required WidgetBuilder builder})
       : super(
-          transitionDuration: const Duration(milliseconds: 300),
-          reverseTransitionDuration: const Duration(milliseconds: 200),
+          transitionDuration: const Duration(milliseconds: 280),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
           pageBuilder: (context, animation, secondaryAnimation) =>
               builder(context),
           transitionsBuilder: (context, animation, secondary, child) {
@@ -42,18 +43,108 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
               opacity: fade,
               child: SlideTransition(
                 position: Tween<Offset>(
-                  begin: const Offset(0, 0.03),
+                  begin: const Offset(0, 0.06),
                   end: Offset.zero,
                 ).animate(settle),
-                child: child,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.98, end: 1.0).animate(settle),
+                  child: child,
+                ),
               ),
             );
           },
         );
 }
 
-/// Press = shrink to 0.97 in 100ms, no ripple. The whole app's
-/// touch feel lives here.
+/// Entrance animation: the iOS spring way in — fades in while
+/// rising 12px and settling on the spring, after a short stagger
+/// delay. One widget per section/row, each with its own delay, so
+/// a screen arrives in a wave instead of all at once. Keyed by
+/// the caller (e.g. the expense id) so it plays once on mount
+/// and never replays on rebuilds. Interruptible by design: the
+/// controller simply finishes wherever it is.
+class SpringFadeIn extends StatefulWidget {
+  final Widget child;
+  final Duration delay;
+  const SpringFadeIn(
+      {super.key, required this.child, this.delay = Duration.zero});
+
+  @override
+  State<SpringFadeIn> createState() => _SpringFadeInState();
+}
+
+class _SpringFadeInState extends State<SpringFadeIn>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.delay == Duration.zero) {
+      _c.forward();
+    } else {
+      Future.delayed(widget.delay, () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    final slide = CurvedAnimation(parent: _c, curve: K.spring);
+    final fade = CurvedAnimation(parent: _c, curve: K.ease);
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.04),
+          end: Offset.zero,
+        ).animate(slide),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// A spring pop for icons and small targets: scale 1 -> 1.12
+/// (or any [scale]) on the spring, back the same way. Used for
+/// the active tab icon and the AI toggle, so a tap is felt.
+class SpringPop extends StatelessWidget {
+  final Widget child;
+  final bool popped;
+  final double scale;
+  const SpringPop({
+    super.key,
+    required this.child,
+    required this.popped,
+    this.scale = 1.12,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: popped ? scale : 1.0,
+      duration: const Duration(milliseconds: 250),
+      curve: K.spring,
+      child: child,
+    );
+  }
+}
+
+/// Press = shrink to 0.97 on the spring in 120ms, no ripple.
+/// The whole app's touch feel lives here: the press has weight,
+/// the release settles with a whisper of overshoot instead of
+/// snapping back flat.
 class PressScale extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -81,8 +172,8 @@ class _PressScaleState extends State<PressScale> {
       onTapCancel: () => setState(() => _s = 1),
       child: AnimatedScale(
         scale: _s,
-        duration: K.micro,
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 120),
+        curve: K.spring,
         child: widget.child,
       ),
     );
@@ -107,6 +198,37 @@ class SectionLabel extends StatelessWidget {
               fontWeight: FontWeight.w600,
               color: ink.textMuted,
             ),
+      ),
+    );
+  }
+}
+
+/// Section header with an optional trailing action — the
+/// "Recent" header with its "See all" button. Same 13pt
+/// uppercase grey caption, same spacing as SectionLabel.
+class SectionHeader extends StatelessWidget {
+  final String text;
+  final Widget? trailing;
+  const SectionHeader(this.text, {super.key, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(K.s16, K.s24, K.s16, K.s8),
+      child: Row(
+        children: [
+          Text(
+            text.toUpperCase(),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: ink.textMuted,
+                ),
+          ),
+          const Spacer(),
+          if (trailing != null) trailing!,
+        ],
       ),
     );
   }
@@ -146,8 +268,11 @@ class GroupCard extends StatelessWidget {
   }
 }
 
-/// A taka amount that counts to its new value. Standard size only —
-/// the number is never the decoration.
+/// A taka amount that counts to its new value — like an
+/// odometer. It always starts from the value it showed before,
+/// never from zero, so adding an expense visibly rolls the
+/// total up. On a change it also gives one small spring pop
+/// (1.04 -> 1.0), so the eye catches the new total.
 class AnimatedTaka extends StatefulWidget {
   final double value;
   final TextStyle? style;
@@ -164,17 +289,35 @@ class AnimatedTaka extends StatefulWidget {
 }
 
 class _AnimatedTakaState extends State<AnimatedTaka> {
+  double _from = 0;
+
+  @override
+  void didUpdateWidget(AnimatedTaka oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) _from = oldWidget.value;
+  }
+
+  String _text(double v) {
+    if (widget.format != null) return widget.format!(v);
+    return '৳${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: widget.value),
+      tween: Tween(begin: _from, end: widget.value),
       duration: const Duration(milliseconds: 600),
       curve: K.ease,
       builder: (context, v, _) {
-        final text = widget.format != null
-            ? widget.format!(v)
-            : '৳${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
-        return Text(text, style: widget.style);
+        return TweenAnimationBuilder<double>(
+          // A new value remounts the pop, so it plays once per change.
+          key: ValueKey(widget.value),
+          tween: Tween(begin: 1.04, end: 1.0),
+          duration: const Duration(milliseconds: 250),
+          curve: K.spring,
+          builder: (context, s, __) => Transform.scale(
+              scale: s, child: Text(_text(v), style: widget.style)),
+        );
       },
     );
   }
@@ -366,7 +509,7 @@ class WeekBars extends StatelessWidget {
                 children: [
                   AnimatedContainer(
                     duration: K.med,
-                    curve: K.ease,
+                    curve: K.spring,
                     height: 8 + (maxV > 0 ? (days[i].total / maxV) * 110 : 8),
                     decoration: BoxDecoration(
                       color: selected == i

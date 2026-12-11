@@ -3,15 +3,20 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch v6.1 — the standard rebuild.
+/// Khoroch v6.2 — the minimal, typographical rebuild.
 ///
 /// UX first, Apple HIG standard: one typeface (Inter, SF-like),
 /// standard sizes (large title 34, title 28, headline 17, body 17,
 /// footnote 13, caption 12), standard grouped lists, standard tab
-/// bar, standard buttons. No poster type, no stretched names, no
-/// masonry, no art banners. Palette unchanged: iOS system grey bg
-/// #F2F2F7, white cards, ink #1C1C1E, ONE emerald accent #0F5C46,
-/// soft pink tint #FDEDEC sparingly. No blue, no gradients, no glass.
+/// bar, standard buttons. Home is clean typography only — greeting,
+/// big month total, a few summary lines, a simple recent list — and
+/// the AI lives behind one small icon button that springs open.
+/// Motion is real iOS-style spring throughout: weighty, settling,
+/// interruptible, never linear, never generic ease-in-out.
+/// No poster type, no stretched names, no masonry, no art banners.
+/// Palette unchanged: iOS system grey bg #F2F2F7, white cards, ink
+/// #1C1C1E, ONE emerald accent #0F5C46, soft pink tint #FDEDEC
+/// sparingly. No blue, no gradients, no glass.
 class K {
   static const double s4 = 4, s8 = 8, s12 = 12, s16 = 16;
   static const double s20 = 20, s24 = 24, s32 = 32, s48 = 48;
@@ -25,9 +30,15 @@ class K {
   /// quickly, then settle — the Apple HIG feel, no bounce.
   static const Curve ease = Cubic(0.22, 1, 0.36, 1);
 
-  /// Spring-like settle with a whisper of overshoot (~2%). Use for
-  /// scale/position only — never drive opacity with it, the value
-  /// briefly exceeds 1.
+  /// Apple-style spring: underdamped, launches with weight and
+  /// settles with a whisper of overshoot (~2%). This is the one
+  /// motion curve for scale and position across the app — the
+  /// expand/collapse, the list entry, the press, the page
+  /// transition. It is interruptible: implicit animations driven
+  /// by it retarget mid-flight instead of snapping back, so a
+  /// second tap curves the motion around instead of restarting
+  /// it. Never drive opacity with it (the value briefly exceeds
+  /// 1); opacity always rides K.ease.
   static const Curve spring = Cubic(0.22, 1.18, 0.36, 1);
 }
 

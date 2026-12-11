@@ -8,6 +8,7 @@ import 'pages/home_page.dart';
 import 'pages/onboarding_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
+import 'widgets/motion.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -126,17 +127,22 @@ class _SplashGateState extends State<_SplashGate> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Spacer(flex: 3),
-                      Text(
-                        'Khoroch',
-                        style: theme.textTheme.displayLarge?.copyWith(
-                          fontSize: 34,
+                      SpringFadeIn(
+                        child: Text(
+                          'Khoroch',
+                          style: theme.textTheme.displayLarge?.copyWith(
+                            fontSize: 34,
+                          ),
                         ),
                       ),
                       const SizedBox(height: K.s8),
-                      Text(
-                        'Type it in Bangla. See it clearly.',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: ink.textMuted,
+                      SpringFadeIn(
+                        delay: const Duration(milliseconds: 80),
+                        child: Text(
+                          'Type it in Bangla. See it clearly.',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: ink.textMuted,
+                          ),
                         ),
                       ),
                       const Spacer(flex: 4),

@@ -162,47 +162,52 @@ class _DebtsPageState extends State<DebtsPage> {
           body: ListView(
             padding: const EdgeInsets.only(bottom: K.s24),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      net >= 0 ? 'Coming back' : 'Going out',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: ink.textMuted,
+              SpringFadeIn(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        net >= 0 ? 'Coming back' : 'Going out',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: ink.textMuted,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: K.s4),
-                    AnimatedTaka(
-                      value: net.abs(),
-                      style: theme.textTheme.displayLarge,
-                    ),
-                    const SizedBox(height: K.s4),
-                    Text(
-                      'You are owed ${taka(store.totalOwedToMe)} · You owe ${taka(store.totalIOwe)}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+                      const SizedBox(height: K.s4),
+                      AnimatedTaka(
+                        value: net.abs(),
+                        style: theme.textTheme.displayLarge,
+                      ),
+                      const SizedBox(height: K.s4),
+                      Text(
+                        'You are owed ${taka(store.totalOwedToMe)} · You owe ${taka(store.totalIOwe)}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               if (_showForm) ...[
                 const SectionLabel('New debt'),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: K.s16),
-                  padding: const EdgeInsets.all(K.s16),
-                  decoration: BoxDecoration(
-                    color: ink.surface,
-                    borderRadius: BorderRadius.circular(K.r16),
-                  ),
-                  child: _DebtForm(
-                    person: _person,
-                    amount: _amount,
-                    note: _note,
-                    direction: _direction,
-                    onDirection: (d) => setState(() => _direction = d),
-                    onSave: _addDebt,
-                    onCancel: () => setState(() => _showForm = false),
+                SpringFadeIn(
+                  key: const ValueKey('debt-form'),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: K.s16),
+                    padding: const EdgeInsets.all(K.s16),
+                    decoration: BoxDecoration(
+                      color: ink.surface,
+                      borderRadius: BorderRadius.circular(K.r16),
+                    ),
+                    child: _DebtForm(
+                      person: _person,
+                      amount: _amount,
+                      note: _note,
+                      direction: _direction,
+                      onDirection: (d) => setState(() => _direction = d),
+                      onSave: _addDebt,
+                      onCancel: () => setState(() => _showForm = false),
+                    ),
                   ),
                 ),
               ],
@@ -236,18 +241,24 @@ class _DebtsPageState extends State<DebtsPage> {
                   ),
                 )
               else
-                for (final entry in people.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: K.s16, right: K.s16, bottom: K.s12),
-                    child: _PersonCard(
-                      person: entry.key,
-                      debts: entry.value,
-                      onSettle: () => _settle(entry.key, entry.value),
-                      onDelete: (d) async {
-                        await store.removeDebt(d.id);
-                        _snack('Debt deleted', onUndo: () => store.addDebt(d));
-                      },
+                for (var i = 0; i < people.entries.length; i++)
+                  SpringFadeIn(
+                    key: ValueKey('person-${people.entries.elementAt(i).key}'),
+                    delay: Duration(milliseconds: (i * 50).clamp(0, 250)),
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                          left: K.s16, right: K.s16, bottom: K.s12),
+                      child: _PersonCard(
+                        person: people.entries.elementAt(i).key,
+                        debts: people.entries.elementAt(i).value,
+                        onSettle: () => _settle(people.entries.elementAt(i).key,
+                            people.entries.elementAt(i).value),
+                        onDelete: (d) async {
+                          await store.removeDebt(d.id);
+                          _snack('Debt deleted',
+                              onUndo: () => store.addDebt(d));
+                        },
+                      ),
                     ),
                   ),
               if (settled.isNotEmpty) ...[

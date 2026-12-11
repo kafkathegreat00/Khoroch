@@ -1,4 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,10 +29,27 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   int _tab = 0;
 
+  /// Tab-switch motion: the incoming page fades in from 55% and
+  /// rises 2% on the spring, every switch. The IndexedStack
+  /// stays mounted, so each tab keeps its scroll position and
+  /// state — only the transition animates.
+  late final AnimationController _tabFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+    value: 1,
+  );
+
   Store get store => widget.store;
+
+  @override
+  void dispose() {
+    _tabFade.dispose();
+    super.dispose();
+  }
 
   void _openAdd() {
     Navigator.of(context).push(
@@ -48,12 +67,25 @@ class _HomePageState extends State<HomePage> {
       SettingsPage(store: store),
     ];
     return Scaffold(
-      body: IndexedStack(index: _tab, children: pages),
+      body: FadeTransition(
+        opacity: _tabFade.drive(
+          Tween(begin: 0.55, end: 1.0).chain(CurveTween(curve: K.ease)),
+        ),
+        child: SlideTransition(
+          position: _tabFade.drive(
+            Tween(begin: const Offset(0, 0.02), end: Offset.zero)
+                .chain(CurveTween(curve: K.spring)),
+          ),
+          child: IndexedStack(index: _tab, children: pages),
+        ),
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _tab,
         onTap: (i) {
+          if (i == _tab) return;
           HapticFeedback.selectionClick();
           setState(() => _tab = i);
+          _tabFade.forward(from: 0);
         },
         type: BottomNavigationBarType.fixed,
         backgroundColor: ink.surface,
@@ -62,21 +94,33 @@ class _HomePageState extends State<HomePage> {
         selectedFontSize: 11,
         unselectedFontSize: 11,
         elevation: 0,
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: AppIcon(CupertinoIcons.house, size: 24),
+            icon: SpringPop(
+              popped: _tab == 0,
+              child: const AppIcon(CupertinoIcons.house, size: 24),
+            ),
             label: 'Home',
           ),
           BottomNavigationBarItem(
-            icon: AppIcon(CupertinoIcons.person_2, size: 24),
+            icon: SpringPop(
+              popped: _tab == 1,
+              child: const AppIcon(CupertinoIcons.person_2, size: 24),
+            ),
             label: 'Debts',
           ),
           BottomNavigationBarItem(
-            icon: AppIcon(CupertinoIcons.chart_pie, size: 24),
+            icon: SpringPop(
+              popped: _tab == 2,
+              child: const AppIcon(CupertinoIcons.chart_pie, size: 24),
+            ),
             label: 'Insights',
           ),
           BottomNavigationBarItem(
-            icon: AppIcon(CupertinoIcons.gear, size: 24),
+            icon: SpringPop(
+              popped: _tab == 3,
+              child: const AppIcon(CupertinoIcons.gear, size: 24),
+            ),
             label: 'Settings',
           ),
         ],
@@ -148,13 +192,26 @@ class _Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<_Dashboard> {
   final TextEditingController _typed = TextEditingController();
-  final TextEditingController _search = TextEditingController();
   final FocusNode _typedFocus = FocusNode();
-  String? _filterCategory;
   String? _chosenCategory; // user override — beats the guess, always
   DateTime? _chosenDate; // picked tarikh — beats parsed date
   bool _busy = false;
   String _busyLabel = 'Understanding…';
+
+  /// The AI is one small icon button in the AppBar. It is closed
+  /// by default — the homepage is clean typography, nothing else.
+  /// Tap the sparkles to spring the composer open, tap again to
+  /// collapse it.
+  bool _aiOpen = false;
+
+  /// Recent shows the first few expenses; See all springs the
+  /// rest open in place.
+  bool _showAll = false;
+
+  /// "Saved ✓" flash: springs in after a save, fades after a beat.
+  int _flashCount = 0;
+  bool _flashVisible = false;
+  Timer? _flashTimer;
 
   Store get store => widget.store;
 
@@ -169,9 +226,41 @@ class _DashboardState extends State<_Dashboard> {
   @override
   void dispose() {
     _typed.dispose();
-    _search.dispose();
     _typedFocus.dispose();
+    _flashTimer?.cancel();
     super.dispose();
+  }
+
+  /// Rebuild the dashboard — used by the composer body, which
+  /// lives in its own widget and cannot call setState directly.
+  void refresh() => setState(() {});
+
+  /// Pick a category override for the composer.
+  void chooseCategory(String id) => setState(() => _chosenCategory = id);
+
+  /// The AI toggle: spring the composer open and focus the field,
+  /// or collapse it and let the keyboard fall away.
+  void _toggleAi() {
+    HapticFeedback.selectionClick();
+    setState(() => _aiOpen = !_aiOpen);
+    if (_aiOpen) {
+      _typedFocus.requestFocus();
+    } else {
+      _typedFocus.unfocus();
+    }
+  }
+
+  /// One small spring-in confirmation after a save, then it
+  /// quietly goes away on its own.
+  void _flashSaved() {
+    _flashTimer?.cancel();
+    setState(() {
+      _flashCount++;
+      _flashVisible = true;
+    });
+    _flashTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _flashVisible = false);
+    });
   }
 
   GroqService _groq() => GroqService(
@@ -341,6 +430,7 @@ class _DashboardState extends State<_Dashboard> {
       {String? note}) async {
     final created = await store.addEntries(entries);
     HapticFeedback.mediumImpact();
+    _flashSaved();
     if (!mounted) return;
     final parts = <String>[
       for (final e in created.expenses) '${e.note} · ${taka(e.amount)}',
@@ -500,19 +590,19 @@ class _DashboardState extends State<_Dashboard> {
 
   Future<void> _deleteWithUndo(Expense e) async {
     await store.removeExpense(e.id);
+    HapticFeedback.mediumImpact();
     _snack('${e.note} deleted', onUndo: () => store.addExpense(e));
   }
 
-  List<Expense> get _visible {
-    final q = _search.text.trim().toLowerCase();
-    return store.expenses.where((e) {
-      if (_filterCategory != null && e.categoryId != _filterCategory) {
-        return false;
-      }
-      if (q.isEmpty) return true;
-      return e.note.toLowerCase().contains(q) ||
-          store.categoryById(e.categoryId).label.toLowerCase().contains(q);
-    }).toList();
+  /// Recent expenses, newest first. No search, no filters on the
+  /// homepage — that was the clutter. Six rows, or all of them
+  /// once See all is tapped.
+  static const int _recentCount = 6;
+
+  List<Expense> get _recent {
+    final all = store.expenses;
+    if (_showAll) return all;
+    return all.take(_recentCount).toList();
   }
 
   void _applySuggestion(String note) {
@@ -552,40 +642,9 @@ class _DashboardState extends State<_Dashboard> {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
-        final visible = _visible;
         final weekTotal =
             store.last7Days.fold<double>(0, (s, d) => s + d.total);
         final safe = store.safeToSpendPerDay;
-
-        // Live typing preview.
-        final text = _typed.text.trim();
-        final isCommand = _looksLikeCommand(text);
-        final preview = (!isCommand && text.isNotEmpty)
-            ? parseLocallyAll(text)
-            : const <ParsedEntry>[];
-        final previewAmount = preview.isNotEmpty
-            ? preview.fold<double>(0, (s, e) => s + e.amount)
-            : extractAmount(text);
-        var guess = preview.isNotEmpty
-            ? preview.first.categoryId
-            : extractCategoryId(text);
-        if (!store.categories.any((c) => c.id == guess)) guess = 'other';
-        final selectedCategory = _chosenCategory ?? guess;
-        final previewTitle = preview.isNotEmpty
-            ? preview.map((e) => e.note).join(' · ')
-            : cleanNote(text);
-        final query = text.toLowerCase();
-        final suggestions = store.recentNotes
-            .where((n) =>
-                n.trim().isNotEmpty &&
-                n.toLowerCase() != query &&
-                (query.isEmpty ||
-                    n
-                        .toLowerCase()
-                        .contains(query.replaceAll(RegExp(r'[\d\s]+'), '')) ||
-                    query.length < 3))
-            .take(6)
-            .toList();
 
         final greeting = greetingFor(now);
         final delta = store.lastMonthTotal > 0
@@ -596,6 +655,24 @@ class _DashboardState extends State<_Dashboard> {
           appBar: AppBar(
             title: const Text('Home'),
             actions: [
+              // The AI is one small minimal icon — emerald when its
+              // composer is open, plain ink when closed. Tap to
+              // spring it open, tap again to collapse it.
+              PressScale(
+                onTap: _toggleAi,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: SpringPop(
+                    popped: _aiOpen,
+                    scale: 1.15,
+                    child: AppIcon(
+                      CupertinoIcons.sparkles,
+                      size: 22,
+                      color: _aiOpen ? ink.primary : ink.text,
+                    ),
+                  ),
+                ),
+              ),
               TextButton(
                 onPressed: widget.onAdd,
                 child: Row(
@@ -616,369 +693,192 @@ class _DashboardState extends State<_Dashboard> {
           body: ListView(
             padding: const EdgeInsets.only(bottom: K.s24),
             children: [
-              // ---- Header: greeting + month total, standard sizes ----
-              Padding(
-                padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$greeting, ${store.userName}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: ink.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: K.s4),
-                    AnimatedTaka(
-                      value: store.monthTotal,
-                      style: theme.textTheme.displayLarge,
-                      format: (v) =>
-                          '৳${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}',
-                    ),
-                    const SizedBox(height: K.s4),
-                    Text(
-                      'Spent this month'
-                      '${store.lastMonthTotal > 0 ? (delta >= 0 ? ' · ${(delta * 100).round()}% more than last month' : ' · ${(-delta * 100).round()}% less than last month') : ''}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              // ---- Summary card: Today / This week / Safe per day ----
-              const SectionLabel('Summary'),
-              GroupCard(
-                children: [
-                  _SummaryRow(
-                    label: 'Today',
-                    value: taka(store.todayTotal),
-                  ),
-                  _SummaryRow(
-                    label: 'This week',
-                    value: taka(weekTotal),
-                  ),
-                  _SummaryRow(
-                    label: 'Safe to spend per day',
-                    value: safe == null ? 'Set a budget' : taka(safe),
-                  ),
-                ],
-              ),
-              // ---- AI composer: one labelled card, obvious Send ----
-              const SectionLabel('Add with AI'),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: K.s16),
-                padding: const EdgeInsets.all(K.s16),
-                decoration: BoxDecoration(
-                  color: ink.surface,
-                  borderRadius: BorderRadius.circular(K.r16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        AppIcon(CupertinoIcons.sparkles,
-                            size: 20, color: ink.primary),
-                        const SizedBox(width: K.s8),
-                        Expanded(
-                          child: TextField(
-                            controller: _typed,
-                            focusNode: _typedFocus,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: _submit,
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(
-                              hintText: _busy
-                                  ? _busyLabel
-                                  : 'Type in Bangla… e.g. cha 50',
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
+              // ---- (1) Hero: greeting + month total, clean type ----
+              SpringFadeIn(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '$greeting, ${store.userName}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: ink.textMuted,
                         ),
-                        const SizedBox(width: K.s8),
-                        _busy
-                            ? const ThinkingDots()
-                            : PressScale(
-                                onTap: () => _submit(_typed.text),
-                                child: Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: ink.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: AppIcon(CupertinoIcons.arrow_up,
-                                      size: 20, color: ink.onPrimary),
-                                ),
-                              ),
-                      ],
-                    ),
-                    if (previewTitle.trim().isNotEmpty ||
-                        previewAmount != null) ...[
-                      const SizedBox(height: K.s12),
-                      Row(
-                        children: [
-                          if (previewAmount != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: ink.primarySoft,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                taka(previewAmount),
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: ink.primary,
-                                ),
-                              ),
-                            ),
-                          if (previewTitle.trim().isNotEmpty) ...[
-                            const SizedBox(width: K.s8),
-                            Expanded(
-                              child: Text(
-                                previewTitle,
-                                style: theme.textTheme.bodyMedium,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          PressScale(
-                            onTap: _pickComposerDate,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: ink.surface2,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AppIcon(CupertinoIcons.calendar,
-                                      size: 14, color: ink.textMuted),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    _chosenDate == null
-                                        ? 'Today'
-                                        : dayLabel(_chosenDate!),
-                                    style: theme.textTheme.labelSmall,
-                                  ),
-                                ],
-                              ),
+                      ),
+                      const SizedBox(height: K.s4),
+                      AnimatedTaka(
+                        value: store.monthTotal,
+                        style: theme.textTheme.displayLarge,
+                        format: (v) =>
+                            '৳${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}',
+                      ),
+                      const SizedBox(height: K.s4),
+                      Text(
+                        'Spent this month'
+                        '${store.lastMonthTotal > 0 ? (delta >= 0 ? ' · ${(delta * 100).round()}% more than last month' : ' · ${(-delta * 100).round()}% less than last month') : ''}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // ---- (2) Summary: a few clean lines, no card ----
+              SpringFadeIn(
+                delay: const Duration(milliseconds: 70),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(K.s16, K.s24, K.s16, 0),
+                  child: Column(
+                    children: [
+                      Divider(height: 1, color: ink.line),
+                      _SummaryLine(
+                        label: 'Today',
+                        value: taka(store.todayTotal),
+                      ),
+                      _SummaryLine(
+                        label: 'This week',
+                        value: taka(weekTotal),
+                      ),
+                      _SummaryLine(
+                        label: 'Safe to spend per day',
+                        value: safe == null ? 'Set a budget' : taka(safe),
+                        last: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // ---- AI composer: hidden behind the sparkles button.
+              // Tap it in the AppBar and it springs open; tap again
+              // and it collapses. The homepage stays clean while
+              // it is closed — no big card sitting on it.
+              AnimatedSize(
+                duration: const Duration(milliseconds: 300),
+                curve: K.spring,
+                alignment: Alignment.topCenter,
+                child: _aiOpen
+                    ? AnimatedOpacity(
+                        opacity: 1,
+                        duration: const Duration(milliseconds: 200),
+                        curve: K.ease,
+                        child: Container(
+                          margin:
+                              const EdgeInsets.fromLTRB(K.s16, K.s24, K.s16, 0),
+                          padding: const EdgeInsets.all(K.s16),
+                          decoration: BoxDecoration(
+                            color: ink.surface,
+                            borderRadius: BorderRadius.circular(K.r16),
+                          ),
+                          child: _ComposerBody(state: this),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              // ---- (3) Recent: a simple list, nothing else. No
+              // search, no filter chips on the homepage — that was
+              // the clutter. Six rows, or all of them once See all
+              // springs the list open in place.
+              SpringFadeIn(
+                delay: const Duration(milliseconds: 140),
+                child: SectionHeader(
+                  'Recent',
+                  trailing: store.expenses.length > _recentCount
+                      ? TextButton(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _showAll = !_showAll);
+                          },
+                          child: Text(
+                            _showAll ? 'Show less' : 'See all',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: ink.primary,
+                              fontSize: 15,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: K.s12),
-                      SizedBox(
-                        height: 34,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            for (final c in store.categories)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: PressScale(
-                                  onTap: () =>
-                                      setState(() => _chosenCategory = c.id),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color: selectedCategory == c.id
-                                          ? ink.primary
-                                          : ink.surface2,
-                                      borderRadius: BorderRadius.circular(999),
+                        )
+                      : null,
+                ),
+              ),
+              SpringFadeIn(
+                delay: const Duration(milliseconds: 180),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: K.spring,
+                  alignment: Alignment.topCenter,
+                  child: _recent.isEmpty
+                      ? Padding(
+                          padding:
+                              const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('No expenses yet',
+                                  style: theme.textTheme.headlineSmall),
+                              const SizedBox(height: K.s4),
+                              Text(
+                                'Tap the sparkles to type one with the AI, or tap Add.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: ink.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: K.s16),
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: ink.primary,
+                                  foregroundColor: ink.onPrimary,
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(999)),
+                                ),
+                                onPressed: widget.onAdd,
+                                child: const Text('Add your first expense'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Padding(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: K.s16),
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < _recent.length; i++) ...[
+                                if (i > 0) Divider(height: 1, color: ink.line),
+                                SpringFadeIn(
+                                  key: ValueKey('row-${_recent[i].id}'),
+                                  delay: Duration(
+                                      milliseconds: (i * 40).clamp(0, 240)),
+                                  child: Dismissible(
+                                    key: ValueKey(_recent[i].id),
+                                    direction: DismissDirection.endToStart,
+                                    background: Container(
+                                      color: ink.danger,
+                                      alignment: Alignment.centerRight,
+                                      padding:
+                                          const EdgeInsets.only(right: K.s16),
+                                      child: AppIcon(CupertinoIcons.trash,
+                                          size: 20, color: Colors.white),
                                     ),
-                                    child: Text(
-                                      c.label,
-                                      style:
-                                          theme.textTheme.labelLarge?.copyWith(
-                                        fontSize: 13,
-                                        color: selectedCategory == c.id
-                                            ? ink.onPrimary
-                                            : ink.text,
+                                    onDismissed: (_) =>
+                                        _deleteWithUndo(_recent[i]),
+                                    child: _ExpenseRow(
+                                      expense: _recent[i],
+                                      category: store
+                                          .categoryById(_recent[i].categoryId),
+                                      onTap: () => Navigator.of(context).push(
+                                        KPageRoute(
+                                          builder: (_) => EditPage(
+                                              store: store,
+                                              existing: _recent[i]),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (suggestions.isNotEmpty) ...[
-                      const SizedBox(height: K.s12),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final s in suggestions.take(4))
-                            PressScale(
-                              onTap: () => _applySuggestion(s),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: ink.line),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child:
-                                    Text(s, style: theme.textTheme.labelMedium),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    if (_typed.text.trim().isEmpty) ...[
-                      const SizedBox(height: K.s12),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          for (final v in [20, 50, 100, 500])
-                            PressScale(
-                              onTap: () => _applyAmountChip(v),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 7),
-                                decoration: BoxDecoration(
-                                  color: ink.primarySoft,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  '৳$v',
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: ink.primary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: K.s8),
-                    Text(
-                      'Type messy Bangla — the AI splits it into separate expenses, fixes titles and dates.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              // ---- Search + filter ----
-              const SectionLabel('Expenses'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: K.s16),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'Search expenses',
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: AppIcon(CupertinoIcons.search,
-                          size: 20, color: ink.textMuted),
-                    ),
-                    filled: true,
-                    fillColor: ink.surface,
-                  ),
-                ),
-              ),
-              const SizedBox(height: K.s12),
-              SizedBox(
-                height: 36,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
-                  children: [
-                    _FilterChip(
-                      label: 'All',
-                      selected: _filterCategory == null,
-                      onTap: () => setState(() => _filterCategory = null),
-                    ),
-                    for (final c in store.categories)
-                      _FilterChip(
-                        label: c.label,
-                        selected: _filterCategory == c.id,
-                        onTap: () => setState(() => _filterCategory =
-                            _filterCategory == c.id ? null : c.id),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: K.s16),
-              // ---- Expense list: standard rows, swipe to delete ----
-              if (visible.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
-                  child: Container(
-                    padding: const EdgeInsets.all(K.s24),
-                    decoration: BoxDecoration(
-                      color: ink.surface,
-                      borderRadius: BorderRadius.circular(K.r16),
-                    ),
-                    child: Column(
-                      children: [
-                        AppIcon(CupertinoIcons.doc_text,
-                            size: 36, color: ink.textMuted),
-                        const SizedBox(height: K.s16),
-                        Text('No expenses yet',
-                            style: theme.textTheme.headlineSmall),
-                        const SizedBox(height: K.s8),
-                        Text(
-                          'Type an expense above, or tap Add.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: ink.textMuted,
+                              ],
+                            ],
                           ),
                         ),
-                        const SizedBox(height: K.s16),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: ink.primary,
-                            foregroundColor: ink.onPrimary,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(999)),
-                          ),
-                          onPressed: widget.onAdd,
-                          child: const Text('Add your first expense'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                GroupCard(
-                  children: [
-                    for (final e in visible)
-                      Dismissible(
-                        key: ValueKey(e.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          color: ink.danger,
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: K.s16),
-                          child: AppIcon(CupertinoIcons.trash,
-                              size: 20, color: Colors.white),
-                        ),
-                        onDismissed: (_) => _deleteWithUndo(e),
-                        child: _ExpenseRow(
-                          expense: e,
-                          category: store.categoryById(e.categoryId),
-                          onTap: () => Navigator.of(context).push(
-                            KPageRoute(
-                              builder: (_) =>
-                                  EditPage(store: store, existing: e),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
+              ),
             ],
           ),
         );
@@ -987,24 +887,307 @@ class _DashboardState extends State<_Dashboard> {
   }
 }
 
-class _SummaryRow extends StatelessWidget {
+/// One clean summary line: muted label left, value right,
+/// hairline underneath. No card, no background — typography
+/// is the structure.
+class _SummaryLine extends StatelessWidget {
   final String label;
   final String value;
-  const _SummaryRow({required this.label, required this.value});
+  final bool last;
+  const _SummaryLine({
+    required this.label,
+    required this.value,
+    this.last = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: 14),
-      child: Row(
-        children: [
-          Text(label, style: theme.textTheme.bodyMedium),
-          const Spacer(),
-          Text(value,
-              style: theme.textTheme.headlineSmall?.copyWith(fontSize: 17)),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Text(label,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: ink.textMuted)),
+              const Spacer(),
+              Text(value,
+                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 17)),
+            ],
+          ),
+        ),
+        if (!last) Divider(height: 1, color: ink.line),
+      ],
+    );
+  }
+}
+
+/// The AI composer body — the full typing experience, shown only
+/// when the sparkles button springs it open. It reads the
+/// dashboard state (same file, so private access) so the live
+/// preview, chips and suggestions work exactly as before.
+class _ComposerBody extends StatelessWidget {
+  final _DashboardState state;
+  const _ComposerBody({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    final theme = Theme.of(context);
+    final store = state.store;
+
+    // Live typing preview.
+    final text = state._typed.text.trim();
+    final isCommand = _looksLikeCommand(text);
+    final preview = (!isCommand && text.isNotEmpty)
+        ? parseLocallyAll(text)
+        : const <ParsedEntry>[];
+    final previewAmount = preview.isNotEmpty
+        ? preview.fold<double>(0, (s, e) => s + e.amount)
+        : extractAmount(text);
+    var guess =
+        preview.isNotEmpty ? preview.first.categoryId : extractCategoryId(text);
+    if (!store.categories.any((c) => c.id == guess)) guess = 'other';
+    final selectedCategory = state._chosenCategory ?? guess;
+    final previewTitle = preview.isNotEmpty
+        ? preview.map((e) => e.note).join(' · ')
+        : cleanNote(text);
+    final query = text.toLowerCase();
+    final suggestions = store.recentNotes
+        .where((n) =>
+            n.trim().isNotEmpty &&
+            n.toLowerCase() != query &&
+            (query.isEmpty ||
+                n
+                    .toLowerCase()
+                    .contains(query.replaceAll(RegExp(r'[\d\s]+'), '')) ||
+                query.length < 3))
+        .take(6)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            AppIcon(CupertinoIcons.sparkles, size: 20, color: ink.primary),
+            const SizedBox(width: K.s8),
+            Expanded(
+              child: TextField(
+                controller: state._typed,
+                focusNode: state._typedFocus,
+                textInputAction: TextInputAction.send,
+                onSubmitted: state._submit,
+                onChanged: (_) => state.refresh(),
+                decoration: InputDecoration(
+                  hintText: state._busy
+                      ? state._busyLabel
+                      : 'Type in Bangla… e.g. cha 50',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+            const SizedBox(width: K.s8),
+            state._busy
+                ? const ThinkingDots()
+                : PressScale(
+                    onTap: () => state._submit(state._typed.text),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: ink.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: AppIcon(CupertinoIcons.arrow_up,
+                          size: 20, color: ink.onPrimary),
+                    ),
+                  ),
+          ],
+        ),
+        if (previewTitle.trim().isNotEmpty || previewAmount != null) ...[
+          const SizedBox(height: K.s12),
+          Row(
+            children: [
+              if (previewAmount != null)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: ink.primarySoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    taka(previewAmount),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: ink.primary,
+                    ),
+                  ),
+                ),
+              if (previewTitle.trim().isNotEmpty) ...[
+                const SizedBox(width: K.s8),
+                Expanded(
+                  child: Text(
+                    previewTitle,
+                    style: theme.textTheme.bodyMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+              PressScale(
+                onTap: state._pickComposerDate,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: ink.surface2,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIcon(CupertinoIcons.calendar,
+                          size: 14, color: ink.textMuted),
+                      const SizedBox(width: 4),
+                      Text(
+                        state._chosenDate == null
+                            ? 'Today'
+                            : dayLabel(state._chosenDate!),
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: K.s12),
+          SizedBox(
+            height: 34,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final c in store.categories)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: PressScale(
+                      onTap: () => state.chooseCategory(c.id),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: selectedCategory == c.id
+                              ? ink.primary
+                              : ink.surface2,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          c.label,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontSize: 13,
+                            color: selectedCategory == c.id
+                                ? ink.onPrimary
+                                : ink.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
-      ),
+        if (suggestions.isNotEmpty) ...[
+          const SizedBox(height: K.s12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final s in suggestions.take(4))
+                PressScale(
+                  onTap: () => state._applySuggestion(s),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: ink.line),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(s, style: theme.textTheme.labelMedium),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (state._typed.text.trim().isEmpty) ...[
+          const SizedBox(height: K.s12),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final v in [20, 50, 100, 500])
+                PressScale(
+                  onTap: () => state._applyAmountChip(v),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: ink.primarySoft,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '৳$v',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: ink.primary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: K.s8),
+        Text(
+          'Type messy Bangla — the AI splits it into separate expenses, fixes titles and dates.',
+          style: theme.textTheme.bodySmall,
+        ),
+        if (state._flashVisible)
+          SpringFadeIn(
+            key: ValueKey(state._flashCount),
+            child: Padding(
+              padding: const EdgeInsets.only(top: K.s12),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: ink.primarySoft,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIcon(CupertinoIcons.checkmark,
+                        size: 14, color: ink.primary),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Saved',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: ink.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1070,44 +1253,6 @@ class _ExpenseRow extends StatelessWidget {
             AppIcon(CupertinoIcons.chevron_right,
                 size: 16, color: ink.textMuted),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: K.s8),
-      child: PressScale(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: K.fast,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? ink.primary : ink.surface,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontSize: 13,
-              color: selected ? ink.onPrimary : ink.text,
-            ),
-          ),
         ),
       ),
     );
