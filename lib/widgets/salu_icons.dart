@@ -474,7 +474,7 @@ class _SaluPainter extends CustomPainter {
           dot,
           r,
           Paint()
-            ..color = const Color(0xFFB45A1B).withValues(alpha: dt)
+            ..color = const Color(0xFF0E7A5B).withValues(alpha: dt)
             ..style = PaintingStyle.fill);
     }
   }

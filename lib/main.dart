@@ -73,7 +73,7 @@ class _KhorochAppState extends State<KhorochApp> {
 }
 
 /// Editorial splash: the word rises letter by letter on porcelain,
-/// a marigold full stop lands after it, a hairline draws itself,
+/// a emerald full stop lands after it, a hairline draws itself,
 /// then the tagline — one italic word, nothing else competing.
 /// Then the app crossfades in. Never a blank flash.
 class _SplashGate extends StatefulWidget {
@@ -150,7 +150,7 @@ class _SplashGateState extends State<_SplashGate> {
                         children: [
                           RevealText(text: 'Khoroch', style: display),
                           const SizedBox(width: 5),
-                          // The marigold full stop — the one loud
+                          // The emerald full stop — the one loud
                           // mark on the whole screen.
                           Padding(
                             padding: const EdgeInsets.only(bottom: 13),

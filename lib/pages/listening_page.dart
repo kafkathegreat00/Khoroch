@@ -1176,7 +1176,7 @@ class _DraftCard extends StatelessWidget {
       initialDate: initial,
       firstDate: first,
       lastDate: last,
-      // Warm ink/clay only — pin the picker roles so no blue leaks.
+      // Warm ink/emerald only — pin the picker roles so no blue leaks.
       builder: (context, child) {
         final theme = Theme.of(context);
         return Theme(

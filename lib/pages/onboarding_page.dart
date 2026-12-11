@@ -9,7 +9,7 @@ import '../widgets/motion.dart';
 import '../widgets/salu_icons.dart';
 
 /// First-open landing: cinematic, typography-led, swipeable.
-/// Dark espresso canvas, porcelain type, clay punctuation.
+/// Dark espresso canvas, vanilla-cream type, emerald punctuation.
 class OnboardingPage extends StatefulWidget {
   final Store store;
   const OnboardingPage({super.key, required this.store});
@@ -24,9 +24,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
   double _page = 0;
 
   static const _bg = Color(0xFF171310);
-  static const _paper = Color(0xFFF7F2E9);
-  static const _muted = Color(0xFFB9A98F);
-  static const _clay = Color(0xFFE08A4C);
+  static const _paper = Color(0xFFFBF3E0); // vanilla cream
+  static const _muted = Color(0xFFC9B3A8);
+  static const _emerald = Color(0xFF4CC39A); // emerald, lifted
 
   @override
   void initState() {
@@ -134,7 +134,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SaluIcon(p.icon, color: _clay, size: 34),
+                            SaluIcon(p.icon, color: _emerald, size: 34),
                             const SizedBox(height: K.s24),
                             Text(p.kicker,
                                 style: theme.textTheme.labelSmall?.copyWith(
@@ -157,7 +157,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               builder: (context, t, _) => Container(
                                 width: 120 * t,
                                 height: 2,
-                                color: _clay,
+                                color: _emerald,
                               ),
                             ),
                             const SizedBox(height: K.s24),
@@ -171,7 +171,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 textCapitalization: TextCapitalization.words,
                                 style: theme.textTheme.headlineMedium
                                     ?.copyWith(color: _paper, fontSize: 30),
-                                cursorColor: _clay,
+                                cursorColor: _emerald,
                                 decoration: const InputDecoration(
                                   hintText: 'Salman',
                                   hintStyle: TextStyle(color: _muted),
@@ -182,7 +182,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                       borderSide: BorderSide(color: _muted)),
                                   focusedBorder: UnderlineInputBorder(
                                       borderSide:
-                                          BorderSide(color: _clay, width: 2)),
+                                          BorderSide(color: _emerald, width: 2)),
                                   contentPadding:
                                       EdgeInsets.symmetric(vertical: K.s12),
                                 ),
@@ -209,7 +209,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           width: _page.round() == i ? 34 : 10,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: _page.round() == i ? _clay : _muted,
+                            color: _page.round() == i ? _emerald : _muted,
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),

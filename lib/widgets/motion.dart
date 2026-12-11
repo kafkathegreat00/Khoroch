@@ -785,7 +785,7 @@ class _DonutPainter extends CustomPainter {
 }
 
 /// Seven day bars that grow in sequence with a spring settle;
-/// today is the marigold one — the single loud mark in the chart.
+/// today is the emerald one — the single loud mark in the chart.
 class WeekBars extends StatelessWidget {
   final List<({DateTime day, double total})> days;
   final String Function(double) format;
@@ -1186,7 +1186,7 @@ class _ThinkingDotsState extends State<ThinkingDots>
 }
 
 /// Indeterminate progress sweep that lives inside a busy button:
-/// a marigold light travels the pill while work happens, so the
+/// a emerald light travels the pill while work happens, so the
 /// button itself shows progress — no spinner parked on top.
 class ProgressSweep extends StatefulWidget {
   final Color color;
