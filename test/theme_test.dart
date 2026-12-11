@@ -3,32 +3,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khoroch/theme/tokens.dart';
 
-/// Khoroch v6 palette (2026-12-12, Salman's iOS style): iOS system
-/// grey background, white cards, near-black ink, one emerald
-/// accent, soft pink tint only. These tests pin the tokens so a
-/// later tweak cannot silently bring the old cream canvas or a
-/// blue accent back.
+/// Khoroch v6 palette (2026-12-12, Spendrova rebuild): iOS system
+/// grey background, white cards, charcoal ink, vivid lime accent,
+/// mint, charcoal primary (black pills). These tests pin the tokens
+/// so a later tweak cannot silently bring the old emerald canvas
+/// or a blue accent back.
 void main() {
-  test('light palette is iOS grey + white + emerald', () {
+  test('light palette is iOS grey + white + charcoal + lime', () {
     const ink = InkTone.light;
     expect(ink.bg, const Color(0xFFF2F2F7)); // iOS system grey
     expect(ink.surface, const Color(0xFFFFFFFF)); // white card
     expect(ink.surface2, const Color(0xFFE5E5EA));
-    expect(ink.text, const Color(0xFF1C1C1E)); // near-black ink
-    expect(ink.primary, const Color(0xFF0F5C46)); // emerald deep
-    expect(ink.accent, const Color(0xFF0E7A5B)); // emerald
-    expect(ink.primarySoft, const Color(0xFFFDEDEC)); // soft pink tint
+    expect(ink.text, const Color(0xFF201F1F)); // charcoal
+    expect(ink.primary, const Color(0xFF201F1F)); // charcoal pills
+    expect(ink.accent, const Color(0xFF201F1F)); // charcoal, one dark
+    expect(ink.lime, const Color(0xFFCEF62E)); // vivid lime
+    expect(ink.mint, const Color(0xFF30E48D)); // mint
+    expect(ink.primarySoft, const Color(0xFFEFF7C9)); // soft lime tint
     expect(ink.onPrimary, const Color(0xFFFFFFFF));
+    expect(ink.onLime, const Color(0xFF201F1F));
   });
 
-  test('dark palette keeps cream text and lifted emerald', () {
+  test('dark palette is charcoal with a lime primary', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF000000));
-    expect(ink.surface, const Color(0xFF1C1C1E));
-    expect(ink.text, const Color(0xFFF8EFE2));
-    expect(ink.primary, const Color(0xFF7ED3AC));
-    expect(ink.accent, const Color(0xFF4CC39A));
-    expect(ink.onAccent, const Color(0xFF08231A));
+    expect(ink.bg, const Color(0xFF201F1F));
+    expect(ink.surface, const Color(0xFF2C2B2B));
+    expect(ink.text, const Color(0xFFFFFFFF));
+    expect(ink.primary, const Color(0xFFCEF62E));
+    expect(ink.accent, const Color(0xFF201F1F));
+    expect(ink.onAccent, const Color(0xFFFFFFFF));
   });
 
   test('no blue accent anywhere in either tone', () {
@@ -40,6 +43,8 @@ void main() {
         ink.surface2,
         ink.primary,
         ink.accent,
+        ink.lime,
+        ink.mint,
         ink.primarySoft,
         ink.success,
         ink.text,

@@ -1,4 +1,5 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -79,6 +80,7 @@ class _SpringFadeInState extends State<SpringFadeIn>
     vsync: this,
     duration: const Duration(milliseconds: 300),
   );
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -86,7 +88,9 @@ class _SpringFadeInState extends State<SpringFadeIn>
     if (widget.delay == Duration.zero) {
       _c.forward();
     } else {
-      Future.delayed(widget.delay, () {
+      // Cancelled in dispose: a row that scrolls off before its
+      // stagger delay fires must not leave a timer behind.
+      _delayTimer = Timer(widget.delay, () {
         if (mounted) _c.forward();
       });
     }
@@ -94,6 +98,7 @@ class _SpringFadeInState extends State<SpringFadeIn>
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -514,7 +519,7 @@ class WeekBars extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: selected == i
                           ? ink.primary
-                          : (days[i].total > 0 ? ink.accent : ink.surface2),
+                          : (days[i].total > 0 ? ink.lime : ink.surface2),
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
@@ -638,7 +643,7 @@ class _ThinkingDotsState extends State<ThinkingDots>
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: ink.accent,
+                    color: ink.lime,
                     shape: BoxShape.circle,
                   ),
                 ),

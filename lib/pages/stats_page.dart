@@ -8,14 +8,18 @@ import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/motion.dart';
+import '../widgets/spendrova.dart';
+import 'edit_page.dart';
 
-/// Insights — standard iOS cards. Donut in a card, legend as
-/// standard rows (tap one to filter, tap again to clear), week
-/// bars in a card, and the answers as standard rows. No art
-/// banners, no skyline metaphors, no poster titles.
+/// Insights — the Spendrova Balance screen. Large remaining
+/// amount, lime change pill, segmented progress bar, a big
+/// donut gauge with the total in the centre, and a black pill
+/// row with a mint "+" button to add an expense. Then the
+/// category legend, week bars and the answers, as before.
 class StatsPage extends StatefulWidget {
   final Store store;
-  const StatsPage({super.key, required this.store});
+  final VoidCallback? onAdd;
+  const StatsPage({super.key, required this.store, this.onAdd});
 
   @override
   State<StatsPage> createState() => _StatsPageState();
@@ -69,12 +73,80 @@ class _StatsPageState extends State<StatsPage> {
         final pace = store.budgetPaceDelta;
         final biggest = store.biggestThisMonth;
         final recurring = store.recurring;
+        final hasBudget = store.monthlyBudget > 0;
+        final balance =
+            hasBudget ? store.monthlyBudget - store.monthTotal : total;
+        final delta = store.lastMonthTotal > 0
+            ? (store.monthTotal - store.lastMonthTotal) / store.lastMonthTotal
+            : 0.0;
+        void openAdd() {
+          if (widget.onAdd != null) {
+            widget.onAdd!();
+            return;
+          }
+          Navigator.of(context).push(
+            KPageRoute(builder: (_) => EditPage(store: store)),
+          );
+        }
 
         return Scaffold(
           appBar: AppBar(title: const Text('Insights')),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: K.s24),
+            padding: const EdgeInsets.only(bottom: 110),
             children: [
+              // ---- Balance hero: big amount, lime pill,
+              // segmented bar of the month by category ----
+              SpringFadeIn(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              hasBudget
+                                  ? 'Left this month'
+                                  : 'Spent this month',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: ink.textMuted,
+                              ),
+                            ),
+                          ),
+                          if (store.lastMonthTotal > 0)
+                            LimePill(
+                              delta >= 0
+                                  ? '+${(delta * 100).round()}%'
+                                  : '−${(-delta * 100).round()}%',
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: K.s4),
+                      AnimatedTaka(
+                        value: balance,
+                        style: theme.textTheme.displayLarge,
+                      ),
+                      const SizedBox(height: K.s12),
+                      SegmentedProgressBar(
+                        values: [
+                          for (final e in byCat) e.value,
+                        ],
+                        colors: [
+                          for (final e in byCat) store.categoryById(e.key).ink,
+                        ],
+                      ),
+                      const SizedBox(height: K.s8),
+                      Text(
+                        hasBudget
+                            ? '${taka(store.monthTotal)} of ${taka(store.monthlyBudget)} budget'
+                            : '${taka(total)} spent this month',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               // ---- Spending by category ----
               const SectionLabel('Spending by category'),
               if (byCat.isEmpty)
@@ -119,6 +191,8 @@ class _StatsPageState extends State<StatsPage> {
                         slices: shownSlices.isEmpty
                             ? [(label: 'None', value: 1, color: ink.surface2)]
                             : shownSlices,
+                        size: 260,
+                        thickness: 30,
                         center: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -134,6 +208,54 @@ class _StatsPageState extends State<StatsPage> {
                                       : shownSlices.first.value),
                               style: theme.textTheme.displaySmall?.copyWith(
                                 fontSize: 28,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Black pill row with a mint "+" — the Spendrova
+                // add row. Tapping anywhere opens Add expense.
+                SpringFadeIn(
+                  delay: const Duration(milliseconds: 40),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(K.s16, K.s12, K.s16, 0),
+                    child: PressScale(
+                      onTap: () {
+                        HapticFeedback.mediumImpact();
+                        openAdd();
+                      },
+                      child: Container(
+                        height: 64,
+                        padding: const EdgeInsets.symmetric(horizontal: K.s16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF201F1F),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Add expense',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF30E48D),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                CupertinoIcons.plus,
+                                size: 22,
+                                color: Color(0xFF201F1F),
                               ),
                             ),
                           ],

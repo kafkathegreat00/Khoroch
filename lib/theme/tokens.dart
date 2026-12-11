@@ -3,20 +3,21 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch v6.2 — the minimal, typographical rebuild.
+/// Khoroch v6.3 — the Spendrova rebuild.
 ///
-/// UX first, Apple HIG standard: one typeface (Inter, SF-like),
-/// standard sizes (large title 34, title 28, headline 17, body 17,
-/// footnote 13, caption 12), standard grouped lists, standard tab
-/// bar, standard buttons. Home is clean typography only — greeting,
-/// big month total, a few summary lines, a simple recent list — and
-/// the AI lives behind one small icon button that springs open.
-/// Motion is real iOS-style spring throughout: weighty, settling,
-/// interruptible, never linear, never generic ease-in-out.
-/// No poster type, no stretched names, no masonry, no art banners.
-/// Palette unchanged: iOS system grey bg #F2F2F7, white cards, ink
-/// #1C1C1E, ONE emerald accent #0F5C46, soft pink tint #FDEDEC
-/// sparingly. No blue, no gradients, no glass.
+/// Visual language adapted from Roohi Mobile's Spendrova shot:
+/// vivid lime #CEF62E, white, dark charcoal #201F1F, mint #30E48D.
+/// Rounded geometric sans (Inter, SF-like), large bold amounts,
+/// small grey secondary labels. Lime hero card with a big percent
+/// and a thick hatched progress bar; Expenses History rows with a
+/// large amount, coloured dot + category underneath, date at the
+/// right, small circular outline action icons; calendar month view
+/// with lime-highlighted dates and category progress rows; a
+/// Balance screen with a large amount, segmented progress bar, a
+/// lime pill and a big donut gauge; bottom nav as four icons in a
+/// light-grey pill. No blue anywhere (Spendrova's blue dot is
+/// replaced with lime/mint). Motion is the same real iOS spring
+/// from v6.2 — weighty, settling, interruptible.
 class K {
   static const double s4 = 4, s8 = 8, s12 = 12, s16 = 16;
   static const double s20 = 20, s24 = 24, s32 = 32, s48 = 48;
@@ -46,10 +47,17 @@ class InkTone {
   final Color bg, surface, surface2, text, textMuted, line;
   final Color primary, onPrimary, danger, success, warning;
 
-  /// Emerald — the one accent. Filled shapes only.
+  /// Charcoal — the one dark. Filled shapes only.
   final Color accent, onAccent;
 
-  /// Soft pink tint — quiet fills and selected states only.
+  /// Vivid lime — the Spendrova accent. Hero cards, progress,
+  /// highlighted dates, pills. Dark text on it, never white.
+  final Color lime, onLime;
+
+  /// Mint — the second Spendrova green. Success, gauge segments.
+  final Color mint;
+
+  /// Soft lime tint — quiet fills and selected states only.
   final Color primarySoft;
 
   const InkTone({
@@ -66,45 +74,55 @@ class InkTone {
     required this.warning,
     required this.accent,
     required this.onAccent,
+    required this.lime,
+    required this.onLime,
+    required this.mint,
     required this.primarySoft,
   });
 
-  // iOS system grey bg (#F2F2F7), white cards, ink text (#1C1C1E),
-  // emerald primary/accent (#0F5C46 / #0E7A5B), pink tint (#FDEDEC).
-  // Contrast on bg: text ~15:1, textMuted ~5.5:1, primary ~6:1.
+  // Spendrova: iOS system grey bg (#F2F2F7), white cards, charcoal
+  // text (#201F1F), charcoal primary (black pills/buttons), vivid
+  // lime accent (#CEF62E), mint (#30E48D). No blue anywhere.
+  // Contrast on bg: text ~15:1, textMuted ~5.5:1, charcoal ~15:1.
   static const light = InkTone(
     bg: Color(0xFFF2F2F7), // iOS system grey
     surface: Color(0xFFFFFFFF), // white card
     surface2: Color(0xFFE5E5EA), // iOS separator grey
-    text: Color(0xFF1C1C1E), // near-black ink
+    text: Color(0xFF201F1F), // dark charcoal
     textMuted: Color(0xFF6B6B70),
-    line: Color(0x1E1C1C1E),
-    primary: Color(0xFF0F5C46), // emerald, deep
+    line: Color(0x1E201F1F),
+    primary: Color(0xFF201F1F), // charcoal — black pills, active tab
     onPrimary: Color(0xFFFFFFFF),
     danger: Color(0xFFB3261E),
-    success: Color(0xFF0E7A5B), // emerald
+    success: Color(0xFF30E48D), // mint
     warning: Color(0xFF8A5A00),
-    accent: Color(0xFF0E7A5B), // emerald, the one touch
+    accent: Color(0xFF201F1F), // charcoal, the one dark
     onAccent: Color(0xFFFFFFFF),
-    primarySoft: Color(0xFFFDEDEC), // soft pink tint
+    lime: Color(0xFFCEF62E), // vivid lime
+    onLime: Color(0xFF201F1F),
+    mint: Color(0xFF30E48D),
+    primarySoft: Color(0xFFEFF7C9), // soft lime tint
   );
 
-  // Dark: true black bg, dark cards, cream text, emerald lifted.
+  // Dark: charcoal bg, dark cards, white text, lime primary.
   static const dark = InkTone(
-    bg: Color(0xFF000000),
-    surface: Color(0xFF1C1C1E),
-    surface2: Color(0xFF2C2C2E),
-    text: Color(0xFFF8EFE2), // vanilla cream
+    bg: Color(0xFF201F1F),
+    surface: Color(0xFF2C2B2B),
+    surface2: Color(0xFF3A3939),
+    text: Color(0xFFFFFFFF),
     textMuted: Color(0xFFA9A9B0),
-    line: Color(0x1AF8EFE2),
-    primary: Color(0xFF7ED3AC), // emerald, lifted
-    onPrimary: Color(0xFF0B2E22),
+    line: Color(0x1AFFFFFF),
+    primary: Color(0xFFCEF62E), // lime — black pills become lime
+    onPrimary: Color(0xFF201F1F),
     danger: Color(0xFFF0AFA4),
-    success: Color(0xFF7ED3AC),
+    success: Color(0xFF30E48D),
     warning: Color(0xFFEFC25E),
-    accent: Color(0xFF4CC39A), // emerald, lifted
-    onAccent: Color(0xFF08231A),
-    primarySoft: Color(0xFF3A2A28), // pink-brown tint
+    accent: Color(0xFF201F1F),
+    onAccent: Color(0xFFFFFFFF),
+    lime: Color(0xFFCEF62E),
+    onLime: Color(0xFF201F1F),
+    mint: Color(0xFF30E48D),
+    primarySoft: Color(0xFF3A3D22), // dark lime tint
   );
 
   static InkTone of(BuildContext context) =>

@@ -6,7 +6,7 @@ import '../theme/tokens.dart';
 /// The app's only icon set: standard iOS SF-Symbol-style icons
 /// (CupertinoIcons). Thin, minimal, one colour — never filled art,
 /// never a colour per icon, never decoration. An icon is ink by
-/// default; the emerald accent is used only for the active tab and
+/// default; the charcoal primary is used only for the active tab and
 /// the primary action, never to decorate an icon.
 class AppIcon extends StatelessWidget {
   final IconData icon;

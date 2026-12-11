@@ -9,12 +9,13 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:khoroch/widgets/motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Khoroch v6.2 — the minimal, typographical homepage.
-/// Pins what Salman asked for after testing v6.1: the homepage is
-/// clean typography only (greeting, big month total, a few summary
-/// lines, a simple recent list), the AI is one small icon button
-/// that springs open and collapses, and the motion is real iOS
-/// spring throughout — never linear, never generic ease-in-out.
+/// Khoroch v6.3 — the Spendrova homepage.
+/// Pins what Salman asked for after testing v6.2: the lime hero
+/// card with a big percent and a hatched bar, Expenses History
+/// rows, a calendar month view with lime dates, and category
+/// progress rows. The AI is still one small icon button that
+/// springs open and collapses, and the motion is real iOS spring
+/// throughout — never linear, never generic ease-in-out.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -43,24 +44,27 @@ void main() {
       );
 
   group('minimal homepage structure', () {
-    testWidgets('greeting, total, summary lines, recent — nothing else',
+    testWidgets('greeting, lime hero, summary lines, history, calendar',
         (tester) async {
       final store = await freshStore(expenses: 2);
       await tester.pumpWidget(app(store));
       await tester.pumpAndSettle();
 
-      // The typography: greeting + big month total. (The total
-      // '৳150' also appears in the This week summary line.)
+      // The typography: greeting + big month total in the lime
+      // hero card at 44pt. (The total '৳150' also appears in the
+      // This week summary line.)
       expect(find.textContaining('Good'), findsOneWidget);
       expect(find.text('৳150'), findsNWidgets(2));
-      expect(tester.widget<Text>(find.text('৳150').first).style?.fontSize, 34);
+      expect(tester.widget<Text>(find.text('৳150').first).style?.fontSize, 44);
       // A few clean summary lines, no "Summary" card header.
-      expect(find.text('Today'), findsOneWidget);
+      // 'Today' appears twice: the summary line and the calendar
+      // selected-day header.
+      expect(find.text('Today'), findsNWidgets(2));
       expect(find.text('This week'), findsOneWidget);
       expect(find.text('Safe to spend per day'), findsOneWidget);
       expect(find.text('SUMMARY'), findsNothing);
-      // Recent list with its header.
-      expect(find.text('RECENT'), findsOneWidget);
+      // Expenses History with its header.
+      expect(find.text('EXPENSES HISTORY'), findsOneWidget);
       expect(find.text('Cha 1'), findsOneWidget);
       // The clutter is gone: no search, no filter chips, no big
       // AI composer card sitting on the homepage.
@@ -68,19 +72,33 @@ void main() {
       expect(find.text('ADD WITH AI'), findsNothing);
       expect(find.text('EXPENSES'), findsNothing);
       expect(find.byType(TextField), findsNothing);
+
+      // Scroll down: the calendar below the fold, with today
+      // (Cha 1) selected again in its day list. (The history
+      // row has scrolled off by then — ListView disposes it —
+      // so Cha 1 is found once here, in the day list.)
+      await tester.scrollUntilVisible(
+        find.text('THIS MONTH BY CATEGORY'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('CALENDAR'), findsOneWidget);
+      expect(find.text('Cha 1'), findsOneWidget);
+      expect(find.text('THIS MONTH BY CATEGORY'), findsOneWidget);
     });
 
-    testWidgets('sections arrive in order: hero, summary, recent',
+    testWidgets('sections arrive in order: hero, summary, history',
         (tester) async {
       final store = await freshStore(expenses: 1);
       await tester.pumpWidget(app(store));
       await tester.pumpAndSettle();
 
       final totalY = tester.getCenter(find.text('৳50').first).dy;
-      final todayY = tester.getCenter(find.text('Today')).dy;
-      final recentY = tester.getCenter(find.text('RECENT')).dy;
+      final todayY = tester.getCenter(find.text('Today').first).dy;
+      final historyY = tester.getCenter(find.text('EXPENSES HISTORY')).dy;
       expect(totalY, lessThan(todayY));
-      expect(todayY, lessThan(recentY));
+      expect(todayY, lessThan(historyY));
     });
 
     testWidgets('See all springs the rest of the list open', (tester) async {
@@ -88,7 +106,14 @@ void main() {
       await tester.pumpWidget(app(store));
       await tester.pumpAndSettle();
 
-      // Six recent rows, the rest hidden.
+      // Six history rows, the rest hidden — scroll the list so
+      // the later rows are built (the lime hero is tall).
+      await tester.scrollUntilVisible(
+        find.text('See all'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Cha 6'), findsOneWidget);
       expect(find.text('Cha 7'), findsNothing);
       expect(find.text('See all'), findsOneWidget);

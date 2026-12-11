@@ -128,10 +128,23 @@ class _SplashGateState extends State<_SplashGate> {
                     children: [
                       const Spacer(flex: 3),
                       SpringFadeIn(
-                        child: Text(
-                          'Khoroch',
-                          style: theme.textTheme.displayLarge?.copyWith(
-                            fontSize: 34,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Khoroch',
+                                style: theme.textTheme.displayLarge?.copyWith(
+                                  fontSize: 34,
+                                ),
+                              ),
+                              TextSpan(
+                                text: '.',
+                                style: theme.textTheme.displayLarge?.copyWith(
+                                  fontSize: 34,
+                                  color: ink.lime,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

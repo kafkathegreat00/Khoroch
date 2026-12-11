@@ -9,7 +9,7 @@ import 'app_icons.dart';
 import 'motion.dart';
 
 /// Category chips — standard pills. Unselected: white chip, ink
-/// icon and label. Selected: emerald fill, white icon and label.
+/// icon and label. Selected: charcoal fill, white icon and label.
 /// One colour per state, no colour per category, no decoration.
 /// "+ New" creates a category inline.
 class CategoryPicker extends StatefulWidget {

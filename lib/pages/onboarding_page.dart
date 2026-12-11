@@ -103,7 +103,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     width: (_page.round() == i) ? 22 : 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      color: _page.round() == i ? ink.primary : ink.surface2,
+                      color: _page.round() == i ? ink.lime : ink.surface2,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),

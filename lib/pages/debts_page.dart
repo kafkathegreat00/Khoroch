@@ -334,6 +334,22 @@ class _PersonCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: ink.lime,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  person.isNotEmpty ? person[0].toUpperCase() : '?',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: ink.onLime,
+                  ),
+                ),
+              ),
+              const SizedBox(width: K.s12),
               Expanded(
                 child: Text(
                   person,
