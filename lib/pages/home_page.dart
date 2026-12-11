@@ -1,4 +1,5 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,17 +9,16 @@ import '../services/groq.dart';
 import '../services/parser.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
+import '../widgets/app_icons.dart';
 import '../widgets/motion.dart';
-import '../widgets/poster.dart';
-import '../widgets/salu_icons.dart';
 import 'debts_page.dart';
 import 'edit_page.dart';
 import 'settings_page.dart';
 import 'stats_page.dart';
 
-/// App shell — iOS tab bar, redesigned: white pill floating above
-/// the safe area, Salu icons, the selected tab's icon redraws.
-/// Order: Home, Debts, Insights, Settings.
+/// App shell — standard iOS tab bar: full-width, icons + labels,
+/// active tab emerald, inactive grey. Order: Home, Debts,
+/// Insights, Settings. Nothing floats, nothing hides.
 class HomePage extends StatefulWidget {
   final Store store;
   const HomePage({super.key, required this.store});
@@ -32,78 +32,54 @@ class _HomePageState extends State<HomePage> {
 
   Store get store => widget.store;
 
+  void _openAdd() {
+    Navigator.of(context).push(
+      KPageRoute(builder: (_) => EditPage(store: store)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final pages = <Widget>[
-      _Dashboard(store: store),
+      _Dashboard(store: store, onAdd: _openAdd),
       DebtsPage(store: store),
       StatsPage(store: store),
       SettingsPage(store: store),
     ];
-    const tabs = [
-      (SaluIconKind.home, 'Home'),
-      (SaluIconKind.debts, 'Debts'),
-      (SaluIconKind.insights, 'Insights'),
-      (SaluIconKind.settings, 'Settings'),
-    ];
     return Scaffold(
       body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s12),
-          child: Container(
-            height: 64,
-            decoration: BoxDecoration(
-              color: ink.surface,
-              borderRadius: BorderRadius.circular(999),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                for (var i = 0; i < tabs.length; i++)
-                  Expanded(
-                    child: PressScale(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _tab = i);
-                      },
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SaluIcon(
-                            tabs[i].$1,
-                            size: 24,
-                            color: i == _tab ? ink.primary : ink.textMuted,
-                            active: i == _tab,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            tabs[i].$2,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  fontSize: 10,
-                                  color:
-                                      i == _tab ? ink.primary : ink.textMuted,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _tab,
+        onTap: (i) {
+          HapticFeedback.selectionClick();
+          setState(() => _tab = i);
+        },
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: ink.surface,
+        selectedItemColor: ink.primary,
+        unselectedItemColor: ink.textMuted,
+        selectedFontSize: 11,
+        unselectedFontSize: 11,
+        elevation: 0,
+        items: const [
+          BottomNavigationBarItem(
+            icon: AppIcon(CupertinoIcons.house, size: 24),
+            label: 'Home',
           ),
-        ),
+          BottomNavigationBarItem(
+            icon: AppIcon(CupertinoIcons.person_2, size: 24),
+            label: 'Debts',
+          ),
+          BottomNavigationBarItem(
+            icon: AppIcon(CupertinoIcons.chart_pie, size: 24),
+            label: 'Insights',
+          ),
+          BottomNavigationBarItem(
+            icon: AppIcon(CupertinoIcons.gear, size: 24),
+            label: 'Settings',
+          ),
+        ],
       ),
     );
   }
@@ -163,7 +139,8 @@ bool _looksLikeCommand(String text) {
 
 class _Dashboard extends StatefulWidget {
   final Store store;
-  const _Dashboard({required this.store});
+  final VoidCallback onAdd;
+  const _Dashboard({required this.store, required this.onAdd});
 
   @override
   State<_Dashboard> createState() => _DashboardState();
@@ -226,7 +203,7 @@ class _DashboardState extends State<_Dashboard> {
       builder: (context) => AlertDialog(
         backgroundColor: ink.surface,
         shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r28)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r16)),
         title: Text('Do this?', style: theme.textTheme.headlineMedium),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -238,8 +215,10 @@ class _DashboardState extends State<_Dashboard> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SaluIcon(
-                      a.destructive ? SaluIconKind.delete : SaluIconKind.spark,
+                    AppIcon(
+                      a.destructive
+                          ? CupertinoIcons.trash
+                          : CupertinoIcons.sparkles,
                       size: 20,
                       color: a.destructive ? ink.danger : ink.primary,
                     ),
@@ -281,25 +260,9 @@ class _DashboardState extends State<_Dashboard> {
       builder: (context) => AlertDialog(
         backgroundColor: ink.surface,
         shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r28)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration:
-                  BoxDecoration(color: ink.primary, shape: BoxShape.circle),
-              child:
-                  SaluIcon(SaluIconKind.spark, color: ink.onPrimary, size: 24),
-            ),
-            const SizedBox(height: K.s16),
-            Text(reply,
-                style: theme.textTheme.headlineMedium
-                    ?.copyWith(fontSize: 22, height: 1.35)),
-          ],
-        ),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r16)),
+        title: Text('AI', style: theme.textTheme.headlineMedium),
+        content: Text(reply, style: theme.textTheme.bodyMedium),
         actions: [
           FilledButton(
             style: FilledButton.styleFrom(
@@ -535,11 +498,6 @@ class _DashboardState extends State<_Dashboard> {
     }
   }
 
-  void _focusComposer() {
-    _typedFocus.requestFocus();
-    HapticFeedback.selectionClick();
-  }
-
   Future<void> _deleteWithUndo(Expense e) async {
     await store.removeExpense(e.id);
     _snack('${e.note} deleted', onUndo: () => store.addExpense(e));
@@ -597,9 +555,6 @@ class _DashboardState extends State<_Dashboard> {
         final visible = _visible;
         final weekTotal =
             store.last7Days.fold<double>(0, (s, d) => s + d.total);
-        final byCat = store.monthByCategory;
-        final topCat = byCat.isEmpty ? null : byCat.first;
-        final biggest = store.biggestThisMonth;
         final safe = store.safeToSpendPerDay;
 
         // Live typing preview.
@@ -632,327 +587,494 @@ class _DashboardState extends State<_Dashboard> {
             .take(6)
             .toList();
 
-        return Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                physics: const ClampingScrollPhysics(),
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(K.s24, K.s16, K.s24, 0),
-                    sliver: SliverList.list(children: [
-                      // Date line.
-                      Row(
-                        children: [
-                          Text(
-                            '${_weekday(now.weekday)} · ${now.day} ${_month(now.month)}'
-                                .toUpperCase(),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              letterSpacing: 1.6,
+        final greeting = greetingFor(now);
+        final delta = store.lastMonthTotal > 0
+            ? (store.monthTotal - store.lastMonthTotal) / store.lastMonthTotal
+            : 0.0;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Home'),
+            actions: [
+              TextButton(
+                onPressed: widget.onAdd,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIcon(CupertinoIcons.plus, size: 18, color: ink.primary),
+                    const SizedBox(width: 2),
+                    Text('Add',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: ink.primary,
+                          fontSize: 17,
+                        )),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.only(bottom: K.s24),
+            children: [
+              // ---- Header: greeting + month total, standard sizes ----
+              Padding(
+                padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$greeting, ${store.userName}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ink.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: K.s4),
+                    AnimatedTaka(
+                      value: store.monthTotal,
+                      style: theme.textTheme.displayLarge,
+                      format: (v) =>
+                          '৳${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}',
+                    ),
+                    const SizedBox(height: K.s4),
+                    Text(
+                      'Spent this month'
+                      '${store.lastMonthTotal > 0 ? (delta >= 0 ? ' · ${(delta * 100).round()}% more than last month' : ' · ${(-delta * 100).round()}% less than last month') : ''}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              // ---- Summary card: Today / This week / Safe per day ----
+              const SectionLabel('Summary'),
+              GroupCard(
+                children: [
+                  _SummaryRow(
+                    label: 'Today',
+                    value: taka(store.todayTotal),
+                  ),
+                  _SummaryRow(
+                    label: 'This week',
+                    value: taka(weekTotal),
+                  ),
+                  _SummaryRow(
+                    label: 'Safe to spend per day',
+                    value: safe == null ? 'Set a budget' : taka(safe),
+                  ),
+                ],
+              ),
+              // ---- AI composer: one labelled card, obvious Send ----
+              const SectionLabel('Add with AI'),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: K.s16),
+                padding: const EdgeInsets.all(K.s16),
+                decoration: BoxDecoration(
+                  color: ink.surface,
+                  borderRadius: BorderRadius.circular(K.r16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        AppIcon(CupertinoIcons.sparkles,
+                            size: 20, color: ink.primary),
+                        const SizedBox(width: K.s8),
+                        Expanded(
+                          child: TextField(
+                            controller: _typed,
+                            focusNode: _typedFocus,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: _submit,
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              hintText: _busy
+                                  ? _busyLabel
+                                  : 'Type in Bangla… e.g. cha 50',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
-                          const Spacer(),
-                          PressScale(
-                            onTap: () => Navigator.of(context).push(
-                              KPageRoute(
-                                builder: (_) => EditPage(store: store),
+                        ),
+                        const SizedBox(width: K.s8),
+                        _busy
+                            ? const ThinkingDots()
+                            : PressScale(
+                                onTap: () => _submit(_typed.text),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: ink.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: AppIcon(CupertinoIcons.arrow_up,
+                                      size: 20, color: ink.onPrimary),
+                                ),
+                              ),
+                      ],
+                    ),
+                    if (previewTitle.trim().isNotEmpty ||
+                        previewAmount != null) ...[
+                      const SizedBox(height: K.s12),
+                      Row(
+                        children: [
+                          if (previewAmount != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: ink.primarySoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                taka(previewAmount),
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: ink.primary,
+                                ),
                               ),
                             ),
+                          if (previewTitle.trim().isNotEmpty) ...[
+                            const SizedBox(width: K.s8),
+                            Expanded(
+                              child: Text(
+                                previewTitle,
+                                style: theme.textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                          PressScale(
+                            onTap: _pickComposerDate,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
+                                  horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: ink.primary,
+                                color: ink.surface2,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  SaluIcon(SaluIconKind.add,
-                                      size: 16, color: ink.onPrimary),
+                                  AppIcon(CupertinoIcons.calendar,
+                                      size: 14, color: ink.textMuted),
                                   const SizedBox(width: 4),
-                                  Text('Add',
-                                      style: theme.textTheme.labelLarge
-                                          ?.copyWith(
-                                              color: ink.onPrimary,
-                                              fontSize: 14)),
+                                  Text(
+                                    _chosenDate == null
+                                        ? 'Today'
+                                        : dayLabel(_chosenDate!),
+                                    style: theme.textTheme.labelSmall,
+                                  ),
                                 ],
                               ),
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: K.s24),
-                      // ---- Poster hero ----
-                      PosterHero(
-                        name: store.userName,
-                        monthTotal: store.monthTotal,
-                        todayTotal: store.todayTotal,
-                        weekTotal: weekTotal,
-                        lastMonthTotal: store.lastMonthTotal,
-                      ),
-                      const SizedBox(height: K.s32),
-                      // ---- Pinterest pins: highlights ----
-                      SizedBox(
-                        height: 190,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          clipBehavior: Clip.none,
-                          children: [
-                            PinCard(
-                              art: 'assets/art/insights_banner.svg',
-                              caption: 'Biggest',
-                              value:
-                                  biggest == null ? '—' : taka(biggest.amount),
-                              footnote: biggest?.note ?? 'Nothing yet',
-                            ),
-                            const SizedBox(width: K.s12),
-                            PinCard(
-                              art: 'assets/art/hero_poster.svg',
-                              caption: 'Safe / day',
-                              value: safe == null ? '—' : taka(safe),
-                              footnote: store.monthlyBudget > 0
-                                  ? 'of ${taka(store.monthlyBudget)} budget'
-                                  : 'Set a budget in Settings',
-                            ),
-                            const SizedBox(width: K.s12),
-                            PinCard(
-                              art: 'assets/art/onboard_organise.svg',
-                              caption: 'Top category',
-                              value: topCat == null
-                                  ? '—'
-                                  : store.categoryById(topCat.key).label,
-                              footnote: topCat == null
-                                  ? 'Nothing yet'
-                                  : taka(topCat.value),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: K.s32),
-                      // ---- Search + filter ----
-                      TextField(
-                        controller: _search,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          hintText: 'Search expenses',
-                          prefixIcon: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: SaluIcon(SaluIconKind.search,
-                                size: 20, color: ink.textMuted),
-                          ),
-                          filled: true,
-                          fillColor: ink.surface,
-                        ),
                       ),
                       const SizedBox(height: K.s12),
                       SizedBox(
-                        height: 36,
+                        height: 34,
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           children: [
-                            _FilterChip(
-                              label: 'All',
-                              selected: _filterCategory == null,
-                              onTap: () =>
-                                  setState(() => _filterCategory = null),
-                            ),
                             for (final c in store.categories)
-                              _FilterChip(
-                                label: c.label,
-                                selected: _filterCategory == c.id,
-                                onTap: () => setState(() => _filterCategory =
-                                    _filterCategory == c.id ? null : c.id),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: K.s24),
-                      Row(
-                        children: [
-                          Text(
-                            'YOUR MONTH, PINNED',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              letterSpacing: 2.5,
-                              fontSize: 11,
-                              color: ink.accent,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '${visible.length} ${visible.length == 1 ? 'expense' : 'expenses'}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: K.s16),
-                    ]),
-                  ),
-                  // ---- Masonry expense pins ----
-                  if (visible.isEmpty)
-                    SliverPadding(
-                      padding:
-                          const EdgeInsets.fromLTRB(K.s24, 0, K.s24, K.s24),
-                      sliver: SliverList.list(children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(K.r20),
-                          child: Container(
-                            color: ink.surface,
-                            padding: const EdgeInsets.all(K.s24),
-                            child: Column(
-                              children: [
-                                const ArtImage(
-                                  'assets/art/empty.svg',
-                                  height: 180,
-                                ),
-                                const SizedBox(height: K.s16),
-                                Text(
-                                  'Nothing here yet.',
-                                  style: theme.textTheme.headlineSmall,
-                                ),
-                                const SizedBox(height: K.s8),
-                                Text(
-                                  'Type your first expense below —\n“cha 50” is enough.',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: ink.textMuted,
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: PressScale(
+                                  onTap: () =>
+                                      setState(() => _chosenCategory = c.id),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: selectedCategory == c.id
+                                          ? ink.primary
+                                          : ink.surface2,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      c.label,
+                                      style:
+                                          theme.textTheme.labelLarge?.copyWith(
+                                        fontSize: 13,
+                                        color: selectedCategory == c.id
+                                            ? ink.onPrimary
+                                            : ink.text,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ]),
-                    )
-                  else
-                    SliverPadding(
-                      padding:
-                          const EdgeInsets.fromLTRB(K.s24, 0, K.s24, K.s24),
-                      sliver: SliverToBoxAdapter(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  for (var i = 0; i < visible.length; i += 2)
-                                    Padding(
-                                      padding:
-                                          const EdgeInsets.only(bottom: K.s12),
-                                      child: StaggerIn(
-                                        index: i,
-                                        child: ExpensePin(
-                                          expense: visible[i],
-                                          category: store.categoryById(
-                                              visible[i].categoryId),
-                                          onTap: () =>
-                                              Navigator.of(context).push(
-                                            KPageRoute(
-                                              builder: (_) => EditPage(
-                                                store: store,
-                                                existing: visible[i],
-                                              ),
-                                            ),
-                                          ),
-                                          onDelete: () =>
-                                              _deleteWithUndo(visible[i]),
-                                        ),
-                                      ),
-                                    ),
-                                ],
                               ),
-                            ),
-                            const SizedBox(width: K.s12),
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  const SizedBox(height: K.s24),
-                                  for (var i = 1; i < visible.length; i += 2)
-                                    Padding(
-                                      padding:
-                                          const EdgeInsets.only(bottom: K.s12),
-                                      child: StaggerIn(
-                                        index: i,
-                                        child: ExpensePin(
-                                          expense: visible[i],
-                                          category: store.categoryById(
-                                              visible[i].categoryId),
-                                          onTap: () =>
-                                              Navigator.of(context).push(
-                                            KPageRoute(
-                                              builder: (_) => EditPage(
-                                                store: store,
-                                                existing: visible[i],
-                                              ),
-                                            ),
-                                          ),
-                                          onDelete: () =>
-                                              _deleteWithUndo(visible[i]),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
                           ],
                         ),
                       ),
+                    ],
+                    if (suggestions.isNotEmpty) ...[
+                      const SizedBox(height: K.s12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final s in suggestions.take(4))
+                            PressScale(
+                              onTap: () => _applySuggestion(s),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: ink.line),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child:
+                                    Text(s, style: theme.textTheme.labelMedium),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (_typed.text.trim().isEmpty) ...[
+                      const SizedBox(height: K.s12),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final v in [20, 50, 100, 500])
+                            PressScale(
+                              onTap: () => _applyAmountChip(v),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: ink.primarySoft,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '৳$v',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: ink.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: K.s8),
+                    Text(
+                      'Type messy Bangla — the AI splits it into separate expenses, fixes titles and dates.',
+                      style: theme.textTheme.bodySmall,
                     ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                ],
+                  ],
+                ),
               ),
-            ),
-            // ---- AI composer: the floating white pill ----
-            _Composer(
-              controller: _typed,
-              focus: _typedFocus,
-              busy: _busy,
-              busyLabel: _busyLabel,
-              previewAmount: previewAmount,
-              previewTitle: previewTitle,
-              selectedCategory: selectedCategory,
-              chosenDate: _chosenDate,
-              suggestions: suggestions,
-              onSubmit: _submit,
-              onFocusComposer: _focusComposer,
-              onPickDate: _pickComposerDate,
-              onClearDate: () => setState(() => _chosenDate = null),
-              onChooseCategory: (id) => setState(() => _chosenCategory = id),
-              onApplySuggestion: _applySuggestion,
-              onApplyAmountChip: _applyAmountChip,
-              store: store,
-            ),
-          ],
+              // ---- Search + filter ----
+              const SectionLabel('Expenses'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: K.s16),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Search expenses',
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: AppIcon(CupertinoIcons.search,
+                          size: 20, color: ink.textMuted),
+                    ),
+                    filled: true,
+                    fillColor: ink.surface,
+                  ),
+                ),
+              ),
+              const SizedBox(height: K.s12),
+              SizedBox(
+                height: 36,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
+                  children: [
+                    _FilterChip(
+                      label: 'All',
+                      selected: _filterCategory == null,
+                      onTap: () => setState(() => _filterCategory = null),
+                    ),
+                    for (final c in store.categories)
+                      _FilterChip(
+                        label: c.label,
+                        selected: _filterCategory == c.id,
+                        onTap: () => setState(() => _filterCategory =
+                            _filterCategory == c.id ? null : c.id),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: K.s16),
+              // ---- Expense list: standard rows, swipe to delete ----
+              if (visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
+                  child: Container(
+                    padding: const EdgeInsets.all(K.s24),
+                    decoration: BoxDecoration(
+                      color: ink.surface,
+                      borderRadius: BorderRadius.circular(K.r16),
+                    ),
+                    child: Column(
+                      children: [
+                        AppIcon(CupertinoIcons.doc_text,
+                            size: 36, color: ink.textMuted),
+                        const SizedBox(height: K.s16),
+                        Text('No expenses yet',
+                            style: theme.textTheme.headlineSmall),
+                        const SizedBox(height: K.s8),
+                        Text(
+                          'Type an expense above, or tap Add.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: ink.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: K.s16),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: ink.primary,
+                            foregroundColor: ink.onPrimary,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999)),
+                          ),
+                          onPressed: widget.onAdd,
+                          child: const Text('Add your first expense'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                GroupCard(
+                  children: [
+                    for (final e in visible)
+                      Dismissible(
+                        key: ValueKey(e.id),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          color: ink.danger,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: K.s16),
+                          child: AppIcon(CupertinoIcons.trash,
+                              size: 20, color: Colors.white),
+                        ),
+                        onDismissed: (_) => _deleteWithUndo(e),
+                        child: _ExpenseRow(
+                          expense: e,
+                          category: store.categoryById(e.categoryId),
+                          onTap: () => Navigator.of(context).push(
+                            KPageRoute(
+                              builder: (_) =>
+                                  EditPage(store: store, existing: e),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
         );
       },
     );
   }
 }
 
-String _weekday(int w) => const [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ][w - 1];
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _SummaryRow({required this.label, required this.value});
 
-String _month(int m) => const [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ][m - 1];
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: 14),
+      child: Row(
+        children: [
+          Text(label, style: theme.textTheme.bodyMedium),
+          const Spacer(),
+          Text(value,
+              style: theme.textTheme.headlineSmall?.copyWith(fontSize: 17)),
+        ],
+      ),
+    );
+  }
+}
+
+/// One standard list row: grey icon tile, title, category · date,
+/// amount, chevron. Tap to open. Nothing hidden.
+class _ExpenseRow extends StatelessWidget {
+  final Expense expense;
+  final CategoryDef category;
+  final VoidCallback onTap;
+  const _ExpenseRow({
+    required this.expense,
+    required this.category,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    final theme = Theme.of(context);
+    return PressScale(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: ink.surface2,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: AppIcon(category.icon, size: 22),
+            ),
+            const SizedBox(width: K.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    expense.note.isEmpty ? category.label : expense.note,
+                    style: theme.textTheme.bodyMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${category.label} · ${dayLabel(expense.date)}${expense.pinned ? ' · Pinned' : ''}',
+                    style: theme.textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: K.s8),
+            Text(
+              taka(expense.amount),
+              style: theme.textTheme.headlineSmall?.copyWith(fontSize: 17),
+            ),
+            const SizedBox(width: K.s4),
+            AppIcon(CupertinoIcons.chevron_right,
+                size: 16, color: ink.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _FilterChip extends StatelessWidget {
   final String label;
@@ -985,275 +1107,6 @@ class _FilterChip extends StatelessWidget {
               fontSize: 13,
               color: selected ? ink.onPrimary : ink.text,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Composer extends StatelessWidget {
-  final TextEditingController controller;
-  final FocusNode focus;
-  final bool busy;
-  final String busyLabel;
-  final double? previewAmount;
-  final String previewTitle;
-  final String selectedCategory;
-  final DateTime? chosenDate;
-  final List<String> suggestions;
-  final Future<void> Function(String) onSubmit;
-  final VoidCallback onFocusComposer;
-  final VoidCallback onPickDate;
-  final VoidCallback onClearDate;
-  final ValueChanged<String> onChooseCategory;
-  final ValueChanged<String> onApplySuggestion;
-  final ValueChanged<int> onApplyAmountChip;
-  final Store store;
-
-  const _Composer({
-    required this.controller,
-    required this.focus,
-    required this.busy,
-    required this.busyLabel,
-    required this.previewAmount,
-    required this.previewTitle,
-    required this.selectedCategory,
-    required this.chosenDate,
-    required this.suggestions,
-    required this.onSubmit,
-    required this.onFocusComposer,
-    required this.onPickDate,
-    required this.onClearDate,
-    required this.onChooseCategory,
-    required this.onApplySuggestion,
-    required this.onApplyAmountChip,
-    required this.store,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    final theme = Theme.of(context);
-    final open = focus.hasFocus || controller.text.isNotEmpty;
-    final hasPreview = previewTitle.trim().isNotEmpty || previewAmount != null;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
-        child: Container(
-          decoration: BoxDecoration(
-            color: ink.surface,
-            borderRadius: BorderRadius.circular(K.r28),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.fromLTRB(K.s16, K.s12, K.s16, K.s12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (open && hasPreview) ...[
-                Row(
-                  children: [
-                    if (previewAmount != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: ink.primarySoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          taka(previewAmount!),
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: ink.primary,
-                          ),
-                        ),
-                      ),
-                    if (previewTitle.trim().isNotEmpty) ...[
-                      const SizedBox(width: K.s8),
-                      Expanded(
-                        child: Text(
-                          previewTitle,
-                          style: theme.textTheme.bodyMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                    PressScale(
-                      onTap: onPickDate,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: ink.surface2,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SaluIcon(SaluIconKind.calendar,
-                                size: 14, color: ink.textMuted),
-                            const SizedBox(width: 4),
-                            Text(
-                              chosenDate == null
-                                  ? 'Today'
-                                  : dayLabel(chosenDate!),
-                              style: theme.textTheme.labelSmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: K.s8),
-                SizedBox(
-                  height: 34,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      for (final c in store.categories)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: PressScale(
-                            onTap: () => onChooseCategory(c.id),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: selectedCategory == c.id
-                                    ? c.ink
-                                    : ink.surface2,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                c.label,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  fontSize: 12,
-                                  color: selectedCategory == c.id
-                                      ? Colors.white
-                                      : ink.text,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (suggestions.isNotEmpty) ...[
-                  const SizedBox(height: K.s8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final s in suggestions.take(4))
-                        PressScale(
-                          onTap: () => onApplySuggestion(s),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: ink.line),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(s, style: theme.textTheme.labelMedium),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-                if (controller.text.trim().isEmpty) ...[
-                  const SizedBox(height: K.s8),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      for (final v in [20, 50, 100, 500])
-                        PressScale(
-                          onTap: () => onApplyAmountChip(v),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: ink.primarySoft,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '৳$v',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: ink.primary,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: K.s8),
-              ],
-              Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: ink.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: SaluIcon(SaluIconKind.spark,
-                        size: 18, color: ink.onPrimary),
-                  ),
-                  const SizedBox(width: K.s12),
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focus,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: onSubmit,
-                      onChanged: (_) {},
-                      decoration: InputDecoration(
-                        hintText: busy
-                            ? busyLabel
-                            : 'type in Bangla… I’ll organise it all',
-                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                          fontStyle: FontStyle.italic,
-                          color: ink.textMuted,
-                        ),
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ),
-                  if (busy)
-                    const ThinkingDots()
-                  else
-                    PressScale(
-                      onTap: () => onSubmit(controller.text),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: ink.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Icons.arrow_upward,
-                            size: 20, color: ink.onPrimary),
-                      ),
-                    ),
-                ],
-              ),
-            ],
           ),
         ),
       ),

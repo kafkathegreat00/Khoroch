@@ -3,12 +3,15 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch v6 — rebuilt from scratch in Salman's style.
+/// Khoroch v6.1 — the standard rebuild.
 ///
-/// iOS system palette, editorial typography, one emerald accent.
-/// Background is iOS system grey, cards are white, ink is near-black.
-/// The old cream/pink canvas is gone; pink survives only as a soft
-/// tint. No blue anywhere, no gradients, no glass, no neon.
+/// UX first, Apple HIG standard: one typeface (Inter, SF-like),
+/// standard sizes (large title 34, title 28, headline 17, body 17,
+/// footnote 13, caption 12), standard grouped lists, standard tab
+/// bar, standard buttons. No poster type, no stretched names, no
+/// masonry, no art banners. Palette unchanged: iOS system grey bg
+/// #F2F2F7, white cards, ink #1C1C1E, ONE emerald accent #0F5C46,
+/// soft pink tint #FDEDEC sparingly. No blue, no gradients, no glass.
 class K {
   static const double s4 = 4, s8 = 8, s12 = 12, s16 = 16;
   static const double s20 = 20, s24 = 24, s32 = 32, s48 = 48;
@@ -17,7 +20,6 @@ class K {
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration med = Duration(milliseconds: 300);
   static const Duration slow = Duration(milliseconds: 500);
-  static const Duration slower = Duration(milliseconds: 800);
 
   /// Long, calm deceleration (easeOutQuint family). Things arrive
   /// quickly, then settle — the Apple HIG feel, no bounce.
@@ -36,7 +38,7 @@ class InkTone {
   /// Emerald — the one accent. Filled shapes only.
   final Color accent, onAccent;
 
-  /// Soft pink tint — quiet fills, art highlights, selected states.
+  /// Soft pink tint — quiet fills and selected states only.
   final Color primarySoft;
 
   const InkTone({
@@ -98,38 +100,43 @@ class InkTone {
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
-/// Fraunces = the editorial serif (display, headlines, big numbers).
-/// Inter = the SF-like workhorse (body, labels, amounts in lists).
+/// Inter throughout — the SF-like workhorse. Standard iOS sizes:
+/// large title 34, title 28, headline 17, body 17, footnote 13,
+/// caption 12. Hierarchy from size/weight only, never from
+/// decoration.
 TextTheme _khorochText(ThemeData base, Color text, Color muted) {
-  final display = GoogleFonts.frauncesTextTheme(base.textTheme);
   final body = GoogleFonts.interTextTheme(base.textTheme);
   return base.textTheme.copyWith(
-    displayLarge: display.displayLarge?.copyWith(
+    displayLarge: body.displayLarge?.copyWith(
       color: text,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -0.02,
-    ),
-    displayMedium: display.displayMedium?.copyWith(
-      color: text,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -0.02,
-    ),
-    displaySmall: display.displaySmall?.copyWith(
-      color: text,
-      fontWeight: FontWeight.w600,
+      fontSize: 34,
+      fontWeight: FontWeight.w700,
       letterSpacing: -0.01,
     ),
-    headlineLarge: display.headlineLarge?.copyWith(
+    displayMedium: body.displayMedium?.copyWith(
       color: text,
-      fontWeight: FontWeight.w600,
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
       letterSpacing: -0.01,
     ),
-    headlineMedium: display.headlineMedium?.copyWith(
+    displaySmall: body.displaySmall?.copyWith(
       color: text,
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+    ),
+    headlineLarge: body.headlineLarge?.copyWith(
+      color: text,
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+    ),
+    headlineMedium: body.headlineMedium?.copyWith(
+      color: text,
+      fontSize: 22,
       fontWeight: FontWeight.w600,
     ),
-    headlineSmall: display.headlineSmall?.copyWith(
+    headlineSmall: body.headlineSmall?.copyWith(
       color: text,
+      fontSize: 17,
       fontWeight: FontWeight.w600,
     ),
     titleLarge:
@@ -138,9 +145,9 @@ TextTheme _khorochText(ThemeData base, Color text, Color muted) {
         body.titleMedium?.copyWith(color: text, fontWeight: FontWeight.w600),
     titleSmall:
         body.titleSmall?.copyWith(color: text, fontWeight: FontWeight.w600),
-    bodyLarge: body.bodyLarge?.copyWith(color: text),
-    bodyMedium: body.bodyMedium?.copyWith(color: text),
-    bodySmall: body.bodySmall?.copyWith(color: muted),
+    bodyLarge: body.bodyLarge?.copyWith(color: text, fontSize: 17),
+    bodyMedium: body.bodyMedium?.copyWith(color: text, fontSize: 17),
+    bodySmall: body.bodySmall?.copyWith(color: muted, fontSize: 15),
     labelLarge:
         body.labelLarge?.copyWith(color: text, fontWeight: FontWeight.w600),
     labelMedium:
@@ -186,9 +193,9 @@ ThemeData khorochTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: ink.text,
-      titleTextStyle: GoogleFonts.fraunces(
+      titleTextStyle: GoogleFonts.inter(
         color: ink.text,
-        fontSize: 28,
+        fontSize: 17,
         fontWeight: FontWeight.w600,
       ),
     ),
@@ -196,15 +203,15 @@ ThemeData khorochTheme(Brightness brightness) {
       filled: true,
       fillColor: ink.surface,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(K.r16),
+        borderRadius: BorderRadius.circular(K.r12),
         borderSide: BorderSide(color: ink.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(K.r16),
+        borderRadius: BorderRadius.circular(K.r12),
         borderSide: BorderSide(color: ink.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(K.r16),
+        borderRadius: BorderRadius.circular(K.r12),
         borderSide: BorderSide(color: ink.primary, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -213,11 +220,11 @@ ThemeData khorochTheme(Brightness brightness) {
       backgroundColor: ink.text,
       contentTextStyle: GoogleFonts.inter(color: ink.bg, fontSize: 15),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: ink.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r16)),
     ),
     dividerTheme: DividerThemeData(color: ink.line, thickness: 1, space: 1),
   );

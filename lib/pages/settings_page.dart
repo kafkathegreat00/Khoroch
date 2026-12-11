@@ -7,8 +7,8 @@ import '../services/groq.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion.dart';
-import '../widgets/poster.dart';
-import '../widgets/salu_icons.dart';
+import 'package:flutter/cupertino.dart';
+import '../widgets/app_icons.dart';
 
 /// Settings — English UI, grouped iOS lists. Groq key + live model
 /// chain, budget, appearance, category management, data export.
@@ -209,6 +209,7 @@ class _SettingsPageState extends State<SettingsPage> {
       animation: store,
       builder: (context, _) {
         return Scaffold(
+          appBar: AppBar(title: const Text('Settings')),
           body: SafeArea(
             child: CustomScrollView(
               slivers: [
@@ -216,22 +217,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   padding:
                       const EdgeInsets.fromLTRB(K.s24, K.s16, K.s24, K.s24),
                   sliver: SliverList.list(children: [
-                    Text(
-                      'SETTINGS',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 3,
-                        fontSize: 11,
-                        color: ink.accent,
-                      ),
-                    ),
-                    const SizedBox(height: K.s4),
-                    Text(
-                      'Make it yours.',
-                      style: theme.textTheme.displayMedium?.copyWith(
-                        fontSize: 40,
-                      ),
-                    ),
-                    const SizedBox(height: K.s24),
                     // ---- AI ----
                     _SectionTitle('AI · GROQ'),
                     _Group(children: [
@@ -249,10 +234,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SaluIcon(
+                              AppIcon(
                                 _keyOk
-                                    ? SaluIconKind.checkCircle
-                                    : SaluIconKind.error,
+                                    ? CupertinoIcons.checkmark_circle
+                                    : CupertinoIcons.exclamationmark_circle,
                                 size: 18,
                                 color: _keyOk ? ink.success : ink.danger,
                               ),
@@ -391,7 +376,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   color: ink.primary,
                                   shape: BoxShape.circle,
                                 ),
-                                child: SaluIcon(SaluIconKind.add,
+                                child: AppIcon(CupertinoIcons.plus,
                                     size: 22, color: ink.onPrimary),
                               ),
                             ),
@@ -404,7 +389,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     _SectionTitle('YOUR DATA'),
                     _Group(children: [
                       _ActionRow(
-                        icon: SaluIconKind.share,
+                        icon: CupertinoIcons.square_arrow_up,
                         label: 'Export as CSV',
                         note: 'Copied to clipboard',
                         onTap: () async {
@@ -421,7 +406,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         },
                       ),
                       _ActionRow(
-                        icon: SaluIconKind.refresh,
+                        icon: CupertinoIcons.arrow_clockwise,
                         label: 'Replay intro',
                         note: 'See the landing again',
                         onTap: () => store.replayOnboarding(),
@@ -431,13 +416,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     Center(
                       child: Column(
                         children: [
-                          const ArtImage(
-                            'assets/art/hero_poster.svg',
-                            height: 110,
-                          ),
+                          AppIcon(CupertinoIcons.doc_text,
+                              size: 28, color: ink.textMuted),
                           const SizedBox(height: K.s12),
                           Text(
-                            'Khoroch v6.0 · by Salman Groovin',
+                            'Khoroch v6.1 · by Salman Groovin',
                             style: theme.textTheme.bodySmall,
                           ),
                           const SizedBox(height: K.s4),
@@ -552,7 +535,7 @@ class _FieldRow extends StatelessWidget {
 }
 
 class _ActionRow extends StatelessWidget {
-  final SaluIconKind icon;
+  final IconData icon;
   final String label;
   final String note;
   final VoidCallback onTap;
@@ -573,7 +556,7 @@ class _ActionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: 14),
         child: Row(
           children: [
-            SaluIcon(icon, size: 20, color: ink.primary),
+            AppIcon(icon, size: 20, color: ink.primary),
             const SizedBox(width: K.s12),
             Expanded(
               child: Column(
@@ -584,7 +567,8 @@ class _ActionRow extends StatelessWidget {
                 ],
               ),
             ),
-            SaluIcon(SaluIconKind.forward, size: 18, color: ink.textMuted),
+            AppIcon(CupertinoIcons.chevron_right,
+                size: 18, color: ink.textMuted),
           ],
         ),
       ),
@@ -619,7 +603,7 @@ class _CategoryRow extends StatelessWidget {
               color: category.ink.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: SaluIcon(category.icon, size: 20, color: category.ink),
+            child: AppIcon(category.icon, size: 20),
           ),
           const SizedBox(width: K.s12),
           Expanded(
@@ -647,7 +631,7 @@ class _CategoryRow extends StatelessWidget {
             const SizedBox(width: K.s16),
             PressScale(
               onTap: onDelete,
-              child: SaluIcon(SaluIconKind.delete, size: 18, color: ink.danger),
+              child: AppIcon(CupertinoIcons.trash, size: 18, color: ink.danger),
             ),
           ],
         ],

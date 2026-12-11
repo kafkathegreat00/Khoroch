@@ -5,17 +5,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
-import 'salu_icons.dart';
+import 'app_icons.dart';
 
 double _clamp01(double v) => v.clamp(0.0, 1.0).toDouble();
 
-/// Page transition: fade + rise 24px + scale from 0.98, spring
-/// settle, faster on the way back. Motion shows where the page
-/// came from; nothing just appears.
+/// Time-aware greeting — pure, tested in test/v61_standard_test.dart.
+String greetingFor(DateTime now) {
+  final h = now.hour;
+  if (h >= 5 && h < 12) return 'Good morning';
+  if (h >= 12 && h < 17) return 'Good afternoon';
+  if (h >= 17 && h < 21) return 'Good evening';
+  return 'Good night';
+}
+
+/// Page transition: subtle fade + small rise, spring settle, faster
+/// on the way back. Motion shows where the page came from; nothing
+/// just appears, nothing showboats.
 class KPageRoute<T> extends PageRouteBuilder<T> {
   KPageRoute({required WidgetBuilder builder})
       : super(
-          transitionDuration: const Duration(milliseconds: 320),
+          transitionDuration: const Duration(milliseconds: 300),
           reverseTransitionDuration: const Duration(milliseconds: 200),
           pageBuilder: (context, animation, secondaryAnimation) =>
               builder(context),
@@ -33,13 +42,10 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
               opacity: fade,
               child: SlideTransition(
                 position: Tween<Offset>(
-                  begin: const Offset(0, 0.06),
+                  begin: const Offset(0, 0.03),
                   end: Offset.zero,
                 ).animate(settle),
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.98, end: 1.0).animate(settle),
-                  child: child,
-                ),
+                child: child,
               ),
             );
           },
@@ -51,13 +57,11 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
 class PressScale extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
   final double scale;
   const PressScale({
     super.key,
     required this.child,
     this.onTap,
-    this.onLongPress,
     this.scale = 0.97,
   });
 
@@ -72,7 +76,6 @@ class _PressScaleState extends State<PressScale> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: widget.onTap,
-      onLongPress: widget.onLongPress,
       onTapDown: (_) => setState(() => _s = widget.scale),
       onTapUp: (_) => setState(() => _s = 1),
       onTapCancel: () => setState(() => _s = 1),
@@ -86,83 +89,65 @@ class _PressScaleState extends State<PressScale> {
   }
 }
 
-/// Fade + slide in once, with a delay for stagger.
-class FadeSlideIn extends StatelessWidget {
-  final Widget child;
-  final Duration delay;
-  final double dy;
-  const FadeSlideIn({
-    super.key,
-    required this.child,
-    this.delay = Duration.zero,
-    this.dy = 14,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final totalMs = 500 + delay.inMilliseconds;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: totalMs),
-      curve: Curves.linear,
-      builder: (context, t, child) {
-        final elapsed = t * totalMs;
-        final local = _clamp01((elapsed - delay.inMilliseconds) / 500);
-        final eased = K.ease.transform(local);
-        return Opacity(
-          opacity: eased,
-          child: Transform.translate(
-            offset: Offset(0, dy * (1 - eased)),
-            child: child,
-          ),
-        );
-      },
-      child: child,
-    );
-  }
-}
-
-/// Staggered entrance for list children.
-class StaggerIn extends StatelessWidget {
-  final int index;
-  final Widget child;
-  const StaggerIn({super.key, required this.index, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeSlideIn(
-      delay: Duration(milliseconds: (index * 45).clamp(0, 360)),
-      child: child,
-    );
-  }
-}
-
-/// The word arrives letter by letter, rising.
-class RevealText extends StatelessWidget {
+/// Standard iOS section header: 13pt uppercase grey caption above
+/// a grouped card. One style, every screen.
+class SectionLabel extends StatelessWidget {
   final String text;
-  final TextStyle? style;
-  const RevealText({super.key, required this.text, this.style});
+  const SectionLabel(this.text, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    final chars = text.characters.toList();
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        for (var i = 0; i < chars.length; i++)
-          FadeSlideIn(
-            delay: Duration(milliseconds: 40 * i),
-            dy: 18,
-            child: Text(chars[i], style: style),
-          ),
-      ],
+    final ink = InkTone.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(K.s16, K.s24, K.s16, K.s8),
+      child: Text(
+        text.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: ink.textMuted,
+            ),
+      ),
     );
   }
 }
 
-/// A taka amount that rolls to its new value like an odometer.
+/// Standard grouped white card: 16px radius, no shadow, children
+/// separated by one inset divider. The app's one list container.
+class GroupCard extends StatelessWidget {
+  final List<Widget> children;
+  const GroupCard({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: K.s16),
+      decoration: BoxDecoration(
+        color: ink.surface,
+        borderRadius: BorderRadius.circular(K.r16),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 0,
+                color: ink.line,
+              ),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A taka amount that counts to its new value. Standard size only —
+/// the number is never the decoration.
 class AnimatedTaka extends StatefulWidget {
   final double value;
   final TextStyle? style;
@@ -183,7 +168,7 @@ class _AnimatedTakaState extends State<AnimatedTaka> {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: widget.value),
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 600),
       curve: K.ease,
       builder: (context, v, _) {
         final text = widget.format != null
@@ -195,38 +180,12 @@ class _AnimatedTakaState extends State<AnimatedTaka> {
   }
 }
 
-/// An emerald hairline that draws itself left to right.
-class Hairline extends StatelessWidget {
-  final Color color;
-  final double height;
-  final Duration duration;
-  const Hairline({
-    super.key,
-    required this.color,
-    this.height = 1.5,
-    this.duration = const Duration(milliseconds: 800),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: duration,
-      curve: K.ease,
-      builder: (context, t, _) => FractionallySizedBox(
-        alignment: Alignment.centerLeft,
-        widthFactor: t,
-        child: Container(height: height, color: color),
-      ),
-    );
-  }
-}
-
 /// The bottom pill: full-width primary action in the thumb zone.
+/// One primary action per screen, always labelled, always here.
 class BottomPill extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
-  final SaluIconKind? icon;
+  final IconData? icon;
   final bool enabled;
   const BottomPill({
     super.key,
@@ -259,7 +218,7 @@ class BottomPill extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[
-                    SaluIcon(icon!, size: 20, color: ink.onPrimary),
+                    AppIcon(icon!, size: 20, color: ink.onPrimary),
                     const SizedBox(width: K.s8),
                   ],
                   Text(
@@ -376,7 +335,8 @@ class _DonutPainter extends CustomPainter {
       old.progress != progress || old.slices != slices;
 }
 
-/// Week bars — a skyline. Tappable bars highlight one day.
+/// Week bars — standard chart in a card. Tappable bars highlight
+/// one day.
 class WeekBars extends StatelessWidget {
   final List<({DateTime day, double total})> days;
   final int? selected;

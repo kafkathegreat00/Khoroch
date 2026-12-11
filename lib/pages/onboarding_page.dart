@@ -1,15 +1,17 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/store.dart';
 import '../theme/tokens.dart';
+import '../widgets/app_icons.dart';
 import '../widgets/motion.dart';
-import '../widgets/poster.dart';
 
-/// First-open landing: art-led, typography-led, swipeable.
-/// Each page is a poster — big art, one big idea, one line.
-/// Last page asks the name, with Skip.
+/// First-open landing: standard iOS onboarding. Three plain
+/// pages — one thin icon in a grey circle, one 28pt title, one
+/// short line — dots, a labelled Next button, Skip top-right.
+/// Last page asks the name. No art, no posters, no big serif.
 class OnboardingPage extends StatefulWidget {
   final Store store;
   const OnboardingPage({super.key, required this.store});
@@ -48,25 +50,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    final pages = <Widget>[
-      _OnboardPoster(
-        art: 'assets/art/onboard_type.svg',
-        eyebrow: '01 — TYPE',
-        title: 'Type\nBangla.',
+    final pages = const <Widget>[
+      _OnboardPage(
+        icon: CupertinoIcons.sparkles,
+        title: 'Type in Bangla',
         body:
             'Messy, half-finished, ancholik — type it the way you say it. The AI understands.',
       ),
-      _OnboardPoster(
-        art: 'assets/art/onboard_organise.svg',
-        eyebrow: '02 — ORGANISED',
-        title: 'See it\nclearly.',
+      _OnboardPage(
+        icon: CupertinoIcons.doc_text,
+        title: 'See it clearly',
         body:
             'One long story becomes separate entries — title, category, date, amount. All done for you.',
       ),
-      _OnboardPoster(
-        art: 'assets/art/onboard_debts.svg',
-        eyebrow: '03 — DEBTS',
-        title: 'Who owes\nwhom.',
+      _OnboardPage(
+        icon: CupertinoIcons.person_2,
+        title: 'Who owes whom',
         body: 'Lend, borrow, settle — every taka accounted for, in one place.',
       ),
     ];
@@ -120,7 +119,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     Text(
                       'WHAT SHOULD I CALL YOU?',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 2.5,
+                        letterSpacing: 2,
                         fontSize: 11,
                       ),
                     ),
@@ -158,14 +157,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-class _OnboardPoster extends StatelessWidget {
-  final String art;
-  final String eyebrow;
+class _OnboardPage extends StatelessWidget {
+  final IconData icon;
   final String title;
   final String body;
-  const _OnboardPoster({
-    required this.art,
-    required this.eyebrow,
+  const _OnboardPage({
+    required this.icon,
     required this.title,
     required this.body,
   });
@@ -180,40 +177,25 @@ class _OnboardPoster extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Spacer(),
-          FadeSlideIn(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(K.r20),
-              child: Container(
-                color: ink.surface,
-                width: double.infinity,
-                height: 250,
-                child: ArtImage(art, fit: BoxFit.contain, height: 250),
-              ),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: ink.surface2,
+              shape: BoxShape.circle,
             ),
+            child: AppIcon(icon, size: 32),
           ),
-          const SizedBox(height: K.s32),
-          Text(
-            eyebrow,
-            style: theme.textTheme.labelMedium?.copyWith(
-              letterSpacing: 3,
-              fontSize: 11,
-              color: ink.accent,
-            ),
-          ),
-          const SizedBox(height: K.s8),
+          const SizedBox(height: K.s24),
           Text(
             title,
-            style: theme.textTheme.displayLarge?.copyWith(
-              fontSize: 56,
-              height: 0.95,
-            ),
+            style: theme.textTheme.displayMedium,
           ),
           const SizedBox(height: K.s16),
           Text(
             body,
             style: theme.textTheme.bodyLarge?.copyWith(
               color: ink.textMuted,
-              fontSize: 17,
               height: 1.5,
             ),
           ),

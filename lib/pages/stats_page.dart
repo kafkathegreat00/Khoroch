@@ -1,17 +1,18 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
+import '../widgets/app_icons.dart';
 import '../widgets/motion.dart';
-import '../widgets/poster.dart';
-import '../widgets/salu_icons.dart';
 
-/// Insights — the dashboard answers, not just charts:
-/// where did it go, am I on pace, what repeats.
-/// Tap a category to filter the donut; tap a day bar for that day.
+/// Insights — standard iOS cards. Donut in a card, legend as
+/// standard rows (tap one to filter, tap again to clear), week
+/// bars in a card, and the answers as standard rows. No art
+/// banners, no skyline metaphors, no poster titles.
 class StatsPage extends StatefulWidget {
   final Store store;
   const StatsPage({super.key, required this.store});
@@ -70,134 +71,137 @@ class _StatsPageState extends State<StatsPage> {
         final recurring = store.recurring;
 
         return Scaffold(
-          body: SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding:
-                      const EdgeInsets.fromLTRB(K.s24, K.s16, K.s24, K.s24),
-                  sliver: SliverList.list(children: [
-                    const ArtSectionHeader(
-                      art: 'assets/art/insights_banner.svg',
-                      eyebrow: 'Insights',
-                      title: 'The month,\nat a glance.',
-                      subtitle: 'Where it went, how fast, what repeats.',
+          appBar: AppBar(title: const Text('Insights')),
+          body: ListView(
+            padding: const EdgeInsets.only(bottom: K.s24),
+            children: [
+              // ---- Spending by category ----
+              const SectionLabel('Spending by category'),
+              if (byCat.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
+                  child: Container(
+                    padding: const EdgeInsets.all(K.s24),
+                    decoration: BoxDecoration(
+                      color: ink.surface,
+                      borderRadius: BorderRadius.circular(K.r16),
                     ),
-                    const SizedBox(height: K.s24),
-                    // Donut as art.
-                    Center(
-                      child: DonutChart(
-                        slices: shownSlices.isEmpty
-                            ? [(label: 'None', value: 1, color: ink.surface2)]
-                            : shownSlices,
-                        center: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'TOTAL',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                letterSpacing: 2.5,
-                              ),
-                            ),
-                            AnimatedTaka(
-                              value: _selectedCategoryId == null
-                                  ? total
-                                  : (shownSlices.isEmpty
-                                      ? 0
-                                      : shownSlices.first.value),
-                              style: theme.textTheme.displaySmall?.copyWith(
-                                fontSize: 32,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: K.s24),
-                    // Category legend — tap to filter.
-                    Wrap(
-                      spacing: K.s8,
-                      runSpacing: K.s8,
+                    child: Column(
                       children: [
-                        for (final e in byCat)
-                          PressScale(
-                            onTap: () => _toggleCategory(e.key),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: _selectedCategoryId == e.key
-                                    ? store.categoryById(e.key).ink
-                                    : ink.surface,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: _selectedCategoryId == e.key
-                                      ? Colors.transparent
-                                      : ink.line,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: _selectedCategoryId == e.key
-                                          ? Colors.white
-                                          : store.categoryById(e.key).ink,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '${store.categoryById(e.key).label} · ${taka(e.value)}',
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      fontSize: 13,
-                                      color: _selectedCategoryId == e.key
-                                          ? Colors.white
-                                          : ink.text,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        AppIcon(CupertinoIcons.chart_pie,
+                            size: 36, color: ink.textMuted),
+                        const SizedBox(height: K.s16),
+                        Text('No spending yet this month',
+                            style: theme.textTheme.headlineSmall),
+                        const SizedBox(height: K.s8),
+                        Text(
+                          'Add an expense from Home to see it here.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: ink.textMuted,
                           ),
+                        ),
                       ],
                     ),
-                    if (byCat.isEmpty) ...[
-                      const SizedBox(height: K.s8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(K.r20),
-                        child: Container(
-                          color: ink.surface,
-                          padding: const EdgeInsets.all(K.s24),
-                          child: Column(
+                  ),
+                )
+              else ...[
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: K.s16),
+                  padding: const EdgeInsets.all(K.s16),
+                  decoration: BoxDecoration(
+                    color: ink.surface,
+                    borderRadius: BorderRadius.circular(K.r16),
+                  ),
+                  child: Center(
+                    child: DonutChart(
+                      slices: shownSlices.isEmpty
+                          ? [(label: 'None', value: 1, color: ink.surface2)]
+                          : shownSlices,
+                      center: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'TOTAL',
+                            style: theme.textTheme.labelSmall,
+                          ),
+                          AnimatedTaka(
+                            value: _selectedCategoryId == null
+                                ? total
+                                : (shownSlices.isEmpty
+                                    ? 0
+                                    : shownSlices.first.value),
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontSize: 28,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: K.s12),
+                GroupCard(
+                  children: [
+                    for (final e in byCat)
+                      PressScale(
+                        onTap: () => _toggleCategory(e.key),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: K.s16, vertical: 12),
+                          child: Row(
                             children: [
-                              const ArtImage(
-                                'assets/art/empty.svg',
-                                height: 140,
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: store.categoryById(e.key).ink,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                              const SizedBox(height: K.s12),
+                              const SizedBox(width: K.s12),
+                              Expanded(
+                                child: Text(
+                                  store.categoryById(e.key).label,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ),
                               Text(
-                                'No spending yet this month.',
-                                style: theme.textTheme.headlineSmall,
+                                taka(e.value),
+                                style: theme.textTheme.headlineSmall
+                                    ?.copyWith(fontSize: 17),
                               ),
+                              if (_selectedCategoryId == e.key) ...[
+                                const SizedBox(width: K.s8),
+                                AppIcon(CupertinoIcons.checkmark,
+                                    size: 16, color: ink.primary),
+                              ],
                             ],
                           ),
                         ),
                       ),
-                    ],
-                    const SizedBox(height: K.s32),
-                    Text(
-                      'THE WEEK, AS A SKYLINE',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 2.5,
-                        fontSize: 11,
-                        color: ink.accent,
-                      ),
-                    ),
-                    const SizedBox(height: K.s16),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: K.s16, top: K.s8),
+                  child: Text(
+                    'Tap a category to filter the chart. Tap it again to clear.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+              // ---- This week ----
+              const SectionLabel('This week'),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: K.s16),
+                padding: const EdgeInsets.all(K.s16),
+                decoration: BoxDecoration(
+                  color: ink.surface,
+                  borderRadius: BorderRadius.circular(K.r16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     WeekBars(
                       days: days,
                       selected: _selectedDay,
@@ -217,72 +221,57 @@ class _StatsPageState extends State<StatsPage> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: K.s32),
-                    Text(
-                      'WHAT IT MEANS',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 2.5,
-                        fontSize: 11,
-                        color: ink.accent,
-                      ),
-                    ),
-                    const SizedBox(height: K.s16),
-                    _InsightRow(
-                      icon: SaluIconKind.trendUp,
-                      title: 'Daily average',
-                      value: taka(store.dailyAverageThisMonth),
-                      note: 'per day this month',
-                    ),
-                    _InsightRow(
-                      icon: SaluIconKind.wallet,
-                      title: 'Safe to spend',
-                      value: safe == null ? '—' : taka(safe),
-                      note: safe == null
-                          ? 'Set a monthly budget in Settings'
-                          : 'per day, for the rest of the month',
-                    ),
-                    _InsightRow(
-                      icon: SaluIconKind.fire,
-                      title: 'Biggest single spend',
-                      value: biggest == null ? '—' : taka(biggest.amount),
-                      note: biggest?.note ?? 'Nothing yet',
-                    ),
-                    _InsightRow(
-                      icon: SaluIconKind.repeat,
-                      title: 'Pace',
-                      value: store.monthlyBudget <= 0
-                          ? '—'
-                          : (pace > 0.02
-                              ? 'Faster than the month'
-                              : pace < -0.02
-                                  ? 'Slower than the month'
-                                  : 'Right on pace'),
-                      note: store.monthlyBudget <= 0
-                          ? 'Set a budget to see your pace'
-                          : '${(pace * 100).abs().round()}% ${pace >= 0 ? 'ahead' : 'behind'}',
-                    ),
-                    if (recurring.isNotEmpty) ...[
-                      const SizedBox(height: K.s8),
-                      Text(
-                        'REPEATS ITSELF',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          letterSpacing: 2.5,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(height: K.s12),
-                      for (final r in recurring.take(3))
-                        _InsightRow(
-                          icon: SaluIconKind.repeat,
-                          title: r.note,
-                          value: '×${r.count}',
-                          note: 'usually ${taka(r.typical)}',
-                        ),
-                    ],
-                  ]),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              // ---- What it means ----
+              const SectionLabel('What it means'),
+              GroupCard(
+                children: [
+                  _InsightRow(
+                    icon: CupertinoIcons.chart_bar,
+                    title: 'Daily average',
+                    value: taka(store.dailyAverageThisMonth),
+                    note: 'per day this month',
+                  ),
+                  _InsightRow(
+                    icon: CupertinoIcons.creditcard,
+                    title: 'Safe to spend',
+                    value: safe == null ? '—' : taka(safe),
+                    note: safe == null
+                        ? 'Set a monthly budget in Settings'
+                        : 'per day, for the rest of the month',
+                  ),
+                  _InsightRow(
+                    icon: CupertinoIcons.flame,
+                    title: 'Biggest single spend',
+                    value: biggest == null ? '—' : taka(biggest.amount),
+                    note: biggest?.note ?? 'Nothing yet',
+                  ),
+                  _InsightRow(
+                    icon: CupertinoIcons.repeat,
+                    title: 'Pace',
+                    value: store.monthlyBudget <= 0
+                        ? '—'
+                        : (pace > 0.02
+                            ? 'Faster than the month'
+                            : pace < -0.02
+                                ? 'Slower than the month'
+                                : 'Right on pace'),
+                    note: store.monthlyBudget <= 0
+                        ? 'Set a budget to see your pace'
+                        : '${(pace * 100).abs().round()}% ${pace >= 0 ? 'ahead' : 'behind'}',
+                  ),
+                  for (final r in recurring.take(3))
+                    _InsightRow(
+                      icon: CupertinoIcons.repeat,
+                      title: r.note,
+                      value: '×${r.count}',
+                      note: 'usually ${taka(r.typical)}',
+                    ),
+                ],
+              ),
+            ],
           ),
         );
       },
@@ -291,7 +280,7 @@ class _StatsPageState extends State<StatsPage> {
 }
 
 class _InsightRow extends StatelessWidget {
-  final SaluIconKind icon;
+  final IconData icon;
   final String title;
   final String value;
   final String note;
@@ -307,25 +296,17 @@ class _InsightRow extends StatelessWidget {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: K.s16),
+      padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: ink.primarySoft,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: SaluIcon(icon, size: 22, color: ink.primary),
-          ),
+          AppIcon(icon, size: 22, color: ink.textMuted),
           const SizedBox(width: K.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleMedium),
+                Text(title, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 2),
                 Text(note, style: theme.textTheme.bodySmall),
               ],
@@ -333,7 +314,7 @@ class _InsightRow extends StatelessWidget {
           ),
           Text(
             value,
-            style: theme.textTheme.headlineSmall?.copyWith(fontSize: 20),
+            style: theme.textTheme.headlineSmall?.copyWith(fontSize: 17),
           ),
         ],
       ),

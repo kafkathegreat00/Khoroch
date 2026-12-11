@@ -2,7 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import '../widgets/salu_icons.dart';
+import '../widgets/app_icons.dart';
 
 /// A category has its own ink colour — colour is how you recognise
 /// it, not decoration. Built-ins ship with the app; the AI and the
@@ -23,7 +23,7 @@ class CategoryDef {
   });
 
   Color get ink => Color(inkValue);
-  SaluIconKind get icon => iconForName(iconName);
+  IconData get icon => iconForCategory(iconName);
 
   CategoryDef copyWith({String? label, String? iconName, int? inkValue}) =>
       CategoryDef(
@@ -51,50 +51,7 @@ class CategoryDef {
       );
 }
 
-SaluIconKind iconForName(String name) {
-  switch (name) {
-    case 'transport':
-      return SaluIconKind.transport;
-    case 'food':
-      return SaluIconKind.food;
-    case 'groceries':
-      return SaluIconKind.groceries;
-    case 'home':
-      return SaluIconKind.home;
-    case 'mobile':
-      return SaluIconKind.mobile;
-    case 'study':
-      return SaluIconKind.study;
-    case 'health':
-      return SaluIconKind.health;
-    case 'gaming':
-      return SaluIconKind.gaming;
-    case 'hangout':
-      return SaluIconKind.hangout;
-    case 'smoking':
-      return SaluIconKind.smoking;
-    case 'shopping':
-      return SaluIconKind.shopping;
-    case 'gift':
-      return SaluIconKind.gift;
-    case 'travel':
-      return SaluIconKind.travel;
-    case 'bills':
-      return SaluIconKind.receipt;
-    case 'clothes':
-      return SaluIconKind.clothes;
-    case 'fitness':
-      return SaluIconKind.fitness;
-    case 'pet':
-      return SaluIconKind.pet;
-    case 'work':
-      return SaluIconKind.work;
-    case 'heart':
-      return SaluIconKind.heart;
-    default:
-      return SaluIconKind.receipt;
-  }
-}
+IconData iconForName(String name) => iconForCategory(name);
 
 const builtinCategories = <CategoryDef>[
   CategoryDef(
@@ -161,8 +118,16 @@ const builtinCategories = <CategoryDef>[
 
 /// Ink palette handed out to AI/user-created categories.
 const categoryInkPalette = <int>[
-  0xFF9C4221, 0xFF276749, 0xFF975A16, 0xFF97266D, 0xFF702459,
-  0xFF556B2F, 0xFF8A3324, 0xFF6B5B3E, 0xFF7A3B2E, 0xFF4C6428,
+  0xFF9C4221,
+  0xFF276749,
+  0xFF975A16,
+  0xFF97266D,
+  0xFF702459,
+  0xFF556B2F,
+  0xFF8A3324,
+  0xFF6B5B3E,
+  0xFF7A3B2E,
+  0xFF4C6428,
 ];
 
 String slugifyCategory(String label) {
@@ -372,8 +337,18 @@ String dayLabel(DateTime d) {
   if (diff == 1) return 'Yesterday';
   if (diff == -1) return 'Tomorrow';
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   final year = d.year == now.year ? '' : ' ${d.year}';
   return '${d.day} ${months[d.month - 1]}$year';

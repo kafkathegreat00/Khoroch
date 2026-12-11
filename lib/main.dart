@@ -8,8 +8,6 @@ import 'pages/home_page.dart';
 import 'pages/onboarding_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
-import 'widgets/motion.dart';
-import 'widgets/poster.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,9 +70,8 @@ class _KhorochAppState extends State<KhorochApp> {
   }
 }
 
-/// Splash: the poster art fades in first, then the wordmark rises
-/// letter by letter, the emerald full stop lands, the hairline
-/// draws itself. Then the app crossfades in. Never a blank flash.
+/// Splash: standard and quiet — the wordmark, one line, then the
+/// app. No art, no letter-by-letter reveal, no waiting around.
 class _SplashGate extends StatefulWidget {
   final Store store;
   const _SplashGate({required this.store});
@@ -93,9 +90,8 @@ class _SplashGateState extends State<_SplashGate> {
     super.didChangeDependencies();
     if (_timerSet) return;
     _timerSet = true;
-    final reduce = MediaQuery.disableAnimationsOf(context);
     _timer = Timer(
-      Duration(milliseconds: reduce ? 450 : 1600),
+      const Duration(milliseconds: 800),
       () {
         if (mounted) setState(() => _done = true);
       },
@@ -113,16 +109,9 @@ class _SplashGateState extends State<_SplashGate> {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return AnimatedSwitcher(
-      duration: K.slow,
+      duration: K.med,
       switchInCurve: K.ease,
       switchOutCurve: K.ease,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween(begin: 0.985, end: 1.0).animate(animation),
-          child: child,
-        ),
-      ),
       child: _done && widget.store.loaded
           ? (widget.store.onboarded
               ? HomePage(key: const ValueKey('home'), store: widget.store)
@@ -137,94 +126,23 @@ class _SplashGateState extends State<_SplashGate> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Spacer(flex: 3),
-                      FadeSlideIn(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(K.r20),
-                          child: const SizedBox(
-                            height: 180,
-                            width: double.infinity,
-                            child: ArtImage(
-                              'assets/art/hero_poster.svg',
-                              fit: BoxFit.cover,
-                              height: 180,
-                            ),
-                          ),
+                      Text(
+                        'Khoroch',
+                        style: theme.textTheme.displayLarge?.copyWith(
+                          fontSize: 34,
                         ),
                       ),
-                      const SizedBox(height: K.s24),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          RevealText(
-                            text: 'Khoroch',
-                            style: theme.textTheme.displayLarge?.copyWith(
-                              fontSize: 72,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 13),
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: const Duration(milliseconds: 900),
-                              curve: Curves.linear,
-                              builder: (context, t, child) {
-                                final pop = K.spring.transform(
-                                  ((t - 0.55) / 0.45)
-                                      .clamp(0.0, 1.0)
-                                      .toDouble(),
-                                );
-                                return Transform.scale(
-                                  scale: pop,
-                                  child: Container(
-                                    width: 13,
-                                    height: 13,
-                                    decoration: BoxDecoration(
-                                      color: ink.accent,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: K.s24),
-                      Hairline(color: ink.text, height: 1.5),
-                      const SizedBox(height: K.s16),
-                      FadeSlideIn(
-                        delay: const Duration(milliseconds: 650),
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              const TextSpan(
-                                text: 'Type it in Bangla. See it ',
-                              ),
-                              TextSpan(
-                                text: 'clearly',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontSize: 19,
-                                  fontStyle: FontStyle.italic,
-                                  color: ink.accent,
-                                ),
-                              ),
-                              const TextSpan(text: '.'),
-                            ],
-                          ),
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: ink.textMuted,
-                            fontSize: 17,
-                          ),
+                      const SizedBox(height: K.s8),
+                      Text(
+                        'Type it in Bangla. See it clearly.',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: ink.textMuted,
                         ),
                       ),
                       const Spacer(flex: 4),
-                      FadeSlideIn(
-                        delay: const Duration(milliseconds: 900),
-                        child: Text(
-                          'Expenses and debts, in your own words.',
-                          style: theme.textTheme.bodySmall,
-                        ),
+                      Text(
+                        'Expenses and debts, in your own words.',
+                        style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: K.s32),
                     ],

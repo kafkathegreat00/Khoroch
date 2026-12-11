@@ -1,16 +1,17 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/store.dart';
 import '../theme/tokens.dart';
+import 'app_icons.dart';
 import 'motion.dart';
-import 'salu_icons.dart';
 
-/// Category chips in a wrapping grid — colour is identity:
-/// unselected, a quiet white chip with the category's ink on the
-/// icon; selected, the chip fills with that ink. "+ New" creates
-/// a category inline.
+/// Category chips — standard pills. Unselected: white chip, ink
+/// icon and label. Selected: emerald fill, white icon and label.
+/// One colour per state, no colour per category, no decoration.
+/// "+ New" creates a category inline.
 class CategoryPicker extends StatefulWidget {
   final Store store;
   final String selectedId;
@@ -67,7 +68,8 @@ class _CategoryPickerState extends State<CategoryPicker> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: widget.selectedId == c.id ? c.ink : ink.surface,
+                    color:
+                        widget.selectedId == c.id ? ink.primary : ink.surface,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: widget.selectedId == c.id
@@ -78,17 +80,19 @@ class _CategoryPickerState extends State<CategoryPicker> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SaluIcon(
+                      AppIcon(
                         c.icon,
                         size: 18,
-                        color: widget.selectedId == c.id ? Colors.white : c.ink,
+                        color: widget.selectedId == c.id
+                            ? ink.onPrimary
+                            : ink.text,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         c.label,
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: widget.selectedId == c.id
-                              ? Colors.white
+                              ? ink.onPrimary
                               : ink.text,
                         ),
                       ),
@@ -111,7 +115,7 @@ class _CategoryPickerState extends State<CategoryPicker> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SaluIcon(SaluIconKind.add, size: 18, color: ink.primary),
+                    AppIcon(CupertinoIcons.plus, size: 18, color: ink.primary),
                     const SizedBox(width: 6),
                     Text(
                       'New',
@@ -150,7 +154,7 @@ class _CategoryPickerState extends State<CategoryPicker> {
                     color: ink.primary,
                     shape: BoxShape.circle,
                   ),
-                  child: SaluIcon(SaluIconKind.check,
+                  child: AppIcon(CupertinoIcons.check_mark,
                       size: 20, color: ink.onPrimary),
                 ),
               ),

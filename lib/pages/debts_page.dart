@@ -1,17 +1,18 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
+import '../widgets/app_icons.dart';
 import '../widgets/motion.dart';
-import '../widgets/poster.dart';
-import '../widgets/salu_icons.dart';
 
-/// Who owes whom — one loud number (the net), then people.
-/// Person names in huge type, a thin settle line under each.
-/// Settle a whole person in one tap, undo from the toast.
+/// Debts — standard iOS list. One summary card, one labelled
+/// "Add debt" button that opens a clear form, one person per card
+/// with a labelled "Settle" button. No huge poster type, no art,
+/// no hidden actions. Settle asks first, and can be undone.
 class DebtsPage extends StatefulWidget {
   final Store store;
   const DebtsPage({super.key, required this.store});
@@ -131,196 +132,156 @@ class _DebtsPageState extends State<DebtsPage> {
         }
         final net = store.totalOwedToMe - store.totalIOwe;
         return Scaffold(
-          body: SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(K.s24, K.s16, K.s24, 0),
-                  sliver: SliverList.list(children: [
-                    const ArtSectionHeader(
-                      art: 'assets/art/debts_banner.svg',
-                      eyebrow: 'Debts',
-                      title: 'Who owes\nwhom.',
-                      subtitle:
-                          'Lend, borrow, settle — every taka accounted for.',
+          appBar: AppBar(
+            title: const Text('Debts'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _showForm = !_showForm);
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIcon(
+                      _showForm ? CupertinoIcons.xmark : CupertinoIcons.plus,
+                      size: 18,
+                      color: ink.primary,
                     ),
-                    const SizedBox(height: K.s24),
-                    // The net, in huge type.
+                    const SizedBox(width: 2),
+                    Text(_showForm ? 'Close' : 'Add debt',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: ink.primary,
+                          fontSize: 17,
+                        )),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.only(bottom: K.s24),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      net >= 0 ? 'COMING BACK' : 'GOING OUT',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 2.5,
-                        fontSize: 11,
-                        color: ink.accent,
+                      net >= 0 ? 'Coming back' : 'Going out',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ink.textMuted,
                       ),
                     ),
                     const SizedBox(height: K.s4),
                     AnimatedTaka(
                       value: net.abs(),
-                      style: theme.textTheme.displayLarge?.copyWith(
-                        fontSize: 64,
-                        height: 1,
-                      ),
+                      style: theme.textTheme.displayLarge,
                     ),
-                    const SizedBox(height: K.s8),
+                    const SizedBox(height: K.s4),
                     Text(
                       'You are owed ${taka(store.totalOwedToMe)} · You owe ${taka(store.totalIOwe)}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: ink.textMuted,
-                      ),
+                      style: theme.textTheme.bodySmall,
                     ),
-                    const SizedBox(height: K.s24),
-                    Hairline(color: ink.accent, height: 2),
-                    const SizedBox(height: K.s24),
-                    Row(
+                  ],
+                ),
+              ),
+              if (_showForm) ...[
+                const SectionLabel('New debt'),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: K.s16),
+                  padding: const EdgeInsets.all(K.s16),
+                  decoration: BoxDecoration(
+                    color: ink.surface,
+                    borderRadius: BorderRadius.circular(K.r16),
+                  ),
+                  child: _DebtForm(
+                    person: _person,
+                    amount: _amount,
+                    note: _note,
+                    direction: _direction,
+                    onDirection: (d) => setState(() => _direction = d),
+                    onSave: _addDebt,
+                    onCancel: () => setState(() => _showForm = false),
+                  ),
+                ),
+              ],
+              const SectionLabel('People'),
+              if (people.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
+                  child: Container(
+                    padding: const EdgeInsets.all(K.s24),
+                    decoration: BoxDecoration(
+                      color: ink.surface,
+                      borderRadius: BorderRadius.circular(K.r16),
+                    ),
+                    child: Column(
                       children: [
+                        AppIcon(CupertinoIcons.person_2,
+                            size: 36, color: ink.textMuted),
+                        const SizedBox(height: K.s16),
+                        Text('No open debts',
+                            style: theme.textTheme.headlineSmall),
+                        const SizedBox(height: K.s8),
                         Text(
-                          'PEOPLE',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            letterSpacing: 2.5,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const Spacer(),
-                        PressScale(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _showForm = !_showForm);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: ink.primary,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SaluIcon(
-                                  _showForm
-                                      ? SaluIconKind.close
-                                      : SaluIconKind.add,
-                                  size: 16,
-                                  color: ink.onPrimary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _showForm ? 'Close' : 'Add debt',
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: ink.onPrimary,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          'Tap Add debt to lend or borrow.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: ink.textMuted,
                           ),
                         ),
                       ],
                     ),
-                    if (_showForm) ...[
-                      const SizedBox(height: K.s16),
-                      _DebtForm(
-                        person: _person,
-                        amount: _amount,
-                        note: _note,
-                        direction: _direction,
-                        onDirection: (d) => setState(() => _direction = d),
-                        onSave: _addDebt,
-                      ),
-                    ],
-                    const SizedBox(height: K.s16),
-                  ]),
-                ),
-                if (people.isEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(K.s24, 0, K.s24, K.s24),
-                    sliver: SliverList.list(children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(K.r20),
-                        child: Container(
-                          color: ink.surface,
-                          padding: const EdgeInsets.all(K.s24),
-                          child: Column(
-                            children: [
-                              const ArtImage(
-                                'assets/art/empty.svg',
-                                height: 150,
-                              ),
-                              const SizedBox(height: K.s16),
-                              Text(
-                                'No open debts.',
-                                style: theme.textTheme.headlineSmall,
-                              ),
-                              const SizedBox(height: K.s8),
-                              Text(
-                                'Lend someone money or borrow some —\nit will live here.',
-                                textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                for (final entry in people.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                        left: K.s16, right: K.s16, bottom: K.s12),
+                    child: _PersonCard(
+                      person: entry.key,
+                      debts: entry.value,
+                      onSettle: () => _settle(entry.key, entry.value),
+                      onDelete: (d) async {
+                        await store.removeDebt(d.id);
+                        _snack('Debt deleted', onUndo: () => store.addDebt(d));
+                      },
+                    ),
+                  ),
+              if (settled.isNotEmpty) ...[
+                const SectionLabel('Settled'),
+                GroupCard(
+                  children: [
+                    for (final d in settled)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: K.s16, vertical: 12),
+                        child: Row(
+                          children: [
+                            AppIcon(CupertinoIcons.checkmark_circle,
+                                size: 20, color: ink.textMuted),
+                            const SizedBox(width: K.s12),
+                            Expanded(
+                              child: Text(
+                                '${d.person} · ${taka(d.amount)}',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: ink.textMuted,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            Text(
+                              dayLabel(d.date),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
-                    ]),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(K.s24, 0, K.s24, K.s24),
-                    sliver: SliverList.list(children: [
-                      for (final entry in people.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: K.s16),
-                          child: _PersonCard(
-                            person: entry.key,
-                            debts: entry.value,
-                            onSettle: () => _settle(entry.key, entry.value),
-                            onDelete: (d) async {
-                              await store.removeDebt(d.id);
-                              _snack('Debt deleted',
-                                  onUndo: () => store.addDebt(d));
-                            },
-                          ),
-                        ),
-                      if (settled.isNotEmpty) ...[
-                        const SizedBox(height: K.s8),
-                        Text(
-                          'SETTLED',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            letterSpacing: 2.5,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(height: K.s12),
-                        for (final d in settled)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: K.s8),
-                            child: Row(
-                              children: [
-                                SaluIcon(SaluIconKind.checkCircle,
-                                    size: 18, color: ink.accent),
-                                const SizedBox(width: K.s8),
-                                Expanded(
-                                  child: Text(
-                                    '${d.person} · ${taka(d.amount)}',
-                                    style: theme.textTheme.bodyMedium
-                                        ?.copyWith(color: ink.textMuted),
-                                  ),
-                                ),
-                                Text(
-                                  dayLabel(d.date),
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ]),
-                  ),
+                  ],
+                ),
               ],
-            ),
+            ],
           ),
         );
       },
@@ -352,28 +313,20 @@ class _PersonCard extends StatelessWidget {
         .fold<double>(0, (s, d) => s + d.amount);
     final net = owedToMe - iOwe;
     return Container(
-      padding: const EdgeInsets.all(K.s16),
       decoration: BoxDecoration(
         color: ink.surface,
-        borderRadius: BorderRadius.circular(K.r20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(K.r16),
       ),
+      padding: const EdgeInsets.all(K.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(
                   person,
-                  style: theme.textTheme.displaySmall?.copyWith(fontSize: 32),
+                  style: theme.textTheme.headlineSmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -390,10 +343,7 @@ class _PersonCard extends StatelessWidget {
           const SizedBox(height: K.s4),
           Text(
             net >= 0 ? 'owes you' : 'you owe',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: ink.textMuted,
-              fontStyle: FontStyle.italic,
-            ),
+            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: K.s12),
           for (final d in debts)
@@ -411,40 +361,27 @@ class _PersonCard extends StatelessWidget {
                     taka(d.amount),
                     style: theme.textTheme.bodyMedium,
                   ),
-                  const SizedBox(width: K.s8),
+                  const SizedBox(width: K.s12),
                   PressScale(
                     onTap: () => onDelete(d),
-                    child: SaluIcon(SaluIconKind.delete,
+                    child: AppIcon(CupertinoIcons.trash,
                         size: 18, color: ink.danger),
                   ),
                 ],
               ),
             ),
           const SizedBox(height: K.s8),
-          Hairline(color: ink.accent, height: 1.5),
-          const SizedBox(height: K.s12),
-          PressScale(
-            onTap: onSettle,
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: ink.primary,
-                borderRadius: BorderRadius.circular(999),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ink.primary,
+                foregroundColor: ink.onPrimary,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999)),
               ),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SaluIcon(SaluIconKind.check, size: 18, color: ink.onPrimary),
-                  const SizedBox(width: K.s8),
-                  Text(
-                    'Settle with $person',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: ink.onPrimary,
-                    ),
-                  ),
-                ],
-              ),
+              onPressed: onSettle,
+              child: Text('Settle with $person'),
             ),
           ),
         ],
@@ -460,6 +397,7 @@ class _DebtForm extends StatelessWidget {
   final DebtDirection direction;
   final ValueChanged<DebtDirection> onDirection;
   final VoidCallback onSave;
+  final VoidCallback onCancel;
   const _DebtForm({
     required this.person,
     required this.amount,
@@ -467,22 +405,18 @@ class _DebtForm extends StatelessWidget {
     required this.direction,
     required this.onDirection,
     required this.onSave,
+    required this.onCancel,
   });
 
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(K.s16),
-      decoration: BoxDecoration(
-        color: ink.surface,
-        borderRadius: BorderRadius.circular(K.r20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Segmented<DebtDirection>(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: Segmented<DebtDirection>(
             options: const [
               (DebtDirection.owedToMe, 'They owe me'),
               (DebtDirection.iOwe, 'I owe them'),
@@ -490,61 +424,71 @@ class _DebtForm extends StatelessWidget {
             selected: direction,
             onChanged: onDirection,
           ),
-          const SizedBox(height: K.s24),
-          Text('PERSON',
-              style: theme.textTheme.labelMedium?.copyWith(
-                letterSpacing: 2.5,
-                fontSize: 11,
-              )),
-          const SizedBox(height: K.s8),
-          TextField(
-            controller: person,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(hintText: 'Rahim'),
-          ),
-          const SizedBox(height: K.s20),
-          Text('AMOUNT',
-              style: theme.textTheme.labelMedium?.copyWith(
-                letterSpacing: 2.5,
-                fontSize: 11,
-              )),
-          const SizedBox(height: K.s8),
-          TextField(
-            controller: amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(hintText: '500'),
-          ),
-          const SizedBox(height: K.s20),
-          Text('NOTE',
-              style: theme.textTheme.labelMedium?.copyWith(
-                letterSpacing: 2.5,
-                fontSize: 11,
-              )),
-          const SizedBox(height: K.s8),
-          TextField(
-            controller: note,
-            decoration: const InputDecoration(hintText: 'Optional'),
-          ),
-          const SizedBox(height: K.s24),
-          PressScale(
-            onTap: onSave,
-            child: Container(
-              height: 52,
-              decoration: BoxDecoration(
-                color: ink.primary,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'Save debt',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: ink.onPrimary,
+        ),
+        const SizedBox(height: K.s24),
+        Text('PERSON',
+            style: theme.textTheme.labelMedium?.copyWith(
+              letterSpacing: 2,
+              fontSize: 11,
+            )),
+        const SizedBox(height: K.s8),
+        TextField(
+          controller: person,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'Rahim'),
+        ),
+        const SizedBox(height: K.s20),
+        Text('AMOUNT',
+            style: theme.textTheme.labelMedium?.copyWith(
+              letterSpacing: 2,
+              fontSize: 11,
+            )),
+        const SizedBox(height: K.s8),
+        TextField(
+          controller: amount,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(hintText: '500'),
+        ),
+        const SizedBox(height: K.s20),
+        Text('NOTE',
+            style: theme.textTheme.labelMedium?.copyWith(
+              letterSpacing: 2,
+              fontSize: 11,
+            )),
+        const SizedBox(height: K.s8),
+        TextField(
+          controller: note,
+          decoration: const InputDecoration(hintText: 'Optional'),
+        ),
+        const SizedBox(height: K.s24),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999)),
                 ),
+                onPressed: onCancel,
+                child: const Text('Cancel'),
               ),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(width: K.s12),
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ink.primary,
+                  foregroundColor: ink.onPrimary,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999)),
+                ),
+                onPressed: onSave,
+                child: const Text('Save debt'),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
