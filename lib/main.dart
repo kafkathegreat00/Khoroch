@@ -203,12 +203,11 @@ class _SplashGateState extends State<_SplashGate> {
                           TextSpan(
                             children: [
                               const TextSpan(
-                                text: 'Speak Bangla. See it ',
+                                text: 'Type it in Bangla. See it ',
                               ),
                               TextSpan(
                                 text: 'clearly',
-                                style: theme.textTheme.headlineSmall
-                                    ?.copyWith(
+                                style: theme.textTheme.headlineSmall?.copyWith(
                                   fontSize: 19,
                                   fontStyle: FontStyle.italic,
                                   color: ink.accent,

@@ -227,8 +227,7 @@ class _EditPageState extends State<EditPage> {
                                     fontWeight: FontWeight.w700,
                                     color: _pinned ? cat.ink : ink.textMuted,
                                   ),
-                                  child:
-                                      Text(_pinned ? 'Pinned' : 'Pin'),
+                                  child: Text(_pinned ? 'Pinned' : 'Pin'),
                                 ),
                               ],
                             ),
@@ -239,17 +238,16 @@ class _EditPageState extends State<EditPage> {
                   ),
                   Expanded(
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                          K.s24, K.s24, K.s24, K.s24),
+                      padding:
+                          const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, K.s24),
                       children: [
                         StaggerIn(
                           index: 0,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('AMOUNT',
-                                  style: theme.textTheme.labelSmall),
-                              const SizedBox(height: K.s4),
+                              Text('AMOUNT', style: theme.textTheme.labelSmall),
+                              const SizedBox(height: K.s8),
                               _Shake(
                                 tick: _shakeTick,
                                 child: _DigitAmountField(
@@ -271,7 +269,7 @@ class _EditPageState extends State<EditPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: K.s32),
+                        const SizedBox(height: K.s24),
                         StaggerIn(
                           index: 1,
                           child: Column(
@@ -279,6 +277,7 @@ class _EditPageState extends State<EditPage> {
                             children: [
                               Text('WHAT FOR?',
                                   style: theme.textTheme.labelSmall),
+                              const SizedBox(height: K.s8),
                               TextField(
                                 controller: _note,
                                 textCapitalization:
@@ -297,7 +296,7 @@ class _EditPageState extends State<EditPage> {
                                     ? const SizedBox.shrink()
                                     : Padding(
                                         padding:
-                                            const EdgeInsets.only(top: K.s12),
+                                            const EdgeInsets.only(top: K.s4),
                                         child: SizedBox(
                                           height: 48,
                                           child: ListView.separated(
@@ -317,9 +316,9 @@ class _EditPageState extends State<EditPage> {
                                                 },
                                                 child: Container(
                                                   alignment: Alignment.center,
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                          horizontal: K.s16),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: K.s16),
                                                   decoration: BoxDecoration(
                                                     color: ink.surface,
                                                     borderRadius:
@@ -356,7 +355,7 @@ class _EditPageState extends State<EditPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: K.s32),
+                        const SizedBox(height: K.s24),
                         StaggerIn(
                           index: 2,
                           child: Column(
@@ -381,7 +380,7 @@ class _EditPageState extends State<EditPage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: K.s12),
+                              const SizedBox(height: K.s8),
                               CategoryGrid(
                                 store: widget.store,
                                 selectedId: _categoryId,
@@ -393,23 +392,21 @@ class _EditPageState extends State<EditPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: K.s32),
+                        const SizedBox(height: K.s24),
                         StaggerIn(
                           index: 3,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('WHEN',
-                                  style: theme.textTheme.labelSmall),
-                              const SizedBox(height: K.s12),
+                              Text('WHEN', style: theme.textTheme.labelSmall),
+                              const SizedBox(height: K.s8),
                               Row(
                                 children: [
                                   _DateChip(
                                     label: 'Today',
                                     selected: _isSameDay(_date, now),
                                     color: cat.ink,
-                                    onTap: () =>
-                                        setState(() => _date = now),
+                                    onTap: () => setState(() => _date = now),
                                   ),
                                   const SizedBox(width: K.s8),
                                   _DateChip(
@@ -437,10 +434,8 @@ class _EditPageState extends State<EditPage> {
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
-                                            SaluIcon(
-                                                SaluIconKind.calendar,
-                                                size: 18,
-                                                color: ink.textMuted),
+                                            SaluIcon(SaluIconKind.calendar,
+                                                size: 18, color: ink.textMuted),
                                             const SizedBox(width: K.s8),
                                             Flexible(
                                               child: AnimatedSwitcher(
@@ -453,8 +448,7 @@ class _EditPageState extends State<EditPage> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontWeight:
-                                                        FontWeight.w700,
+                                                    fontWeight: FontWeight.w700,
                                                     color: ink.text,
                                                   ),
                                                 ),
@@ -577,7 +571,11 @@ class _DigitAmountField extends StatelessWidget {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     final len = controller.text.length;
-    final size = len > 7 ? 40.0 : len > 5 ? 48.0 : 56.0;
+    final size = len > 7
+        ? 40.0
+        : len > 5
+            ? 48.0
+            : 56.0;
     final style = theme.textTheme.displayLarge!.copyWith(
       fontSize: size,
       height: 1.15,
@@ -597,8 +595,7 @@ class _DigitAmountField extends StatelessWidget {
           child: TextField(
             controller: controller,
             autofocus: autofocus,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
               LengthLimitingTextInputFormatter(10),

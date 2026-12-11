@@ -108,8 +108,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _keyStatus = result.error ??
           (result.model != null && result.model!.isNotEmpty
               ? 'Connected — working model: ${prettyModel(result.model!)} '
-                  '(${result.model}). Bangla voice will be understood properly.'
-              : 'Groq is connected. Bangla voice will be understood properly.');
+                  '(${result.model}). Typed Bangla will be understood properly.'
+              : 'Groq is connected. Typed Bangla will be understood properly.');
     });
   }
 
@@ -146,8 +146,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('PREFERENCES',
-                          style: theme.textTheme.labelSmall),
+                      Text('PREFERENCES', style: theme.textTheme.labelSmall),
                       const SizedBox(height: K.s4),
                       RevealText(
                         text: 'Settings.',
@@ -162,8 +161,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your name',
-                          style: theme.textTheme.headlineMedium),
+                      Text('Your name', style: theme.textTheme.headlineMedium),
                       const SizedBox(height: K.s16),
                       Row(
                         children: [
@@ -183,8 +181,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             onTap: () => store.setUserName(_name.text),
                             child: Container(
                               height: 52,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: K.s24),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: K.s24),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: ink.primary,
@@ -222,17 +220,15 @@ class _SettingsPageState extends State<SettingsPage> {
                           AnimatedSwitcher(
                             duration: K.med,
                             child: store.groqApiKey.isEmpty
-                                ? const SizedBox.shrink(
-                                    key: ValueKey('none'))
+                                ? const SizedBox.shrink(key: ValueKey('none'))
                                 : Container(
                                     key: const ValueKey('set'),
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: K.s12, vertical: K.s4),
                                     decoration: BoxDecoration(
-                                      color: ink.success
-                                          .withValues(alpha: 0.12),
-                                      borderRadius:
-                                          BorderRadius.circular(999),
+                                      color:
+                                          ink.success.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -333,9 +329,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 height: 52,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: _testing
-                                      ? ink.surface2
-                                      : ink.primary,
+                                  color: _testing ? ink.surface2 : ink.primary,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: AnimatedSwitcher(
@@ -349,8 +343,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                             SizedBox(
                                               width: 18,
                                               height: 18,
-                                              child:
-                                                  CircularProgressIndicator(
+                                              child: CircularProgressIndicator(
                                                 strokeWidth: 2.4,
                                                 color: ink.textMuted,
                                               ),
@@ -388,26 +381,23 @@ class _SettingsPageState extends State<SettingsPage> {
                             : Padding(
                                 padding: const EdgeInsets.only(top: K.s16),
                                 child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     SaluIcon(
                                       _keyOk
                                           ? SaluIconKind.checkCircle
                                           : SaluIconKind.error,
                                       size: 19,
-                                      color:
-                                          _keyOk ? ink.success : ink.danger,
+                                      color: _keyOk ? ink.success : ink.danger,
                                     ),
                                     const SizedBox(width: K.s8),
                                     Expanded(
                                       child: Text(
                                         _keyStatus!,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                          color: _keyOk
-                                              ? ink.success
-                                              : ink.danger,
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color:
+                                              _keyOk ? ink.success : ink.danger,
                                         ),
                                       ),
                                     ),
@@ -454,8 +444,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             onTap: _saveBudget,
                             child: Container(
                               height: 52,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: K.s24),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: K.s24),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: ink.primary,
@@ -532,8 +522,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         const SizedBox(height: K.s8),
                         GrowBar(
-                          fraction:
-                              store.monthTotal / store.monthlyBudget,
+                          fraction: store.monthTotal / store.monthlyBudget,
                           color: store.budgetPaceDelta > 0.08
                               ? ink.danger
                               : ink.primary,
@@ -551,8 +540,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Appearance',
-                          style: theme.textTheme.headlineMedium),
+                      Text('Appearance', style: theme.textTheme.headlineMedium),
                       const SizedBox(height: K.s16),
                       Segmented<ThemeMode>(
                         options: const [
@@ -581,8 +569,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your data',
-                          style: theme.textTheme.headlineMedium),
+                      Text('Your data', style: theme.textTheme.headlineMedium),
                       const SizedBox(height: K.s16),
                       PressScale(
                         onTap: () async {
@@ -734,8 +721,7 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                       for (final value in categoryInkPalette)
                         PressScale(
                           shrink: 0.88,
-                          onTap: () =>
-                              setSheetState(() => inkValue = value),
+                          onTap: () => setSheetState(() => inkValue = value),
                           child: SizedBox(
                             width: 48,
                             height: 48,
@@ -771,24 +757,23 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                       if (cat.id != 'other')
                         PressScale(
                           onTap: () async {
-                            final messenger =
-                                ScaffoldMessenger.of(context);
+                            final messenger = ScaffoldMessenger.of(context);
                             await widget.store.deleteCategory(cat.id);
                             if (sheetContext.mounted) {
                               Navigator.of(sheetContext).pop(false);
                             }
                             messenger.showSnackBar(
                               SnackBar(
-                                content: Text(
-                                    '${cat.label} deleted — its expenses '
-                                    'moved to Other'),
+                                content:
+                                    Text('${cat.label} deleted — its expenses '
+                                        'moved to Other'),
                               ),
                             );
                           },
                           child: Container(
                             height: 52,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: K.s24),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: K.s24),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: ink.surface,
@@ -804,8 +789,8 @@ class _CategoriesSectionState extends State<_CategoriesSection> {
                         onTap: () => Navigator.of(sheetContext).pop(true),
                         child: Container(
                           height: 52,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: K.s32),
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: K.s32),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ink.primary,

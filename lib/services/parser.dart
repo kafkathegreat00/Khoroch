@@ -1,7 +1,7 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import '../models/expense.dart';
 
-/// One thing the user said, understood. An utterance can produce
+/// One thing the user typed, understood. An utterance can produce
 /// several of these (multiple expenses, a debt, a correction...).
 enum EntryKind { expense, debt }
 
@@ -32,8 +32,16 @@ class ParsedEntry {
 }
 
 const _banglaDigits = {
-  '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4',
-  '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9',
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
 };
 
 const _numberWords = <String, double>{
@@ -113,48 +121,155 @@ const _categoryKeywords = <String, List<String>>{
     'khaon', 'khaici', 'khaisi', 'khailam',
     'biryani', 'বিরিয়ানি', 'burger', 'pizza', 'hotel', 'restaurant',
     'nasta', 'নাস্তা', 'breakfast', 'lunch', 'dinner', 'meal', 'snacks',
-    'fuchka', 'ফুচকা', 'singara', 'সিঙ্গারা', 'puri', 'পুরি', 'samosa', 'juice', 'cake', 'misti',
+    'fuchka', 'ফুচকা', 'singara', 'সিঙ্গারা', 'puri', 'পুরি', 'samosa', 'juice',
+    'cake', 'misti',
   ],
   'groceries': [
-    'bazar', 'বাজার', 'groceries', 'grocery', 'chal', 'চাল', 'dim',
-    'ডিম', 'mach', 'মাছ', 'murgi', 'মুরগি', 'shobji', 'সবজি', 'tel',
-    'তেল', 'alu', 'peyaj', 'dudh', 'milk',
+    'bazar',
+    'বাজার',
+    'groceries',
+    'grocery',
+    'chal',
+    'চাল',
+    'dim',
+    'ডিম',
+    'mach',
+    'মাছ',
+    'murgi',
+    'মুরগি',
+    'shobji',
+    'সবজি',
+    'tel',
+    'তেল',
+    'alu',
+    'peyaj',
+    'dudh',
+    'milk',
   ],
   'home': [
-    'basha', 'বাসা', 'rent', 'current bill', 'বিদ্যুৎ',
-    'gas bill', 'pani bill', 'mess', 'মেস', 'khala', 'খালা',
-    'electricity', 'water bill',
+    'basha',
+    'বাসা',
+    'rent',
+    'current bill',
+    'বিদ্যুৎ',
+    'gas bill',
+    'pani bill',
+    'mess',
+    'মেস',
+    'khala',
+    'খালা',
+    'electricity',
+    'water bill',
   ],
   'mobile': [
-    'recharge', 'রিচার্জ', 'flexiload', 'mb', 'internet', 'wifi',
-    'wi-fi', 'mobile', 'মোবাইল', 'sim', 'data pack', 'minutes',
+    'recharge',
+    'রিচার্জ',
+    'flexiload',
+    'mb',
+    'internet',
+    'wifi',
+    'wi-fi',
+    'mobile',
+    'মোবাইল',
+    'sim',
+    'data pack',
+    'minutes',
   ],
   'study': [
-    'boi', 'বই', 'khata', 'খাতা', 'class', 'ক্লাস', 'exam', 'পরীক্ষা',
-    'fee', 'ফি', 'photocopy', 'print', 'college', 'কলেজ', 'tuition',
-    'book', 'notebook', 'pen',
+    'boi',
+    'বই',
+    'khata',
+    'খাতা',
+    'class',
+    'ক্লাস',
+    'exam',
+    'পরীক্ষা',
+    'fee',
+    'ফি',
+    'photocopy',
+    'print',
+    'college',
+    'কলেজ',
+    'tuition',
+    'book',
+    'notebook',
+    'pen',
   ],
   'health': [
-    'oshudh', 'ওষুধ', 'doctor', 'ডাক্তার', 'pharmacy', 'ফার্মেসি',
-    'medicine', 'hospital', 'হাসপাতাল', 'treatment',
+    'oshudh',
+    'ওষুধ',
+    'doctor',
+    'ডাক্তার',
+    'pharmacy',
+    'ফার্মেসি',
+    'medicine',
+    'hospital',
+    'হাসপাতাল',
+    'treatment',
   ],
   'gaming': [
-    'game', 'গেম', 'blood strike', 'diamond', 'topup', 'top up',
-    'top-up', 'pubg', 'free fire', 'steam', 'gaming',
+    'game',
+    'গেম',
+    'blood strike',
+    'diamond',
+    'topup',
+    'top up',
+    'top-up',
+    'pubg',
+    'free fire',
+    'steam',
+    'gaming',
   ],
   'hangout': [
-    'adda', 'আড্ডা', 'bondhu', 'বন্ধু', 'cinema', 'movie', 'সিনেমা',
-    'ghura', 'ঘোরা', 'trip', 'hangout',
+    'adda',
+    'আড্ডা',
+    'bondhu',
+    'বন্ধু',
+    'cinema',
+    'movie',
+    'সিনেমা',
+    'ghura',
+    'ঘোরা',
+    'trip',
+    'hangout',
   ],
   'smoking': [
-    'cigarette', 'cigarettes', 'sigaret', 'সিগারেট', 'biri', 'বিড়ি',
+    'cigarette',
+    'cigarettes',
+    'sigaret',
+    'সিগারেট',
+    'biri',
+    'বিড়ি',
     'smoke',
   ],
   'shopping': [
-    'shopping', 'kinakata', 'কেনাকাটা', 'shirt', 'শার্ট', 'pant',
-    'pants', 't-shirt', 'tshirt', 'jama', 'জামা', 'juta', 'জুতা',
-    'shoes', 'shoe', 'sneaker', 'clothes', 'dress', 'watch', 'ghori',
-    'bag', 'sunglass', 'perfume', 'bike', 'বাইক', 'motorcycle', 'মোটরসাইকেল',
+    'shopping',
+    'kinakata',
+    'কেনাকাটা',
+    'shirt',
+    'শার্ট',
+    'pant',
+    'pants',
+    't-shirt',
+    'tshirt',
+    'jama',
+    'জামা',
+    'juta',
+    'জুতা',
+    'shoes',
+    'shoe',
+    'sneaker',
+    'clothes',
+    'dress',
+    'watch',
+    'ghori',
+    'bag',
+    'sunglass',
+    'perfume',
+    'bike',
+    'বাইক',
+    'motorcycle',
+    'মোটরসাইকেল',
   ],
   'gift': ['gift', 'upohar', 'উপহার'],
 };
@@ -174,9 +289,21 @@ String normalizeDigits(String input) {
 String applyCorrections(String text) {
   final lower = text.toLowerCase();
   final markers = [
-    'na na na', 'na na', 'no no no', 'no no', 'actually', 'sorry',
-    'wait wait', 'mane na', 'bhul hoise', 'bhul', 'thik kore',
-    'না না না', 'না না', 'আসলে', 'ভুল',
+    'na na na',
+    'na na',
+    'no no no',
+    'no no',
+    'actually',
+    'sorry',
+    'wait wait',
+    'mane na',
+    'bhul hoise',
+    'bhul',
+    'thik kore',
+    'না না না',
+    'না না',
+    'আসলে',
+    'ভুল',
   ];
   var cut = -1;
   var cutLen = 0;
@@ -227,9 +354,16 @@ double? extractAmount(String text) {
   }
   final words = cleaned.toLowerCase().split(RegExp(r'\s+'));
   const scales = <String, double>{
-    'লক্ষ': 100000, 'লাখ': 100000, 'lakh': 100000, 'lokkho': 100000,
-    'কোটি': 10000000, 'crore': 10000000, 'koti': 10000000,
-    'হাজার': 1000, 'hajar': 1000, 'thousand': 1000,
+    'লক্ষ': 100000,
+    'লাখ': 100000,
+    'lakh': 100000,
+    'lokkho': 100000,
+    'কোটি': 10000000,
+    'crore': 10000000,
+    'koti': 10000000,
+    'হাজার': 1000,
+    'hajar': 1000,
+    'thousand': 1000,
   };
   // Indian/Bangla grouping: "ek hajar eksho egaro" =
   // (1 x 1000) + 100 + 11 = 1111. "arai hajar" = 2500,
@@ -279,8 +413,8 @@ String extractCategoryId(String text) {
       // Bangla keywords have no word boundaries to lean on.
       final isAscii = kw.codeUnits.every((c) => c < 128);
       if (isAscii) {
-        final pattern = RegExp(
-            r'(?<![a-z])' + RegExp.escape(kw) + r'(?![a-z])');
+        final pattern =
+            RegExp(r'(?<![a-z])' + RegExp.escape(kw) + r'(?![a-z])');
         if (pattern.hasMatch(lower)) return entry.key;
       } else if (lower.contains(kw)) {
         return entry.key;
@@ -293,51 +427,106 @@ String extractCategoryId(String text) {
 /// Gregorian month names: English, abbreviations, Bangla script
 /// and romanised Bangla.
 const _monthNames = <String, int>{
-  'january': 1, 'jan': 1, 'february': 2, 'feb': 2,
-  'march': 3, 'mar': 3, 'april': 4, 'apr': 4, 'may': 5,
-  'june': 6, 'jun': 6, 'july': 7, 'jul': 7,
-  'august': 8, 'aug': 8, 'september': 9, 'sept': 9, 'sep': 9,
-  'october': 10, 'oct': 10, 'november': 11, 'nov': 11,
-  'december': 12, 'dec': 12,
-  'জানুয়ারি': 1, 'জানুয়ারী': 1, 'januyari': 1, 'janwari': 1,
-  'ফেব্রুয়ারি': 2, 'ফেব্রুয়ারী': 2, 'februyari': 2,
-  'মার্চ': 3, 'এপ্রিল': 4, 'মে': 5, 'জুন': 6, 'জুলাই': 7,
-  'আগস্ট': 8, 'সেপ্টেম্বর': 9, 'অক্টোবর': 10, 'নভেম্বর': 11,
-  'ডিসেম্বর': 12, 'disembor': 12, 'decembor': 12,
+  'january': 1,
+  'jan': 1,
+  'february': 2,
+  'feb': 2,
+  'march': 3,
+  'mar': 3,
+  'april': 4,
+  'apr': 4,
+  'may': 5,
+  'june': 6,
+  'jun': 6,
+  'july': 7,
+  'jul': 7,
+  'august': 8,
+  'aug': 8,
+  'september': 9,
+  'sept': 9,
+  'sep': 9,
+  'october': 10,
+  'oct': 10,
+  'november': 11,
+  'nov': 11,
+  'december': 12,
+  'dec': 12,
+  'জানুয়ারি': 1,
+  'জানুয়ারী': 1,
+  'januyari': 1,
+  'janwari': 1,
+  'ফেব্রুয়ারি': 2,
+  'ফেব্রুয়ারী': 2,
+  'februyari': 2,
+  'মার্চ': 3,
+  'এপ্রিল': 4,
+  'মে': 5,
+  'জুন': 6,
+  'জুলাই': 7,
+  'আগস্ট': 8,
+  'সেপ্টেম্বর': 9,
+  'অক্টোবর': 10,
+  'নভেম্বর': 11,
+  'ডিসেম্বর': 12,
+  'disembor': 12,
+  'decembor': 12,
 };
 
 /// Bangla calendar months -> (Gregorian month, day it starts).
 /// "5 boishakh" is about 18 April; the year closest to today wins.
 const _banglaCalendarMonths = <String, (int, int)>{
-  'boishakh': (4, 14), 'বৈশাখ': (4, 14),
-  'joishtho': (5, 15), 'jyoishtho': (5, 15), 'জ্যৈষ্ঠ': (5, 15),
-  'ashar': (6, 15), 'আষাঢ়': (6, 15),
-  'srabon': (7, 16), 'shrabon': (7, 16), 'শ্রাবণ': (7, 16),
-  'bhadro': (8, 16), 'ভাদ্র': (8, 16),
-  'ashwin': (9, 16), 'ashshin': (9, 16), 'আশ্বিন': (9, 16),
-  'kartik': (10, 17), 'কার্তিক': (10, 17),
-  'ogrohayon': (11, 16), 'agrahayan': (11, 16), 'অগ্রহায়ণ': (11, 16),
-  'poush': (12, 16), 'পৌষ': (12, 16),
-  'magh': (1, 15), 'মাঘ': (1, 15),
-  'falgun': (2, 14), 'ফাল্গুন': (2, 14),
-  'chaitro': (3, 15), 'choitro': (3, 15), 'চৈত্র': (3, 15),
+  'boishakh': (4, 14),
+  'বৈশাখ': (4, 14),
+  'joishtho': (5, 15),
+  'jyoishtho': (5, 15),
+  'জ্যৈষ্ঠ': (5, 15),
+  'ashar': (6, 15),
+  'আষাঢ়': (6, 15),
+  'srabon': (7, 16),
+  'shrabon': (7, 16),
+  'শ্রাবণ': (7, 16),
+  'bhadro': (8, 16),
+  'ভাদ্র': (8, 16),
+  'ashwin': (9, 16),
+  'ashshin': (9, 16),
+  'আশ্বিন': (9, 16),
+  'kartik': (10, 17),
+  'কার্তিক': (10, 17),
+  'ogrohayon': (11, 16),
+  'agrahayan': (11, 16),
+  'অগ্রহায়ণ': (11, 16),
+  'poush': (12, 16),
+  'পৌষ': (12, 16),
+  'magh': (1, 15),
+  'মাঘ': (1, 15),
+  'falgun': (2, 14),
+  'ফাল্গুন': (2, 14),
+  'chaitro': (3, 15),
+  'choitro': (3, 15),
+  'চৈত্র': (3, 15),
 };
 
 /// Number words that can name a day ("tin tarikh", "dui din age").
 final _dayWords = <String, int>{
   for (final e in _numberWords.entries)
-    if (e.value >= 1 &&
-        e.value <= 31 &&
-        e.value == e.value.roundToDouble())
+    if (e.value >= 1 && e.value <= 31 && e.value == e.value.roundToDouble())
       e.key: e.value.toInt(),
-  'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
-  'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
-  'eleven': 11, 'twelve': 12,
+  'one': 1,
+  'two': 2,
+  'three': 3,
+  'four': 4,
+  'five': 5,
+  'six': 6,
+  'seven': 7,
+  'eight': 8,
+  'nine': 9,
+  'ten': 10,
+  'eleven': 11,
+  'twelve': 12,
 };
 
 String _alternation(Iterable<String> words) {
-  final sorted = words.toList()
-    ..sort((a, b) => b.length.compareTo(a.length));
+  final sorted = words.toList()..sort((a, b) => b.length.compareTo(a.length));
   return sorted.map(RegExp.escape).join('|');
 }
 
@@ -356,8 +545,7 @@ const _dayDigitPattern = r'(?:[1-9]|[12][0-9]|3[01])';
 /// Optional explicit year after a month-day. A year directly
 /// followed by taka/tk is money ("5 december 2025 taka cha"),
 /// not a year, so it is left for the amount parser.
-const _yearPattern =
-    r'(?:\s*,?\s*((?:19|20)\d{2})(?!\s*(?:taka|tk|টাকা)))?';
+const _yearPattern = r'(?:\s*,?\s*((?:19|20)\d{2})(?!\s*(?:taka|tk|টাকা)))?';
 const _yearStripPattern =
     r'(?:\s*,?\s*(?:(?:19|20)\d{2})(?!\s*(?:taka|tk|টাকা)))?';
 
@@ -417,8 +605,7 @@ String _stripDatePhrases(String text) {
         caseSensitive: false),
     // Relative day words, longest first so gotokal/agamikal are
     // consumed whole, never as kalke/kal.
-    RegExp(
-        r'(?<![a-z])(?:goto|গত)\s+(?:porshu|পরশু(?:দিন)?)(?![a-z])',
+    RegExp(r'(?<![a-z])(?:goto|গত)\s+(?:porshu|পরশু(?:দিন)?)(?![a-z])',
         caseSensitive: false),
     RegExp(
         r'(?<![a-z0-9])(?:day after tomorrow|day before yesterday|'
@@ -504,17 +691,15 @@ DateTime extractDate(String text, {DateTime? now}) {
   }
 
   // Day + month: "5 December", "pach december", "৫ ডিসেম্বর".
-  match = RegExp(
-          '(?<![a-z0-9])($_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
-          '\\s+(?:$_tarikhPattern\\s+)?'
-          '($_monthPattern|$_banglaMonthPattern)(?:ের|তে|ে)?'
-          '$_yearPattern(?![a-z0-9])')
-      .firstMatch(lower);
+  match =
+      RegExp('(?<![a-z0-9])($_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
+              '\\s+(?:$_tarikhPattern\\s+)?'
+              '($_monthPattern|$_banglaMonthPattern)(?:ের|তে|ে)?'
+              '$_yearPattern(?![a-z0-9])')
+          .firstMatch(lower);
   if (match != null) {
     final day = dayValue(match.group(1)!);
-    final year = match.group(3) == null
-        ? null
-        : int.tryParse(match.group(3)!);
+    final year = match.group(3) == null ? null : int.tryParse(match.group(3)!);
     if (day != null && day >= 1 && day <= 31) {
       final resolved = resolveMonth(match.group(2)!, day, year);
       if (resolved != null) return resolved;
@@ -522,17 +707,14 @@ DateTime extractDate(String text, {DateTime? now}) {
   }
 
   // Month + day: "December 5", "December er 5 tarikh".
-  match = RegExp(
-          '(?<![a-z0-9])($_monthPattern|$_banglaMonthPattern)'
+  match = RegExp('(?<![a-z0-9])($_monthPattern|$_banglaMonthPattern)'
           '(?:ের|তে|ে)?\\s+(?:er\\s+|এর\\s+)?'
           '($_dayDigitPattern|$_dayWordPattern)(?:st|nd|rd|th)?'
           '(?:\\s*$_tarikhPattern)?$_yearPattern(?![a-z0-9])')
       .firstMatch(lower);
   if (match != null) {
     final day = dayValue(match.group(2)!);
-    final year = match.group(3) == null
-        ? null
-        : int.tryParse(match.group(3)!);
+    final year = match.group(3) == null ? null : int.tryParse(match.group(3)!);
     if (day != null && day >= 1 && day <= 31) {
       final resolved = resolveMonth(match.group(1)!, day, year);
       if (resolved != null) return resolved;
@@ -579,8 +761,7 @@ DateTime extractDate(String text, {DateTime? now}) {
   if (hasAny(['ajke', 'aaj', 'আজকে', 'আজ', 'today'])) return today;
 
   // "2 din age", "dui soptaho age", "3 days ago", "2 din pore".
-  match = RegExp(
-          '(?<![a-z0-9])(\\d+|$_dayWordPattern)\\s*'
+  match = RegExp('(?<![a-z0-9])(\\d+|$_dayWordPattern)\\s*'
           '(din|দিন|days?|soptaho|সপ্তাহ|weeks?|mash|মাস|months?)\\s*'
           '(age|ago|আগে|por|pore|পরে|later)(?![a-z])')
       .firstMatch(lower);
@@ -588,16 +769,16 @@ DateTime extractDate(String text, {DateTime? now}) {
     final n = dayValue(match.group(1)!) ?? 0;
     final unit = match.group(2)!;
     final dir = match.group(3)!;
-    final future = dir == 'por' || dir == 'pore' || dir == 'পরে' ||
-        dir == 'later';
+    final future =
+        dir == 'por' || dir == 'pore' || dir == 'পরে' || dir == 'later';
     final sign = future ? 1 : -1;
     if (unit == 'mash' || unit == 'মাস' || unit.startsWith('month')) {
       return clampDay(today.year, today.month + sign * n, today.day);
     }
-    final per = (unit == 'soptaho' || unit == 'সপ্তাহ' ||
-            unit.startsWith('week'))
-        ? 7
-        : 1;
+    final per =
+        (unit == 'soptaho' || unit == 'সপ্তাহ' || unit.startsWith('week'))
+            ? 7
+            : 1;
     return today.add(Duration(days: sign * n * per));
   }
 
@@ -651,7 +832,7 @@ final _noteFiller = <String>{
   'আজকে', 'আজ', 'গতকাল', 'কালকে', 'সকালে', 'দুপুরে', 'বিকেলে', 'রাতে',
   'কিনতে', 'কিনলাম', 'কিনছি', 'লাগছে', 'লেগেছে', 'প্রায়', 'প্রায়', 'আমার',
   'হইছে', 'হয়েছে', 'গেছে', 'দিছি', 'নিছি', 'খাইছি', 'জন্য', 'থেকে',
-  // number words (amounts spoken, not written)
+  // number words (amounts typed in words, not digits)
   'der', 'arai', 'hajar', 'হাজার', 'thousand', 'sho', 'শো',
   'লক্ষ', 'লাখ', 'কোটি', 'lakh', 'lokkho', 'crore', 'koti', 'lac',
   ..._monthNames.keys,
@@ -661,45 +842,92 @@ final _noteFiller = <String>{
 /// Banglish/Bangla item words -> the tidy English title word.
 /// Proper nouns are deliberately absent: they pass through as-is.
 const _noteWords = <String, String>{
-  'cha': 'Tea', 'চা': 'Tea',
-  'cigarette': 'Cigarette', 'cigarettes': 'Cigarette',
-  'sigaret': 'Cigarette', 'সিগারেট': 'Cigarette',
-  'biri': 'Biri', 'বিড়ি': 'Biri',
-  'rickshaw': 'Rickshaw', 'riksha': 'Rickshaw', 'রিকশা': 'Rickshaw',
-  'bus': 'Bus', 'বাস': 'Bus',
-  'cng': 'CNG', 'সিএনজি': 'CNG',
-  'gari': 'Car', 'গাড়ি': 'Car',
-  'bhara': 'fare', 'vara': 'fare', 'ভাড়া': 'fare',
-  'bazar': 'Groceries', 'বাজার': 'Groceries',
-  'oshudh': 'Medicine', 'ওষুধ': 'Medicine',
-  'boi': 'Book', 'বই': 'Book',
-  'khata': 'Notebook', 'খাতা': 'Notebook',
-  'nasta': 'Breakfast', 'নাস্তা': 'Breakfast',
-  'khabar': 'Meal', 'খাবার': 'Meal',
-  'basha': 'Home', 'বাসা': 'Home',
-  'khala': 'Khala', 'খালা': 'Khala',
-  'mess': 'Mess', 'মেস': 'Mess',
-  'recharge': 'Recharge', 'রিচার্জ': 'Recharge',
-  'wifi': 'Wi-Fi', 'sim': 'SIM', 'mb': 'MB',
-  'clg': 'College', 'college': 'College', 'singara': 'Singara',
-  'puri': 'Puri', 'shirt': 'Shirt', 'pant': 'Pant',
-  'bkash': 'bKash', 'nagad': 'Nagad', 'pathao': 'Pathao',
-  'uber': 'Uber', 'pubg': 'PUBG',
-  'topup': 'Top-up', 'top-up': 'Top-up',
-  'adda': 'Adda', 'আড্ডা': 'Adda',
-  'bondhu': 'Friends', 'বন্ধু': 'Friends',
-  'upohar': 'Gift', 'উপহার': 'Gift',
-  'jama': 'Clothes', 'জামা': 'Clothes',
-  'juta': 'Shoes', 'জুতা': 'Shoes',
-  'dim': 'Eggs', 'ডিম': 'Eggs',
-  'mach': 'Fish', 'মাছ': 'Fish',
-  'murgi': 'Chicken', 'মুরগি': 'Chicken',
-  'chal': 'Rice', 'চাল': 'Rice',
+  'cha': 'Tea',
+  'চা': 'Tea',
+  'cigarette': 'Cigarette',
+  'cigarettes': 'Cigarette',
+  'sigaret': 'Cigarette',
+  'সিগারেট': 'Cigarette',
+  'biri': 'Biri',
+  'বিড়ি': 'Biri',
+  'rickshaw': 'Rickshaw',
+  'riksha': 'Rickshaw',
+  'রিকশা': 'Rickshaw',
+  'bus': 'Bus',
+  'বাস': 'Bus',
+  'cng': 'CNG',
+  'সিএনজি': 'CNG',
+  'gari': 'Car',
+  'গাড়ি': 'Car',
+  'bhara': 'fare',
+  'vara': 'fare',
+  'ভাড়া': 'fare',
+  'bazar': 'Groceries',
+  'বাজার': 'Groceries',
+  'oshudh': 'Medicine',
+  'ওষুধ': 'Medicine',
+  'boi': 'Book',
+  'বই': 'Book',
+  'khata': 'Notebook',
+  'খাতা': 'Notebook',
+  'nasta': 'Breakfast',
+  'নাস্তা': 'Breakfast',
+  'khabar': 'Meal',
+  'খাবার': 'Meal',
+  'basha': 'Home',
+  'বাসা': 'Home',
+  'khala': 'Khala',
+  'খালা': 'Khala',
+  'mess': 'Mess',
+  'মেস': 'Mess',
+  'recharge': 'Recharge',
+  'রিচার্জ': 'Recharge',
+  'wifi': 'Wi-Fi',
+  'sim': 'SIM',
+  'mb': 'MB',
+  'clg': 'College',
+  'college': 'College',
+  'singara': 'Singara',
+  'puri': 'Puri',
+  'shirt': 'Shirt',
+  'pant': 'Pant',
+  'bkash': 'bKash',
+  'nagad': 'Nagad',
+  'pathao': 'Pathao',
+  'uber': 'Uber',
+  'pubg': 'PUBG',
+  'topup': 'Top-up',
+  'top-up': 'Top-up',
+  'adda': 'Adda',
+  'আড্ডা': 'Adda',
+  'bondhu': 'Friends',
+  'বন্ধু': 'Friends',
+  'upohar': 'Gift',
+  'উপহার': 'Gift',
+  'jama': 'Clothes',
+  'জামা': 'Clothes',
+  'juta': 'Shoes',
+  'জুতা': 'Shoes',
+  'dim': 'Eggs',
+  'ডিম': 'Eggs',
+  'mach': 'Fish',
+  'মাছ': 'Fish',
+  'murgi': 'Chicken',
+  'মুরগি': 'Chicken',
+  'chal': 'Rice',
+  'চাল': 'Rice',
   'dudh': 'Milk',
   'misti': 'Sweets',
-  'ar': '&', 'and': '&',
-  'বাইক': 'Bike', 'মোটরসাইকেল': 'Motorcycle', 'মোবাইল': 'Mobile', 'ফোন': 'Phone', 'ল্যাপটপ': 'Laptop',
-  'কম্পিউটার': 'Computer', 'বিল': 'Bill', 'কফি': 'Coffee',
+  'ar': '&',
+  'and': '&',
+  'বাইক': 'Bike',
+  'মোটরসাইকেল': 'Motorcycle',
+  'মোবাইল': 'Mobile',
+  'ফোন': 'Phone',
+  'ল্যাপটপ': 'Laptop',
+  'কম্পিউটার': 'Computer',
+  'বিল': 'Bill',
+  'কফি': 'Coffee',
 };
 
 const _smallWords = {'for', 'with', 'of', 'to', 'from', 'in', 'on', '&'};
@@ -717,8 +945,7 @@ String cleanNote(String text) {
   final stripped = normalizeDigits(_stripDatePhrases(corrected))
       // amounts: 120, 1.5k, 500 taka, ৳500, ordinals: 3rd
       .replaceAll(
-          RegExp(
-              r'৳?\s*\d+(?:\.\d+)?\s*(?:st|nd|rd|th|k|taka|tk|টাকা)?\b',
+          RegExp(r'৳?\s*\d+(?:\.\d+)?\s*(?:st|nd|rd|th|k|taka|tk|টাকা)?\b',
               caseSensitive: false),
           ' ')
       .replaceAll(RegExp(r'[.,;:!?()\[\]{}"“”]'), ' ');
@@ -755,9 +982,7 @@ String cleanNote(String text) {
     for (var i = 0; i < kept.length; i++)
       if (i > 0 && _smallWords.contains(kept[i].toLowerCase()))
         kept[i].toLowerCase()
-      else if (i == 0 &&
-          kept[i].length > 1 &&
-          kept[i] == kept[i].toLowerCase())
+      else if (i == 0 && kept[i].length > 1 && kept[i] == kept[i].toLowerCase())
         kept[i][0].toUpperCase() + kept[i].substring(1)
       else
         kept[i],
@@ -767,8 +992,8 @@ String cleanNote(String text) {
 String _titleWord(String word) {
   // Keep words that already carry casing (bKash, Wi-Fi, iPhone,
   // a name typed with capitals) exactly as they are.
-  final hasInnerCapital = word.length > 1 &&
-      word.substring(1).contains(RegExp(r'[A-Z]'));
+  final hasInnerCapital =
+      word.length > 1 && word.substring(1).contains(RegExp(r'[A-Z]'));
   if (hasInnerCapital) return word;
   final lower = word.toLowerCase();
   if (_smallWords.contains(lower)) return lower;
@@ -776,9 +1001,8 @@ String _titleWord(String word) {
   // handled by the map; cash-out -> Cash-Out.
   return lower
       .split('-')
-      .map((part) => part.isEmpty
-          ? part
-          : part[0].toUpperCase() + part.substring(1))
+      .map((part) =>
+          part.isEmpty ? part : part[0].toUpperCase() + part.substring(1))
       .join('-');
 }
 
@@ -814,9 +1038,28 @@ String _titleWord(String word) {
   var person = 'Someone';
   final words = text.split(RegExp(r'\s+'));
   const fillers = {
-    'ami', 'ajke', 'aaj', 'taka', 'tk', 'dhar', 'dilam', 'nilam',
-    'ke', 'er', 'kach', 'kache', 'theke', 'amar', 'pabe', 'pai',
-    'i', 'owe', 'lent', 'borrowed', 'from', 'to',
+    'ami',
+    'ajke',
+    'aaj',
+    'taka',
+    'tk',
+    'dhar',
+    'dilam',
+    'nilam',
+    'ke',
+    'er',
+    'kach',
+    'kache',
+    'theke',
+    'amar',
+    'pabe',
+    'pai',
+    'i',
+    'owe',
+    'lent',
+    'borrowed',
+    'from',
+    'to',
   };
   for (var i = 0; i < words.length; i++) {
     final w = words[i].replaceAll(RegExp('[^A-Za-zঀ-৿]'), '');
@@ -847,20 +1090,33 @@ String _titleWord(String word) {
 /// Handles corrections, multiple expenses ("120 rickshaw ar 50 cha"),
 /// Bangla digits/words, dates and simple debts.
 /// Regional/dialectal Bangla (ancholik) -> standard forms the
-/// parser already understands. Whisper may transcribe dialect
-/// faithfully ("teka", "khaisi", "koilam"); normalise before
-/// parsing so a regional speaker is never dropped.
+/// parser already understands ("teka", "khaisi", "koilam");
+/// normalise before parsing so a regional typer is never dropped.
 const _dialectWords = <String, String>{
-  'teka': 'taka', 'tyaka': 'taka', 'tika': 'taka',
-  'khaisi': 'khawa', 'khaici': 'khawa', 'khailam': 'khawa',
-  'khaon': 'khawa', 'khaichi': 'khawa',
-  'geci': 'gelam', 'jaisi': 'gelam',
-  'korci': 'korlam', 'koilam': 'korlam', 'koirsi': 'korlam',
-  'disi': 'dilam', 'dichi': 'dilam',
-  'nisi': 'nilam', 'nichi': 'nilam',
-  'aisi': 'ailam', 'aichi': 'ailam',
-  'bara': 'bhara', 'bada': 'bhara', 'bhada': 'bhara',
-  'bazaar': 'bazar', 'bajare': 'bazar',
+  'teka': 'taka',
+  'tyaka': 'taka',
+  'tika': 'taka',
+  'khaisi': 'khawa',
+  'khaici': 'khawa',
+  'khailam': 'khawa',
+  'khaon': 'khawa',
+  'khaichi': 'khawa',
+  'geci': 'gelam',
+  'jaisi': 'gelam',
+  'korci': 'korlam',
+  'koilam': 'korlam',
+  'koirsi': 'korlam',
+  'disi': 'dilam',
+  'dichi': 'dilam',
+  'nisi': 'nilam',
+  'nichi': 'nilam',
+  'aisi': 'ailam',
+  'aichi': 'ailam',
+  'bara': 'bhara',
+  'bada': 'bhara',
+  'bhada': 'bhara',
+  'bazaar': 'bazar',
+  'bajare': 'bazar',
 };
 
 String normalizeDialect(String text) {

@@ -14,7 +14,6 @@ import '../widgets/category_picker.dart';
 import '../widgets/motion.dart';
 import 'debts_page.dart';
 import 'edit_page.dart';
-import 'listening_page.dart';
 import 'settings_page.dart';
 import 'stats_page.dart';
 import '../widgets/salu_icons.dart';
@@ -108,7 +107,8 @@ class _FloatingNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
-    final items = <({SaluIconKind icon, SaluIconKind activeIcon, String label})>[
+    final items =
+        <({SaluIconKind icon, SaluIconKind activeIcon, String label})>[
       (icon: SaluIconKind.home, activeIcon: SaluIconKind.home, label: 'Home'),
       (
         icon: SaluIconKind.debts,
@@ -241,18 +241,46 @@ bool _looksLikeCommand(String text) {
   if (t.isEmpty) return false;
   if (t.contains('?')) return true;
   const starts = [
-    'delete', 'remove', 'edit', 'change', 'update', 'pin', 'unpin',
-    'set ', 'show', 'list', 'how much', 'how many', 'total', 'undo',
-    'mark', 'settle', 'add category', 'create category', 'rename',
-    'move', 'make it', 'koto', 'kototaka', 'koto taka',
+    'delete',
+    'remove',
+    'edit',
+    'change',
+    'update',
+    'pin',
+    'unpin',
+    'set ',
+    'show',
+    'list',
+    'how much',
+    'how many',
+    'total',
+    'undo',
+    'mark',
+    'settle',
+    'add category',
+    'create category',
+    'rename',
+    'move',
+    'make it',
+    'koto',
+    'kototaka',
+    'koto taka',
   ];
   for (final s in starts) {
     if (t.startsWith(s)) return true;
   }
   const contains = [
-    'delete last', 'remove last', 'last expense', 'budget set',
-    'set budget', 'how much did', 'how much have', 'ajke koto',
-    'ei mashe koto', 'this month on', 'spent on',
+    'delete last',
+    'remove last',
+    'last expense',
+    'budget set',
+    'set budget',
+    'how much did',
+    'how much have',
+    'ajke koto',
+    'ei mashe koto',
+    'this month on',
+    'spent on',
   ];
   for (final s in contains) {
     if (t.contains(s)) return true;
@@ -332,8 +360,8 @@ class _DashboardState extends State<_Dashboard> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: ink.bg,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(K.r28)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r28)),
         title: Text('Do this?', style: theme.textTheme.headlineMedium),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -346,16 +374,14 @@ class _DashboardState extends State<_Dashboard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SaluIcon(
-                      a.destructive
-                          ? SaluIconKind.delete
-                          : SaluIconKind.spark,
+                      a.destructive ? SaluIconKind.delete : SaluIconKind.spark,
                       size: 20,
                       color: a.destructive ? ink.danger : ink.primary,
                     ),
                     const SizedBox(width: K.s12),
                     Expanded(
-                        child: Text(a.summary,
-                            style: theme.textTheme.bodyMedium)),
+                        child:
+                            Text(a.summary, style: theme.textTheme.bodyMedium)),
                   ],
                 ),
               ),
@@ -389,8 +415,8 @@ class _DashboardState extends State<_Dashboard> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: ink.bg,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(K.r28)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r28)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,8 +426,8 @@ class _DashboardState extends State<_Dashboard> {
               height: 48,
               decoration:
                   BoxDecoration(color: ink.primary, shape: BoxShape.circle),
-              child: SaluIcon(SaluIconKind.spark,
-                  color: ink.onPrimary, size: 24),
+              child:
+                  SaluIcon(SaluIconKind.spark, color: ink.onPrimary, size: 24),
             ),
             const SizedBox(height: K.s16),
             Text(reply,
@@ -498,7 +524,9 @@ class _DashboardState extends State<_Dashboard> {
             : 'You owe ${d.person} ${taka(d.amount)}',
     ];
     _snack(
-      note == null ? 'Saved: ${parts.join('  ·  ')}' : '${parts.join('  ·  ')}\n$note',
+      note == null
+          ? 'Saved: ${parts.join('  ·  ')}'
+          : '${parts.join('  ·  ')}\n$note',
       onUndo: () async {
         for (final e in created.expenses) {
           await store.removeExpense(e.id);
@@ -528,10 +556,9 @@ class _DashboardState extends State<_Dashboard> {
             ParsedEntry(
               kind: e.kind,
               amount: e.amount,
-              categoryId:
-                  (chosen != null && entries.length == 1)
-                      ? chosen
-                      : e.categoryId,
+              categoryId: (chosen != null && entries.length == 1)
+                  ? chosen
+                  : e.categoryId,
               note: e.note,
               date: date,
               person: e.person,
@@ -650,17 +677,9 @@ class _DashboardState extends State<_Dashboard> {
     }
   }
 
-  Future<void> _listen() async {
-    if (_busy) return;
-    _typedFocus.unfocus();
-    final message = await Navigator.of(context).push<String>(
-      KPageRoute<String>(builder: (_) => ListeningPage(store: store)),
-    );
-    if (!mounted) return;
-    if (message != null && message.trim().isNotEmpty) {
-      HapticFeedback.mediumImpact();
-      _snack(message.trim());
-    }
+  void _focusComposer() {
+    _typedFocus.requestFocus();
+    HapticFeedback.selectionClick();
   }
 
   Future<void> _deleteWithUndo(Expense e) async {
@@ -682,9 +701,8 @@ class _DashboardState extends State<_Dashboard> {
 
   void _applySuggestion(String note) {
     final amount = extractAmount(_typed.text);
-    final next = amount != null && amount > 0
-        ? '${amount.round()} $note'
-        : note;
+    final next =
+        amount != null && amount > 0 ? '${amount.round()} $note' : note;
     _typed.value = TextEditingValue(
       text: next,
       selection: TextSelection.collapsed(offset: next.length),
@@ -715,12 +733,27 @@ class _DashboardState extends State<_Dashboard> {
     final theme = Theme.of(context);
     final now = DateTime.now();
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     const weekdays = [
-      'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-      'Friday', 'Saturday', 'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
 
     return AnimatedBuilder(
@@ -766,8 +799,9 @@ class _DashboardState extends State<_Dashboard> {
                 n.trim().isNotEmpty &&
                 n.toLowerCase() != query &&
                 (query.isEmpty ||
-                    n.toLowerCase().contains(
-                        query.replaceAll(RegExp(r'[\d\s]+'), '')) ||
+                    n
+                        .toLowerCase()
+                        .contains(query.replaceAll(RegExp(r'[\d\s]+'), '')) ||
                     query.length < 3))
             .take(6)
             .toList();
@@ -779,8 +813,7 @@ class _DashboardState extends State<_Dashboard> {
                 physics: const ClampingScrollPhysics(),
                 slivers: [
                   SliverPadding(
-                    padding:
-                        const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, 0),
+                    padding: const EdgeInsets.fromLTRB(K.s24, K.s24, K.s24, 0),
                     sliver: SliverList.list(children: [
                       // ---- Poster homepage: typography is the UI ----
                       StaggerIn(
@@ -817,8 +850,8 @@ class _DashboardState extends State<_Dashboard> {
                                 Flexible(
                                   child: RevealText(
                                     text: store.userName,
-                                    style: theme.textTheme.displayMedium!
-                                        .copyWith(
+                                    style:
+                                        theme.textTheme.displayMedium!.copyWith(
                                       fontSize: 38,
                                       height: 1.04,
                                       fontStyle: FontStyle.italic,
@@ -831,11 +864,9 @@ class _DashboardState extends State<_Dashboard> {
                                       const EdgeInsets.only(left: 4, bottom: 8),
                                   child: TweenAnimationBuilder<double>(
                                     tween: Tween(begin: 0, end: 1),
-                                    duration:
-                                        const Duration(milliseconds: 900),
+                                    duration: const Duration(milliseconds: 900),
                                     curve: K.ease,
-                                    builder: (context, t, _) =>
-                                        Transform.scale(
+                                    builder: (context, t, _) => Transform.scale(
                                       scale: t,
                                       child: Container(
                                         width: 11,
@@ -851,151 +882,91 @@ class _DashboardState extends State<_Dashboard> {
                               ],
                             ),
                             const SizedBox(height: K.s24),
-                            // Cinematic ink panel: one loud thing,
-                            // everything else on the page stays quiet.
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.fromLTRB(
-                                  K.s24, K.s24, K.s24, K.s24),
-                              decoration: BoxDecoration(
-                                color: ink.text,
-                                borderRadius:
-                                    BorderRadius.circular(K.r28),
+                            // ---- Cinematic typography hero ----
+                            // No card, no panel: the type IS the hero.
+                            // Greeting + name in editorial serif, the
+                            // month total huge, one emerald hairline.
+                            Text(
+                              '${months[now.month - 1]} so far'.toUpperCase(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                letterSpacing: 2.2,
+                                color: ink.accent,
                               ),
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Text(
-                                        '${months[now.month - 1]} so far'
-                                            .toUpperCase(),
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                          color: ink.bg
-                                              .withValues(alpha: 0.62),
-                                          letterSpacing: 2.2,
-                                        ),
-                                      ),
-                                      const Spacer(),
-                                      Container(
-                                        width: 9,
-                                        height: 9,
-                                        decoration: BoxDecoration(
-                                          color: ink.accent,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: K.s8),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: AnimatedTaka(
-                                      value: store.monthTotal,
-                                      format: taka,
-                                      style: theme.textTheme.displayLarge!
-                                          .copyWith(
-                                              fontSize: 68,
-                                              height: 1.0,
-                                              color: ink.bg),
-                                    ),
-                                  ),
-                                  const SizedBox(height: K.s12),
-                                  TweenAnimationBuilder<double>(
-                                    tween: Tween(begin: 0, end: 1),
-                                    duration:
-                                        const Duration(milliseconds: 1000),
-                                    curve: K.ease,
-                                    builder: (context, t, _) =>
-                                        FractionallySizedBox(
-                                      widthFactor: t,
-                                      alignment: Alignment.centerLeft,
-                                      child: Container(
-                                          height: 2, color: ink.accent),
-                                    ),
-                                  ),
-                                  const SizedBox(height: K.s12),
-                                  Text(
-                                    delta == null
-                                        ? 'spent this month'
-                                        : delta >= 0
-                                            ? '$delta% more than last month'
-                                            : '${-delta}% less than last month',
-                                    style: theme.textTheme.bodyMedium
-                                        ?.copyWith(
-                                      fontStyle: FontStyle.italic,
-                                      color:
-                                          ink.bg.withValues(alpha: 0.72),
-                                    ),
-                                  ),
-                                  const SizedBox(height: K.s24),
-                                  Row(
+                            ),
+                            const SizedBox(height: K.s8),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: AnimatedTaka(
+                                value: store.monthTotal,
+                                format: taka,
+                                style: theme.textTheme.displayLarge!
+                                    .copyWith(fontSize: 84, height: 1.0),
+                              ),
+                            ),
+                            const SizedBox(height: K.s12),
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: 1),
+                              duration: const Duration(milliseconds: 1000),
+                              curve: K.ease,
+                              builder: (context, t, _) => FractionallySizedBox(
+                                widthFactor: t,
+                                alignment: Alignment.centerLeft,
+                                child: Container(height: 2, color: ink.accent),
+                              ),
+                            ),
+                            const SizedBox(height: K.s12),
+                            Text(
+                              delta == null
+                                  ? 'spent this month'
+                                  : delta >= 0
+                                      ? '$delta% more than last month'
+                                      : '${-delta}% less than last month',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontStyle: FontStyle.italic,
+                                color: ink.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: K.s24),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text('TODAY',
-                                                style: theme
-                                                    .textTheme.labelSmall
-                                                    ?.copyWith(
-                                                        color: ink.bg
-                                                            .withValues(
-                                                                alpha:
-                                                                    0.62))),
-                                            AnimatedTaka(
-                                              value: store.todayTotal,
-                                              format: taka,
-                                              style: theme.textTheme
-                                                  .headlineMedium!
-                                                  .copyWith(
-                                                      fontSize: 28,
-                                                      color: ink.bg),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                          width: 1,
-                                          height: 52,
-                                          color: ink.bg
-                                              .withValues(alpha: 0.18)),
-                                      const SizedBox(width: K.s24),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text('THIS WEEK',
-                                                style: theme
-                                                    .textTheme.labelSmall
-                                                    ?.copyWith(
-                                                        color: ink.bg
-                                                            .withValues(
-                                                                alpha:
-                                                                    0.62))),
-                                            AnimatedTaka(
-                                              value: weekTotal,
-                                              format: taka,
-                                              style: theme.textTheme
-                                                  .headlineMedium!
-                                                  .copyWith(
-                                                      fontSize: 28,
-                                                      color: ink.bg),
-                                            ),
-                                          ],
-                                        ),
+                                      Text('TODAY',
+                                          style: theme.textTheme.labelSmall),
+                                      AnimatedTaka(
+                                        value: store.todayTotal,
+                                        format: taka,
+                                        style: theme.textTheme.headlineMedium!
+                                            .copyWith(fontSize: 28),
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
+                                ),
+                                Container(
+                                    width: 1, height: 52, color: ink.line),
+                                const SizedBox(width: K.s24),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('THIS WEEK',
+                                          style: theme.textTheme.labelSmall),
+                                      AnimatedTaka(
+                                        value: weekTotal,
+                                        format: taka,
+                                        style: theme.textTheme.headlineMedium!
+                                            .copyWith(fontSize: 28),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -1018,8 +989,7 @@ class _DashboardState extends State<_Dashboard> {
                                       duration: K.slower,
                                       curve: K.ease,
                                       height: 10,
-                                      color:
-                                          store.categoryById(entry.key).ink,
+                                      color: store.categoryById(entry.key).ink,
                                     ),
                                   ),
                               ],
@@ -1045,13 +1015,11 @@ class _DashboardState extends State<_Dashboard> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text('SAFE TO SPEND / DAY',
-                                            style:
-                                                theme.textTheme.labelSmall),
+                                            style: theme.textTheme.labelSmall),
                                         AnimatedTaka(
                                           value: safe ?? 0,
                                           format: taka,
-                                          style: theme
-                                              .textTheme.headlineMedium!
+                                          style: theme.textTheme.headlineMedium!
                                               .copyWith(
                                             fontSize: 34,
                                             color: budgetLeft < 0
@@ -1063,8 +1031,7 @@ class _DashboardState extends State<_Dashboard> {
                                     ),
                                   ),
                                   Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.end,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       Text(
                                           budgetLeft >= 0
@@ -1195,11 +1162,10 @@ class _DashboardState extends State<_Dashboard> {
                               for (final entry in byCat.take(4))
                                 PressScale(
                                   shrink: 0.985,
-                                  onTap: () => setState(() =>
-                                      _filterCategory =
-                                          _filterCategory == entry.key
-                                              ? null
-                                              : entry.key),
+                                  onTap: () => setState(() => _filterCategory =
+                                      _filterCategory == entry.key
+                                          ? null
+                                          : entry.key),
                                   child: Padding(
                                     padding:
                                         const EdgeInsets.only(bottom: K.s12),
@@ -1237,8 +1203,7 @@ class _DashboardState extends State<_Dashboard> {
                                                 children: [
                                                   Text(
                                                     store
-                                                        .categoryById(
-                                                            entry.key)
+                                                        .categoryById(entry.key)
                                                         .label,
                                                     style: theme
                                                         .textTheme.bodySmall
@@ -1267,8 +1232,7 @@ class _DashboardState extends State<_Dashboard> {
                                               ),
                                               const SizedBox(height: K.s4),
                                               GrowBar(
-                                                fraction:
-                                                    entry.value / maxCat,
+                                                fraction: entry.value / maxCat,
                                                 color: store
                                                     .categoryById(entry.key)
                                                     .ink,
@@ -1326,8 +1290,8 @@ class _DashboardState extends State<_Dashboard> {
                                     label: 'All',
                                     selected: _filterCategory == null,
                                     color: ink.primary,
-                                    onTap: () => setState(
-                                        () => _filterCategory = null),
+                                    onTap: () =>
+                                        setState(() => _filterCategory = null),
                                   ),
                                   for (final c in store.categories) ...[
                                     const SizedBox(width: K.s8),
@@ -1356,13 +1320,13 @@ class _DashboardState extends State<_Dashboard> {
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: _EmptyState(
-                        searching: _search.text.isNotEmpty ||
-                            _filterCategory != null,
+                        searching:
+                            _search.text.isNotEmpty || _filterCategory != null,
                         onClear: () {
                           _search.clear();
                           setState(() => _filterCategory = null);
                         },
-                        onVoice: _listen,
+                        onType: _focusComposer,
                       ),
                     )
                   else
@@ -1374,11 +1338,10 @@ class _DashboardState extends State<_Dashboard> {
                         itemBuilder: (context, i) {
                           final e = visible[i];
                           final showDay = i == 0 ||
-                              dayLabel(visible[i - 1].date) !=
-                                  dayLabel(e.date);
+                              dayLabel(visible[i - 1].date) != dayLabel(e.date);
                           final dayTotal = visible
-                              .where((x) =>
-                                  dayLabel(x.date) == dayLabel(e.date))
+                              .where(
+                                  (x) => dayLabel(x.date) == dayLabel(e.date))
                               .fold<double>(0, (s, x) => s + x.amount);
                           return StaggerIn(
                             index: i,
@@ -1390,8 +1353,7 @@ class _DashboardState extends State<_Dashboard> {
                                   Row(
                                     children: [
                                       Text(dayLabel(e.date).toUpperCase(),
-                                          style:
-                                              theme.textTheme.labelSmall),
+                                          style: theme.textTheme.labelSmall),
                                       const Spacer(),
                                       Text(taka(dayTotal),
                                           style: theme.textTheme.labelSmall),
@@ -1424,7 +1386,7 @@ class _DashboardState extends State<_Dashboard> {
               ),
             ),
 
-            // ---- AI composer: type or speak, expense or command ----
+            // ---- AI composer: type it, AI organises it ----
             AnimatedPadding(
               duration: K.med,
               curve: K.ease,
@@ -1455,210 +1417,216 @@ class _DashboardState extends State<_Dashboard> {
                               borderRadius: BorderRadius.circular(K.r28),
                             ),
                             child: ConstrainedBox(
-                              constraints:
-                                  const BoxConstraints(maxHeight: 320),
+                              constraints: const BoxConstraints(maxHeight: 320),
                               child: SingleChildScrollView(
                                 child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (text.isEmpty) ...[
-                                  Text('TRY ASKING',
-                                      style: theme.textTheme.labelSmall),
-                                  const SizedBox(height: K.s8),
-                                  Wrap(
-                                    spacing: K.s8,
-                                    runSpacing: K.s8,
-                                    children: [
-                                      _MiniChip(
-                                        label: 'How much today?',
-                                        icon: SaluIconKind.spark,
-                                        onTap: () =>
-                                            _submit('How much did I spend today?'),
-                                      ),
-                                      _MiniChip(
-                                        label: 'This month on food?',
-                                        icon: SaluIconKind.spark,
-                                        onTap: () => _submit(
-                                            'How much did I spend this month on food?'),
-                                      ),
-                                      if (store.lastExpense != null)
-                                        _MiniChip(
-                                          label: 'Delete last entry',
-                                          icon: SaluIconKind.delete,
-                                          onTap: () => _submit(
-                                              'Delete the last expense'),
-                                        ),
-                                    ],
-                                  ),
-                                ] else if (isCommand) ...[
-                                  Row(
-                                    children: [
-                                      SaluIcon(SaluIconKind.spark,
-                                          color: ink.primary, size: 20),
-                                      const SizedBox(width: K.s8),
-                                      Expanded(
-                                        child: Text(
-                                          'AI command — I will understand and act. Anything destructive asks first.',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(color: ink.text),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ] else ...[
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      AnimatedSwitcher(
-                                        duration: K.fast,
-                                        child: Text(
-                                          previewAmount != null &&
-                                                  previewAmount > 0
-                                              ? taka(previewAmount)
-                                              : '৳—',
-                                          key: ValueKey(previewAmount),
-                                          style: theme
-                                              .textTheme.headlineMedium
-                                              ?.copyWith(fontSize: 30),
-                                        ),
-                                      ),
-                                      const SizedBox(width: K.s12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              previewTitle,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style:
-                                                  theme.textTheme.titleMedium,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (text.isEmpty) ...[
+                                      Text('TRY ASKING',
+                                          style: theme.textTheme.labelSmall),
+                                      const SizedBox(height: K.s8),
+                                      Wrap(
+                                        spacing: K.s8,
+                                        runSpacing: K.s8,
+                                        children: [
+                                          _MiniChip(
+                                            label: 'How much today?',
+                                            icon: SaluIconKind.spark,
+                                            onTap: () => _submit(
+                                                'How much did I spend today?'),
+                                          ),
+                                          _MiniChip(
+                                            label: 'This month on food?',
+                                            icon: SaluIconKind.spark,
+                                            onTap: () => _submit(
+                                                'How much did I spend this month on food?'),
+                                          ),
+                                          if (store.lastExpense != null)
+                                            _MiniChip(
+                                              label: 'Delete last entry',
+                                              icon: SaluIconKind.delete,
+                                              onTap: () => _submit(
+                                                  'Delete the last expense'),
                                             ),
-                                            Text(
-                                              preview.length > 1
-                                                  ? '${preview.length} entries · ${dayLabel(_chosenDate ?? preview.first.date)}'
-                                                  : dayLabel(_chosenDate ??
-                                                      extractDate(text)),
-                                              style:
-                                                  theme.textTheme.bodySmall,
+                                        ],
+                                      ),
+                                    ] else if (isCommand) ...[
+                                      Row(
+                                        children: [
+                                          SaluIcon(SaluIconKind.spark,
+                                              color: ink.primary, size: 20),
+                                          const SizedBox(width: K.s8),
+                                          Expanded(
+                                            child: Text(
+                                              'AI command — I will understand and act. Anything destructive asks first.',
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(color: ink.text),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ] else ...[
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          AnimatedSwitcher(
+                                            duration: K.fast,
+                                            child: Text(
+                                              previewAmount != null &&
+                                                      previewAmount > 0
+                                                  ? taka(previewAmount)
+                                                  : '৳—',
+                                              key: ValueKey(previewAmount),
+                                              style: theme
+                                                  .textTheme.headlineMedium
+                                                  ?.copyWith(fontSize: 30),
+                                            ),
+                                          ),
+                                          const SizedBox(width: K.s12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  previewTitle,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: theme
+                                                      .textTheme.titleMedium,
+                                                ),
+                                                Text(
+                                                  preview.length > 1
+                                                      ? '${preview.length} entries · ${dayLabel(_chosenDate ?? preview.first.date)}'
+                                                      : dayLabel(_chosenDate ??
+                                                          extractDate(text)),
+                                                  style:
+                                                      theme.textTheme.bodySmall,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: K.s12),
+                                      if (preview.length > 1)
+                                        Text(
+                                          'Several entries — each gets its own category. Tap one below to change it.',
+                                          style: theme.textTheme.bodySmall,
+                                        )
+                                      else if (preview.isNotEmpty &&
+                                          preview.first.kind == EntryKind.debt)
+                                        Text(
+                                          preview.first.direction ==
+                                                  DebtDirection.iOwe
+                                              ? 'Debt — you owe ${preview.first.person ?? 'someone'}'
+                                              : 'Debt — ${preview.first.person ?? 'someone'} owes you',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                  color: ink.text,
+                                                  fontWeight: FontWeight.w700),
+                                        )
+                                      else ...[
+                                        Text(
+                                          _chosenCategory != null
+                                              ? 'CATEGORY — YOUR PICK'
+                                              : 'CATEGORY — TAP TO CHANGE',
+                                          style: theme.textTheme.labelSmall,
+                                        ),
+                                        const SizedBox(height: K.s8),
+                                        CategoryPicker(
+                                          store: store,
+                                          selectedId: selectedCategory,
+                                          onChanged: (id) => setState(
+                                              () => _chosenCategory = id),
+                                        ),
+                                      ],
+                                    ],
+                                    if (!isCommand) ...[
+                                      const SizedBox(height: K.s12),
+                                      Text('DATE',
+                                          style: theme.textTheme.labelSmall),
+                                      const SizedBox(height: K.s8),
+                                      SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          children: [
+                                            _MiniChip(
+                                              label: 'Today',
+                                              icon: SaluIconKind.calendar,
+                                              onTap: () => setState(() =>
+                                                  _chosenDate = DateTime.now()),
+                                            ),
+                                            const SizedBox(width: K.s8),
+                                            _MiniChip(
+                                              label: 'Yesterday',
+                                              onTap: () => setState(() =>
+                                                  _chosenDate = DateTime.now()
+                                                      .subtract(const Duration(
+                                                          days: 1))),
+                                            ),
+                                            const SizedBox(width: K.s8),
+                                            _MiniChip(
+                                              label: _chosenDate == null
+                                                  ? 'Pick date'
+                                                  : dayLabel(_chosenDate!),
+                                              icon: SaluIconKind.calendar,
+                                              onTap: _pickComposerDate,
                                             ),
                                           ],
                                         ),
                                       ),
+                                      const SizedBox(height: K.s12),
+                                      SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          children: [
+                                            for (final v in const [
+                                              50,
+                                              100,
+                                              200,
+                                              500,
+                                              1000
+                                            ]) ...[
+                                              _MiniChip(
+                                                label: taka(v.toDouble()),
+                                                onTap: () =>
+                                                    _applyAmountChip(v),
+                                              ),
+                                              const SizedBox(width: K.s8),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
                                     ],
-                                  ),
-                                  const SizedBox(height: K.s12),
-                                  if (preview.length > 1)
-                                    Text(
-                                      'Several entries — each gets its own category. Review in AI Voice to change them.',
-                                      style: theme.textTheme.bodySmall,
-                                    )
-                                  else if (preview.isNotEmpty &&
-                                      preview.first.kind == EntryKind.debt)
-                                    Text(
-                                      preview.first.direction ==
-                                              DebtDirection.iOwe
-                                          ? 'Debt — you owe ${preview.first.person ?? 'someone'}'
-                                          : 'Debt — ${preview.first.person ?? 'someone'} owes you',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                              color: ink.text,
-                                              fontWeight: FontWeight.w700),
-                                    )
-                                  else ...[
-                                    Text(
-                                      _chosenCategory != null
-                                          ? 'CATEGORY — YOUR PICK'
-                                          : 'CATEGORY — TAP TO CHANGE',
-                                      style: theme.textTheme.labelSmall,
-                                    ),
-                                    const SizedBox(height: K.s8),
-                                    CategoryPicker(
-                                      store: store,
-                                      selectedId: selectedCategory,
-                                      onChanged: (id) => setState(
-                                          () => _chosenCategory = id),
-                                    ),
+                                    if (suggestions.isNotEmpty &&
+                                        !isCommand) ...[
+                                      const SizedBox(height: K.s12),
+                                      Text('RECENT',
+                                          style: theme.textTheme.labelSmall),
+                                      const SizedBox(height: K.s8),
+                                      SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          children: [
+                                            for (final n in suggestions) ...[
+                                              _MiniChip(
+                                                label: n,
+                                                icon: SaluIconKind.history,
+                                                onTap: () =>
+                                                    _applySuggestion(n),
+                                              ),
+                                              const SizedBox(width: K.s8),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ],
-                                ],
-                                if (!isCommand) ...[
-                                  const SizedBox(height: K.s12),
-                                  Text('DATE',
-                                      style: theme.textTheme.labelSmall),
-                                  const SizedBox(height: K.s8),
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      children: [
-                                        _MiniChip(
-                                          label: 'Today',
-                                          icon: SaluIconKind.calendar,
-                                          onTap: () => setState(() =>
-                                              _chosenDate = DateTime.now()),
-                                        ),
-                                        const SizedBox(width: K.s8),
-                                        _MiniChip(
-                                          label: 'Yesterday',
-                                          onTap: () => setState(() =>
-                                              _chosenDate = DateTime.now()
-                                                  .subtract(const Duration(
-                                                      days: 1))),
-                                        ),
-                                        const SizedBox(width: K.s8),
-                                        _MiniChip(
-                                          label: _chosenDate == null
-                                              ? 'Pick date'
-                                              : dayLabel(_chosenDate!),
-                                          icon: SaluIconKind.calendar,
-                                          onTap: _pickComposerDate,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: K.s12),
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      children: [
-                                        for (final v in const [
-                                          50, 100, 200, 500, 1000
-                                        ]) ...[
-                                          _MiniChip(
-                                            label: taka(v.toDouble()),
-                                            onTap: () => _applyAmountChip(v),
-                                          ),
-                                          const SizedBox(width: K.s8),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                                if (suggestions.isNotEmpty &&
-                                    !isCommand) ...[
-                                  const SizedBox(height: K.s12),
-                                  Text('RECENT',
-                                      style: theme.textTheme.labelSmall),
-                                  const SizedBox(height: K.s8),
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      children: [
-                                        for (final n in suggestions) ...[
-                                          _MiniChip(
-                                            label: n,
-                                            icon: SaluIconKind.history,
-                                            onTap: () => _applySuggestion(n),
-                                          ),
-                                          const SizedBox(width: K.s8),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ],
                                 ),
                               ),
                             ),
@@ -1689,7 +1657,7 @@ class _DashboardState extends State<_Dashboard> {
                       children: [
                         PressScale(
                           shrink: 0.88,
-                          onTap: _listen,
+                          onTap: _focusComposer,
                           child: AnimatedContainer(
                             duration: K.med,
                             curve: K.ease,
@@ -1699,7 +1667,7 @@ class _DashboardState extends State<_Dashboard> {
                               color: ink.primary,
                               shape: BoxShape.circle,
                             ),
-                            child: SaluIcon(SaluIconKind.mic,
+                            child: SaluIcon(SaluIconKind.spark,
                                 color: ink.onPrimary, size: 24),
                           ),
                         ),
@@ -1745,8 +1713,7 @@ class _DashboardState extends State<_Dashboard> {
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                                   color: ink.primary,
-                                                  fontWeight:
-                                                      FontWeight.w700)),
+                                                  fontWeight: FontWeight.w700)),
                                     ],
                                   ),
                                 )
@@ -1801,8 +1768,7 @@ class _MiniChip extends StatelessWidget {
       shrink: 0.92,
       onTap: onTap,
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: K.s12, vertical: K.s8),
+        padding: const EdgeInsets.symmetric(horizontal: K.s12, vertical: K.s8),
         decoration: BoxDecoration(
           color: ink.bg,
           borderRadius: BorderRadius.circular(999),
@@ -1852,8 +1818,7 @@ class _FilterChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: K.med,
         curve: K.ease,
-        padding:
-            const EdgeInsets.symmetric(horizontal: K.s16, vertical: K.s8),
+        padding: const EdgeInsets.symmetric(horizontal: K.s16, vertical: K.s8),
         decoration: BoxDecoration(
           color: selected ? color : ink.surface,
           borderRadius: BorderRadius.circular(999),
@@ -1862,8 +1827,7 @@ class _FilterChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              SaluIcon(icon!,
-                  size: 16, color: selected ? Colors.white : color),
+              SaluIcon(icon!, size: 16, color: selected ? Colors.white : color),
               const SizedBox(width: K.s4),
             ],
             AnimatedDefaultTextStyle(
@@ -1916,8 +1880,8 @@ class _ExpenseRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             Text('Delete',
-                style: TextStyle(
-                    color: ink.danger, fontWeight: FontWeight.w800)),
+                style:
+                    TextStyle(color: ink.danger, fontWeight: FontWeight.w800)),
             const SizedBox(width: K.s8),
             SaluIcon(SaluIconKind.delete, color: ink.danger),
           ],
@@ -2005,9 +1969,7 @@ class _ExpenseRow extends StatelessWidget {
                       child: FadeTransition(opacity: anim, child: child),
                     ),
                     child: SaluIcon(
-                      expense.pinned
-                          ? SaluIconKind.pin
-                          : SaluIconKind.pin,
+                      expense.pinned ? SaluIconKind.pin : SaluIconKind.pin,
                       key: ValueKey(expense.pinned),
                       size: 20,
                       color: expense.pinned ? cat.ink : ink.textMuted,
@@ -2026,11 +1988,11 @@ class _ExpenseRow extends StatelessWidget {
 class _EmptyState extends StatelessWidget {
   final bool searching;
   final VoidCallback onClear;
-  final VoidCallback onVoice;
+  final VoidCallback onType;
   const _EmptyState({
     required this.searching,
     required this.onClear,
-    required this.onVoice,
+    required this.onType,
   });
 
   @override
@@ -2051,9 +2013,7 @@ class _EmptyState extends StatelessWidget {
               child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
             ),
             child: SaluIcon(
-              searching
-                  ? SaluIconKind.searchOff
-                  : SaluIconKind.receipt,
+              searching ? SaluIconKind.searchOff : SaluIconKind.receipt,
               size: 46,
               color: ink.textMuted,
             ),
@@ -2068,15 +2028,15 @@ class _EmptyState extends StatelessWidget {
           Text(
             searching
                 ? 'Try another word, or clear the filter.'
-                : 'Tap the mic and say it in Bangla — '
-                    '“ajke 120 taka rickshaw”. Or type it below, '
-                    'or ask “how much today?”',
+                : 'Type it in Bangla — '
+                    '“ajke 120 taka rickshaw” — and AI organises it. '
+                    'Or ask “how much today?”',
             style: theme.textTheme.bodySmall,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: K.s24),
           PressScale(
-            onTap: searching ? onClear : onVoice,
+            onTap: searching ? onClear : onType,
             child: Container(
               padding: const EdgeInsets.symmetric(
                   horizontal: K.s24, vertical: K.s12),
@@ -2088,17 +2048,15 @@ class _EmptyState extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SaluIcon(
-                    searching
-                        ? SaluIconKind.close
-                        : SaluIconKind.mic,
+                    searching ? SaluIconKind.close : SaluIconKind.edit,
                     size: 19,
                     color: searching ? ink.text : ink.onPrimary,
                   ),
                   const SizedBox(width: K.s8),
                   Text(
-                    searching ? 'Clear filter' : 'Say an expense',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                        color: searching ? ink.text : ink.onPrimary),
+                    searching ? 'Clear filter' : 'Type an expense',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(color: searching ? ink.text : ink.onPrimary),
                   ),
                 ],
               ),

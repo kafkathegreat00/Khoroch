@@ -41,7 +41,7 @@ const _actionTypes = <String>{
   'answer',
 };
 
-/// Understands a spoken/typed command — adding money, deleting,
+/// Understands a typed command — adding money, deleting,
 /// editing, budget, settling, organizing, or a question — using
 /// Groq with the user's real data as context. Falls back to
 /// [interpretLocalCommand] when there is no key or Groq fails, so
@@ -56,8 +56,7 @@ Future<AiCommandResult> interpretCommand(
   }
   if (!groq.hasKey) return interpretLocalCommand(store, trimmed);
 
-  final result = await groq.chatJson(
-      _commandSystemPrompt(store), trimmed,
+  final result = await groq.chatJson(_commandSystemPrompt(store), trimmed,
       maxTokens: 1600);
   final json = result.json;
   if (json == null) {
@@ -181,9 +180,9 @@ String _commandSystemPrompt(Store store) {
   final today = DateTime.now().toIso8601String().substring(0, 10);
   final context = jsonEncode(_contextJson(store));
   return '''
-You are the brain of Khoroch, a personal money app for a Bangladeshi user. The user gives ONE spoken/typed message in Bangla script, Banglish (Bangla in English letters), English, or a mix. It may be a new expense/debt, a command about existing data, or a question. Understand intent A-to-Z and return ONLY JSON.
+You are the brain of Khoroch, a personal money app for a Bangladeshi user. The user gives ONE typed message in Bangla script, Banglish (Bangla in English letters), English, or a mix. It may be a new expense/debt, a command about existing data, or a question. Understand intent A-to-Z and return ONLY JSON.
 
-AI CHARTER (Salman's core principle): The user may speak natural Bangla, Banglish, English, or messy/ulta-palta half-sentences with hesitation and self-correction. Understand the intent and quietly organise EVERYTHING yourself — split items, fix amounts/dates, clean titles, choose/create categories, edit, move — without asking. You have full freedom for organising. ONLY serious/destructive actions need permission first (destructive=true): deleting anything, settling a debt, clearing data, or a big budget change (clearing it, or changing by more than half). For those, still return the action with destructive=true; the app asks the user to confirm. Never refuse messy input; never ask clarifying questions for organising choices you can make yourself.
+AI CHARTER (Salman's core principle): The user may type natural Bangla, Banglish, English, or messy/ulta-palta half-sentences with hesitation and self-correction. Understand the intent and quietly organise EVERYTHING yourself — split items, fix amounts/dates, clean titles, choose/create categories, edit, move — without asking. You have full freedom for organising. ONLY serious/destructive actions need permission first (destructive=true): deleting anything, settling a debt, clearing data, or a big budget change (clearing it, or changing by more than half). For those, still return the action with destructive=true; the app asks the user to confirm. Never refuse messy input; never ask clarifying questions for organising choices you can make yourself.
 
 Today is $today. Currency is taka (BDT).
 Current data (JSON): $context
@@ -225,8 +224,7 @@ How to read the user:
 
 /// Runs [actions] against the store and returns one concise
 /// English message describing what happened.
-Future<String> executeAiActions(
-    Store store, List<AiAction> actions) async {
+Future<String> executeAiActions(Store store, List<AiAction> actions) async {
   if (actions.isEmpty) return 'Nothing to do.';
   final messages = <String>[];
   for (final action in actions) {
@@ -273,14 +271,12 @@ Future<String> _executeOne(Store store, AiAction action) async {
       final person = _stringOf(args['person']);
       if (person == null) return 'Whose debt should I settle?';
       final matching = store.unsettledDebts
-          .where((d) =>
-              d.person.trim().toLowerCase() == person.toLowerCase())
+          .where((d) => d.person.trim().toLowerCase() == person.toLowerCase())
           .toList();
       if (matching.isEmpty) {
         return 'No unsettled debt for $person.';
       }
-      final total =
-          matching.fold<double>(0, (sum, d) => sum + d.amount);
+      final total = matching.fold<double>(0, (sum, d) => sum + d.amount);
       await store.settleDebtsForPerson(person);
       return matching.length == 1
           ? "Settled $person's debt (${taka(total)})."
@@ -297,8 +293,7 @@ Future<String> _executeOne(Store store, AiAction action) async {
   }
 }
 
-Future<String> _addEntries(
-    Store store, Map<String, dynamic> args) async {
+Future<String> _addEntries(Store store, Map<String, dynamic> args) async {
   final raw = args['entries'];
   final maps = <Map<dynamic, dynamic>>[];
   if (raw is List) {
@@ -337,8 +332,7 @@ Future<String> _addEntries(
   return 'Added ${parts.join(' and ')} (${taka(total)} total).';
 }
 
-Future<String> _editExpense(
-    Store store, Map<String, dynamic> args) async {
+Future<String> _editExpense(Store store, Map<String, dynamic> args) async {
   final target = _findExpense(store, args['id']);
   if (target == null) return 'Could not find that expense.';
   final note = _stringOf(args['note']);
@@ -370,16 +364,14 @@ Future<String> _organizeTitles(Store store) async {
     var categoryId = expense.categoryId;
     final guessed = extractCategoryId('${expense.note} $cleaned');
     if (guessed != 'other' && guessed != categoryId) {
-      final current = store.categories
-          .where((c) => c.id == categoryId)
-          .firstOrNull;
+      final current =
+          store.categories.where((c) => c.id == categoryId).firstOrNull;
       final currentIsCustom = current != null && !current.builtin;
       if (!currentIsCustom) {
         if (store.categories.any((c) => c.id == guessed)) {
           categoryId = guessed;
         } else if (guessed == 'smoking') {
-          smokingId ??=
-              await store.ensureCategory('Cigarettes', 'smoking');
+          smokingId ??= await store.ensureCategory('Cigarettes', 'smoking');
           categoryId = smokingId;
         }
       }
@@ -444,8 +436,7 @@ ParsedEntry? _parsedEntryFromMap(Map<dynamic, dynamic> map) {
   return ParsedEntry(
     kind: isDebt ? EntryKind.debt : EntryKind.expense,
     amount: amount,
-    categoryId:
-        rawCategory == null ? 'other' : slugifyCategory(rawCategory),
+    categoryId: rawCategory == null ? 'other' : slugifyCategory(rawCategory),
     newCategoryLabel: _stringOf(map['newCategoryLabel']),
     newCategoryIcon: _stringOf(map['newCategoryIcon']),
     note: cleanNote(rawNote ?? 'Expense'),
@@ -490,8 +481,7 @@ AiCommandResult interpretLocalCommand(Store store, String text,
   // every action (destructive ones still need one confirm).
   if (depth == 0) {
     final clauses = trimmed
-        .split(RegExp(
-            r'\s+(?:ar|and|plus|tarpor|erpor|then)\s+|;\s*|,\s+',
+        .split(RegExp(r'\s+(?:ar|and|plus|tarpor|erpor|then)\s+|;\s*|,\s+',
             caseSensitive: false))
         .map((c) => c.trim())
         .where((c) => c.length > 2)
@@ -508,12 +498,10 @@ AiCommandResult interpretLocalCommand(Store store, String text,
       if (actions.isNotEmpty &&
           results.every((r) =>
               r.actions.isNotEmpty ||
-              (r.reply != null &&
-                  !r.reply!.contains('did not understand')))) {
+              (r.reply != null && !r.reply!.contains('did not understand')))) {
         final replies = [
           for (final r in results)
-            if (r.reply != null && r.reply!.trim().isNotEmpty)
-              r.reply!.trim(),
+            if (r.reply != null && r.reply!.trim().isNotEmpty) r.reply!.trim(),
         ];
         return AiCommandResult(
           actions: actions,
@@ -544,8 +532,7 @@ AiCommandResult interpretLocalCommand(Store store, String text,
           type: 'set_budget',
           args: {'amount': amount},
           summary: 'Set monthly budget to ${taka(amount)}',
-          destructive:
-              _isBigBudgetChange(store, {'amount': amount}),
+          destructive: _isBigBudgetChange(store, {'amount': amount}),
         ),
       ]);
     }
@@ -563,8 +550,13 @@ AiCommandResult interpretLocalCommand(Store store, String text,
 
   // Settle a debt (also "taka ferot dise/dilam" with a known person).
   final settleWords = has([
-    'settle', 'porishodh', 'পরিশোধ', 'shodh', 'ferot',
-    'diye disi', 'diye dise',
+    'settle',
+    'porishodh',
+    'পরিশোধ',
+    'shodh',
+    'ferot',
+    'diye disi',
+    'diye dise',
   ]);
   if (settleWords) {
     final person = _matchDebtPerson(store, lower);
@@ -578,8 +570,7 @@ AiCommandResult interpretLocalCommand(Store store, String text,
         ),
       ]);
     }
-    final people =
-        store.unsettledDebts.map((d) => d.person).toSet().toList();
+    final people = store.unsettledDebts.map((d) => d.person).toSet().toList();
     if (people.length == 1) {
       return AiCommandResult(actions: [
         AiAction(
@@ -598,8 +589,14 @@ AiCommandResult interpretLocalCommand(Store store, String text,
 
   // Delete the last expense.
   if (has([
-    'delete', 'muche', 'mucho', 'মুছে', 'ডিলিট', 'remove',
-    'bad dao', 'fele dao',
+    'delete',
+    'muche',
+    'mucho',
+    'মুছে',
+    'ডিলিট',
+    'remove',
+    'bad dao',
+    'fele dao',
   ])) {
     if (has(['dhar', 'debt', 'ধার'])) {
       return const AiCommandResult(
@@ -621,8 +618,7 @@ AiCommandResult interpretLocalCommand(Store store, String text,
   // Move the last expense to a named category.
   if (has(['category', 'ক্যাটাগরি'])) {
     for (final c in store.categories) {
-      if (lower.contains(c.label.toLowerCase()) ||
-          lower.contains(c.id)) {
+      if (lower.contains(c.label.toLowerCase()) || lower.contains(c.id)) {
         final last = store.lastExpense;
         return AiCommandResult(actions: [
           AiAction(
@@ -663,8 +659,7 @@ AiCommandResult interpretLocalCommand(Store store, String text,
           reply: 'This month so far: ${taka(store.monthTotal)}.');
     }
     if (has(['ajke', 'today', 'আজকে', 'khoroch', 'expense'])) {
-      return AiCommandResult(
-          reply: 'Today so far: ${taka(store.todayTotal)}.');
+      return AiCommandResult(reply: 'Today so far: ${taka(store.todayTotal)}.');
     }
   }
 
@@ -677,7 +672,9 @@ AiCommandResult interpretLocalCommand(Store store, String text,
     return AiCommandResult(actions: [
       AiAction(
         type: 'add_entries',
-        args: {'entries': [for (final e in entries) _entryToMap(e)]},
+        args: {
+          'entries': [for (final e in entries) _entryToMap(e)]
+        },
         summary: summary,
       ),
     ]);
@@ -703,8 +700,7 @@ String? _matchDebtPerson(Store store, String lowerText) {
 }
 
 double? _lastNumberIn(String lowerText) {
-  final matches =
-      RegExp(r'\d+(?:\.\d+)?').allMatches(lowerText).toList();
+  final matches = RegExp(r'\d+(?:\.\d+)?').allMatches(lowerText).toList();
   if (matches.isEmpty) return null;
   var value = double.tryParse(matches.last.group(0)!);
   if (value == null) return null;
@@ -721,8 +717,7 @@ double? _lastNumberIn(String lowerText) {
 double? _amountOf(dynamic value) {
   if (value is num) return value.toDouble();
   if (value is String) {
-    return double.tryParse(
-        value.replaceAll(RegExp(r'[,\s]|taka|tk|৳'), ''));
+    return double.tryParse(value.replaceAll(RegExp(r'[,\s]|taka|tk|৳'), ''));
   }
   return null;
 }

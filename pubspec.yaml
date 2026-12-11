@@ -1,7 +1,7 @@
 name: khoroch
-description: "Khoroch — speak Bangla, track expenses and debts in English."
+description: "Khoroch — type Bangla, AI organises expenses and debts in English."
 publish_to: 'none'
-version: 4.2.2+8
+version: 5.0.0+9
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -12,9 +12,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.3.2
   http: ^1.2.2
-  speech_to_text: ^7.0.0
-  record: ^6.1.1
-  path_provider: ^2.1.5
   google_fonts: ^6.2.1
 
 dev_dependencies:

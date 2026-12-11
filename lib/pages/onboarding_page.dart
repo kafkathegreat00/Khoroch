@@ -63,23 +63,27 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final pages = <({String kicker, String title, String body, SaluIconKind icon})>[
+    final pages =
+        <({String kicker, String title, String body, SaluIconKind icon})>[
       (
         kicker: 'KHOROCH',
-        title: 'Speak\nBangla.',
-        body: '“Ajke 120 taka rickshaw” — logged, categorised, titled cleanly in English.',
-        icon: SaluIconKind.mic,
+        title: 'Type\nBangla.',
+        body:
+            '“Ajke 120 taka rickshaw” — type it, AI logs, categorises and titles it cleanly in English.',
+        icon: SaluIconKind.edit,
       ),
       (
         kicker: 'AI THAT ACTS',
         title: 'Just\ncommand it.',
-        body: '“Last khoroch delete koro.” “Budget 8000 kore dao.” It understands and does it.',
+        body:
+            '“Last khoroch delete koro.” “Budget 8000 kore dao.” It understands and does it.',
         icon: SaluIconKind.spark,
       ),
       (
         kicker: 'DEBTS + INSIGHTS',
         title: 'Every taka,\naccounted.',
-        body: 'Who owes whom, where the month went, what is safe to spend today.',
+        body:
+            'Who owes whom, where the month went, what is safe to spend today.',
         icon: SaluIconKind.insights,
       ),
       (
@@ -164,7 +168,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             if (p.body.isNotEmpty)
                               Text(p.body,
                                   style: theme.textTheme.bodyLarge?.copyWith(
-                                      color: _muted, fontSize: 17, height: 1.55))
+                                      color: _muted,
+                                      fontSize: 17,
+                                      height: 1.55))
                             else
                               TextField(
                                 controller: _name,
@@ -181,8 +187,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                   enabledBorder: UnderlineInputBorder(
                                       borderSide: BorderSide(color: _muted)),
                                   focusedBorder: UnderlineInputBorder(
-                                      borderSide:
-                                          BorderSide(color: _emerald, width: 2)),
+                                      borderSide: BorderSide(
+                                          color: _emerald, width: 2)),
                                   contentPadding:
                                       EdgeInsets.symmetric(vertical: K.s12),
                                 ),
@@ -236,8 +242,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800)),
                           const SizedBox(width: K.s8),
-                          SaluIcon(SaluIconKind.forward,
-                              color: _bg, size: 20),
+                          SaluIcon(SaluIconKind.forward, color: _bg, size: 20),
                         ],
                       ),
                     ),

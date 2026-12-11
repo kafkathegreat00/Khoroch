@@ -33,7 +33,8 @@ class DebtsPage extends StatelessWidget {
           ..sort((a, b) {
             double netOf(String n) => people[n]!.fold<double>(
                   0,
-                  (s, d) => s +
+                  (s, d) =>
+                      s +
                       (d.direction == DebtDirection.owedToMe
                           ? d.amount
                           : -d.amount),
@@ -184,8 +185,7 @@ class DebtsPage extends StatelessWidget {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      K.s32, 0, K.s32, K.s48),
+                  padding: const EdgeInsets.fromLTRB(K.s32, 0, K.s32, K.s48),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -217,7 +217,7 @@ class DebtsPage extends StatelessWidget {
                       const SizedBox(height: K.s8),
                       Text(
                         'A clean slate. When money moves between you '
-                        'and someone, say it with AI Voice — '
+                        'and someone, type it in the AI composer — '
                         '“Rahim ke 500 taka dhar dilam” — or add it above.',
                         style: theme.textTheme.bodySmall,
                         textAlign: TextAlign.center,
@@ -243,8 +243,7 @@ class DebtsPage extends StatelessWidget {
                     const SizedBox(height: K.s16),
                     Text('SETTLED', style: theme.textTheme.labelSmall),
                     const SizedBox(height: K.s8),
-                    for (final d in settled)
-                      _DebtRow(store: store, debt: d),
+                    for (final d in settled) _DebtRow(store: store, debt: d),
                   ],
                 ]),
               ),
@@ -537,8 +536,7 @@ class _DebtRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 60),
             padding: const EdgeInsets.symmetric(vertical: K.s4),
             decoration: BoxDecoration(
-              border:
-                  Border(bottom: BorderSide(color: ink.line, width: 1)),
+              border: Border(bottom: BorderSide(color: ink.line, width: 1)),
             ),
             child: Row(
               children: [
@@ -574,9 +572,7 @@ class _DebtRow extends StatelessWidget {
                                   size: 18,
                                   color: ink.onPrimary)
                               : const SizedBox(
-                                  key: ValueKey('open'),
-                                  width: 18,
-                                  height: 18),
+                                  key: ValueKey('open'), width: 18, height: 18),
                         ),
                       ),
                     ),
@@ -594,9 +590,8 @@ class _DebtRow extends StatelessWidget {
                                 : 'You owe ${debt.person}')
                             : debt.note,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          decoration: debt.settled
-                              ? TextDecoration.lineThrough
-                              : null,
+                          decoration:
+                              debt.settled ? TextDecoration.lineThrough : null,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -748,11 +743,14 @@ class _DebtEditPageState extends State<DebtEditPage> {
     // Autocomplete from people already in the book.
     final knownPeople = <String>{
       for (final d in widget.store.debts) d.person,
-    }.where((p) {
-      final q = _person.text.trim().toLowerCase();
-      return p.toLowerCase() != q &&
-          (q.isEmpty || p.toLowerCase().contains(q));
-    }).take(6).toList();
+    }
+        .where((p) {
+          final q = _person.text.trim().toLowerCase();
+          return p.toLowerCase() != q &&
+              (q.isEmpty || p.toLowerCase().contains(q));
+        })
+        .take(6)
+        .toList();
 
     return Scaffold(
       body: AnimatedContainer(
@@ -992,8 +990,7 @@ class _DebtEditPageState extends State<DebtEditPage> {
                                 label: 'Yesterday',
                                 selected: _isSameDay(_date, yesterday),
                                 color: accent,
-                                onTap: () =>
-                                    setState(() => _date = yesterday),
+                                onTap: () => setState(() => _date = yesterday),
                               ),
                               const SizedBox(width: K.s8),
                               Expanded(
@@ -1187,8 +1184,7 @@ class _PopAmountField extends StatelessWidget {
         Positioned.fill(
           child: TextField(
             controller: controller,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
               LengthLimitingTextInputFormatter(10),
