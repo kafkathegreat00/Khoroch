@@ -83,13 +83,15 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: ink.surface,
-          border: Border(top: BorderSide(color: ink.line)),
-        ),
-        child: SafeArea(
-          top: false,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s12),
+          decoration: BoxDecoration(
+            color: ink.forest,
+            borderRadius: BorderRadius.circular(DTRadius.xl),
+            boxShadow: DTElevation.raised,
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(K.s12, K.s8, K.s12, K.s8),
             child: Row(
@@ -124,7 +126,8 @@ class _HomePageState extends State<HomePage> {
                               child: AppIcon(
                                 _tab == i ? tabs[i].active : tabs[i].icon,
                                 size: 23,
-                                color: _tab == i ? ink.onLime : ink.textMuted,
+                                color:
+                                    _tab == i ? ink.onLime : ink.onForestMuted,
                               ),
                             ),
                           ),
@@ -132,7 +135,8 @@ class _HomePageState extends State<HomePage> {
                           Text(
                             tabs[i].label,
                             style: theme.textTheme.labelMedium?.copyWith(
-                              color: _tab == i ? ink.text : ink.textMuted,
+                              color:
+                                  _tab == i ? ink.onForest : ink.onForestMuted,
                               fontWeight:
                                   _tab == i ? FontWeight.w700 : FontWeight.w600,
                             ),
@@ -806,7 +810,13 @@ class _DashboardState extends State<_Dashboard> {
                           padding: const EdgeInsets.all(K.s24),
                           decoration: BoxDecoration(
                             color: ink.forest,
-                            borderRadius: BorderRadius.circular(K.r32),
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(64),
+                              topRight: Radius.circular(64),
+                              bottomLeft: Radius.circular(28),
+                              bottomRight: Radius.circular(28),
+                            ),
+                            boxShadow: DTElevation.hero,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,6 +914,33 @@ class _DashboardState extends State<_Dashboard> {
                                   ),
                                 ],
                               ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Sahu's river note — one quiet line, my way.
+                      FadeUp(
+                        index: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                              K.margin, K.s16, K.margin, 0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppIcon(Icons.nightlight_round,
+                                  size: DTIcon.md, color: ink.lime),
+                              const SizedBox(width: K.s8),
+                              Expanded(
+                                child: Text(
+                                  safe != null && store.todayTotal <= safe
+                                      ? 'The river is calm tonight — today is inside your safe line.'
+                                      : 'Kuasha over the river — spend a little slower tonight.',
+                                  style: theme.textTheme.bodyMedium
+                                      ?.copyWith(fontStyle: FontStyle.italic),
+                                ),
+                              ),
+                              const SizedBox(width: K.s8),
+                              const NewBadge(),
                             ],
                           ),
                         ),

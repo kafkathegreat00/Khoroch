@@ -6,52 +6,29 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:khoroch/widgets/app_icons.dart';
 import 'package:khoroch/widgets/kit.dart';
 
-/// Khoroch v7.2 design tokens: warm ivory, warm charcoal, clay
+/// Khoroch v7.2 design tokens: mist lilac, indigo night, moon gold
 /// accent (Claude-AI-inspired, via design_tokens.dart).
 void main() {
-  test('light palette is ivory + charcoal + clay', () {
+  test('light palette is mist + indigo + moon gold', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFF2EDE3));
-    expect(ink.surface, const Color(0xFFFAF7F0));
-    expect(ink.text, const Color(0xFF2B2620));
-    expect(ink.forest, const Color(0xFF2E2A24)); // charcoal hero
-    expect(ink.lime, const Color(0xFFC05F3C)); // clay accent
-    expect(ink.onLime, const Color(0xFFFFF7EE)); // cream on clay
+    expect(ink.bg, const Color(0xFFE9EAF3));
+    expect(ink.surface, const Color(0xFFF7F7FC));
+    expect(ink.text, const Color(0xFF1B2340));
+    expect(ink.forest, const Color(0xFF141B36)); // indigo night hero
+    expect(ink.lime, const Color(0xFFC9932F)); // moon-gold accent
+    expect(ink.onLime, const Color(0xFF221A08)); // dark ink on moon gold
   });
 
-  test('dark palette is warm charcoal with clay primary', () {
+  test('dark palette is indigo night with moon-gold primary', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF211F1C));
+    expect(ink.bg, const Color(0xFF0E1326));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF2B1B12));
+    expect(ink.onPrimary, const Color(0xFF2A2008));
   });
 
-  test('no blue accent anywhere in either tone or categories', () {
-    for (final ink in [InkTone.light, InkTone.dark]) {
-      for (final c in [
-        ink.bg,
-        ink.surface,
-        ink.surface2,
-        ink.text,
-        ink.textMuted,
-        ink.primary,
-        ink.forest,
-        ink.lime,
-        ink.limeSoft,
-        ink.mint,
-        ink.success,
-        ink.warning,
-        ink.danger,
-      ]) {
-        // Blue-dominant colours are banned as accents.
-        expect(c.b, lessThanOrEqualTo(c.r + 0.22),
-            reason: '$c is blue-dominant');
-      }
-    }
-    for (final c in builtinCategories) {
-      expect(c.ink.b, lessThanOrEqualTo(c.ink.g + 0.25),
-          reason: '${c.label} ink is blue-dominant');
-    }
+  test('moon-gold accent, indigo hero (Sahu style)', () {
+    expect(InkTone.light.lime, const Color(0xFFC9932F));
+    expect(InkTone.dark.lime, const Color(0xFFE8C476));
   });
 
   test('category icons are Material, distinct for main categories', () {

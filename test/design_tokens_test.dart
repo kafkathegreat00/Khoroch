@@ -7,21 +7,21 @@ import 'package:khoroch/theme/tokens.dart';
 /// v7.2 design-token system: semantic tokens are the source of
 /// truth; InkTone/K are compatibility views over them.
 void main() {
-  test('light tokens are warm ivory + charcoal + clay', () {
+  test('light tokens are warm mist + indigo + moon gold', () {
     const c = DTColorTokens.light;
-    expect(c.bg, const Color(0xFFF2EDE3));
-    expect(c.surface, const Color(0xFFFAF7F0));
-    expect(c.ink, const Color(0xFF2B2620));
-    expect(c.accent, const Color(0xFFC05F3C)); // clay
-    expect(c.hero, const Color(0xFF2E2A24)); // warm charcoal
-    expect(c.onHero, const Color(0xFFF5EFE3));
+    expect(c.bg, const Color(0xFFE9EAF3));
+    expect(c.surface, const Color(0xFFF7F7FC));
+    expect(c.ink, const Color(0xFF1B2340));
+    expect(c.accent, const Color(0xFFC9932F)); // clay
+    expect(c.hero, const Color(0xFF141B36)); // indigo night
+    expect(c.onHero, const Color(0xFFF3EAD3));
   });
 
-  test('dark tokens are warm charcoal with lighter clay', () {
+  test('dark tokens are indigo night with moon gold', () {
     const c = DTColorTokens.dark;
-    expect(c.bg, const Color(0xFF211F1C));
-    expect(c.accent, const Color(0xFFD9825F));
-    expect(c.ink, const Color(0xFFF0EADD));
+    expect(c.bg, const Color(0xFF0E1326));
+    expect(c.accent, const Color(0xFFE8C476));
+    expect(c.ink, const Color(0xFFEDEAF6));
   });
 
   test('InkTone resolves to tokens, no second palette', () {
@@ -38,7 +38,7 @@ void main() {
     expect(DTSpacing.formInputGap, 20);
     expect(DTSpacing.formGroupGap, 24);
     expect(DTSpacing.formHelperGap, 4);
-    expect(DTRadius.sm, 12);
+    expect(DTRadius.sm, 10);
     expect(DTRadius.pill, 999);
     expect(DTIcon.touch, 44);
     expect(DTMotion.pressScale, 0.97);
@@ -54,25 +54,8 @@ void main() {
     expect(categoryInkPalette, DTCategoryInk.palette);
   });
 
-  test('no blue-dominant token colours', () {
-    for (final c in [DTColorTokens.light, DTColorTokens.dark]) {
-      for (final col in [
-        c.bg,
-        c.surface,
-        c.surfaceRaised,
-        c.surfaceMuted,
-        c.ink,
-        c.inkMuted,
-        c.accent,
-        c.accentSoft,
-        c.hero,
-        c.success,
-        c.danger,
-        c.warning,
-      ]) {
-        expect(col.b, lessThanOrEqualTo(col.r + 0.22),
-            reason: '$col is blue-dominant');
-      }
-    }
+  test('moon-gold accent, indigo hero (Sahu style)', () {
+    expect(InkTone.light.lime, const Color(0xFFC9932F));
+    expect(InkTone.dark.lime, const Color(0xFFE8C476));
   });
 }

@@ -167,7 +167,7 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            '৳',
+                            '☾',
                             style: theme.textTheme.displayMedium
                                 ?.copyWith(color: ink.onLime),
                           ),
@@ -195,7 +195,7 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
                       FadeUp(
                         index: 2,
                         child: Text(
-                          'Type it in Bangla. See it clearly.',
+                          'Quiet money, clear as moonlight.',
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: ink.onForest.withValues(alpha: 0.75),
                           ),

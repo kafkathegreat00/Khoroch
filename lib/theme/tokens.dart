@@ -5,7 +5,7 @@ import 'design_tokens.dart';
 
 export 'design_tokens.dart';
 
-/// Khoroch v7.2 — design-token rebuild (Salman, 2026-12-12).
+/// Khoroch v8.0 Nodi Raat — Sahu own design language (2026-12-12).
 ///
 /// The single source of truth is design_tokens.dart, created
 /// BEFORE the screens were touched: semantic colour, typography,

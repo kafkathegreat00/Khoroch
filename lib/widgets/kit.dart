@@ -141,62 +141,53 @@ class _GeoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dot = Paint()..color = ink.forest.withValues(alpha: 0.07);
-    for (double x = 18; x < size.width; x += 34) {
-      for (double y = 18 - parallax; y < size.height; y += 34) {
-        canvas.drawCircle(Offset(x, y), 1.6, dot);
-      }
+    // Nodi Raat: kuasha mist bands, a crescent moon, small stars,
+    // and river lines drifting at the bottom. Parallax on scroll.
+    final mist = Paint()..color = ink.forest.withValues(alpha: 0.045);
+    for (var i = 0; i < 4; i++) {
+      final y = 120.0 + i * 150 - parallax * (0.4 + i * 0.15);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(-40, y, size.width + 80, 44),
+            const Radius.circular(999)),
+        mist,
+      );
     }
-    final line = Paint()
-      ..color = ink.forest.withValues(alpha: 0.04)
-      ..strokeWidth = 1;
-    for (double i = -size.height; i < size.width; i += 72) {
-      canvas.drawLine(Offset(i, size.height), Offset(i + size.height, 0), line);
+    // Stars (deterministic scatter).
+    final star = Paint()..color = ink.lime.withValues(alpha: 0.35);
+    for (var i = 0; i < 26; i++) {
+      final x = (i * 67.0 + 23) % size.width;
+      final y = ((i * 113.0 + 40) % (size.height * 0.55)) - parallax * 0.5;
+      canvas.drawCircle(Offset(x, y), i % 5 == 0 ? 1.9 : 1.1, star);
     }
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..color = ink.lime.withValues(alpha: 0.28);
-    canvas.drawCircle(Offset(size.width - 34, 110 - parallax), 54, ring);
+    // Crescent moon, top-right.
+    final moonC = Offset(size.width - 52, 96 - parallax);
     canvas.drawCircle(
-        Offset(size.width - 34, 110 - parallax),
-        34,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..color = ink.forest.withValues(alpha: 0.14));
-    final tri = Path()
-      ..moveTo(26, 230 - parallax)
-      ..lineTo(66, 298 - parallax)
-      ..lineTo(-8, 298 - parallax)
-      ..close();
-    canvas.drawPath(
-        tri,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..color = ink.mint.withValues(alpha: 0.30));
+        moonC, 30, Paint()..color = ink.lime.withValues(alpha: 0.85));
+    canvas.drawCircle(moonC + const Offset(13, -7), 26,
+        Paint()..color = ink.bg.withValues(alpha: 0.92));
     canvas.drawCircle(
-        Offset(44, size.height - 170 + parallax * 0.6),
-        26,
+        moonC,
+        44,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
+          ..strokeWidth = 1.2
           ..color = ink.lime.withValues(alpha: 0.22));
-    for (final p in [
-      Offset(size.width - 92, 320 - parallax),
-      Offset(70, 490 - parallax),
-    ]) {
-      final d = Path()
-        ..moveTo(p.dx, p.dy - 7)
-        ..lineTo(p.dx + 7, p.dy)
-        ..lineTo(p.dx, p.dy + 7)
-        ..lineTo(p.dx - 7, p.dy)
-        ..close();
-      canvas.drawPath(d, Paint()..color = ink.lime.withValues(alpha: 0.35));
+    // River: three wavy lines near the bottom.
+    for (var r = 0; r < 3; r++) {
+      final path = Path();
+      final baseY = size.height - 120.0 + r * 26 + parallax * 0.35;
+      path.moveTo(-10, baseY);
+      for (double x = -10; x <= size.width + 10; x += 14) {
+        path.lineTo(x, baseY + 7 * math.sin((x / 58) + r * 1.7));
+      }
+      canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..color = ink.mint.withValues(alpha: 0.30 - r * 0.07));
     }
     if (pulsing) {
-      // Save ripple: ring expands from bottom-centre (the AI bar).
       final centre = Offset(size.width / 2, size.height - 70);
       canvas.drawCircle(
         centre,

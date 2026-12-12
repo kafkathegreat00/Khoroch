@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch design tokens — v7.2 (2026-12-12).
+/// Khoroch design tokens — v8.0 Nodi Raat (2026-12-12).
 ///
 /// Salman asked for a real token system BEFORE building screens:
 /// "design token add kore ... Muse AI er design token niye
@@ -111,54 +111,54 @@ class DTColorTokens {
   /// Light: warm ivory paper, cream surfaces, warm charcoal ink,
   /// clay accent. Calm, book-like, premium.
   static const light = DTColorTokens(
-    bg: Color(0xFFF2EDE3),
-    surface: Color(0xFFFAF7F0),
-    surfaceRaised: Color(0xFFFFFEF9),
-    surfaceMuted: Color(0xFFE9E1D1),
-    ink: Color(0xFF2B2620),
-    inkMuted: Color(0xFF6F6558),
-    inkFaint: Color(0xFFA79B8A),
-    accent: Color(0xFFC05F3C),
-    onAccent: Color(0xFFFFF7EE),
-    accentSoft: Color(0xFFF2DCCF),
-    hero: Color(0xFF2E2A24),
-    onHero: Color(0xFFF5EFE3),
-    onHeroMuted: Color(0xFFC9BBA6),
-    success: Color(0xFF5F7D5A),
-    successSoft: Color(0xFFE0E8D8),
-    danger: Color(0xFFAC3B32),
-    dangerSoft: Color(0xFFF3D9D2),
-    warning: Color(0xFF94681D),
-    warningSoft: Color(0xFFF0E3C4),
-    border: Color(0x1F2B2620),
-    borderStrong: Color(0x402B2620),
-    scrim: Color(0x662B2620),
+    bg: Color(0xFFE9EAF3),
+    surface: Color(0xFFF7F7FC),
+    surfaceRaised: Color(0xFFFFFFFF),
+    surfaceMuted: Color(0xFFDDE0EE),
+    ink: Color(0xFF1B2340),
+    inkMuted: Color(0xFF5B6484),
+    inkFaint: Color(0xFF98A0BC),
+    accent: Color(0xFFC9932F),
+    onAccent: Color(0xFF221A08),
+    accentSoft: Color(0xFFF0E2BC),
+    hero: Color(0xFF141B36),
+    onHero: Color(0xFFF3EAD3),
+    onHeroMuted: Color(0xFFB9C0DA),
+    success: Color(0xFF2E7D74),
+    successSoft: Color(0xFFD3EAE5),
+    danger: Color(0xFFB23A48),
+    dangerSoft: Color(0xFFF3D7DB),
+    warning: Color(0xFF9A6B1E),
+    warningSoft: Color(0xFFF0E2BC),
+    border: Color(0x1F1B2340),
+    borderStrong: Color(0x401B2340),
+    scrim: Color(0x66141B36),
   );
 
   /// Dark: warm charcoal canvas (not blue-black), lifted warm
   /// surfaces, cream ink, lighter clay so it stays readable.
   static const dark = DTColorTokens(
-    bg: Color(0xFF211F1C),
-    surface: Color(0xFF2B2925),
-    surfaceRaised: Color(0xFF37342E),
-    surfaceMuted: Color(0xFF1A1916),
-    ink: Color(0xFFF0EADD),
-    inkMuted: Color(0xFFBDB2A0),
-    inkFaint: Color(0xFF8B8172),
-    accent: Color(0xFFD9825F),
-    onAccent: Color(0xFF2B1B12),
-    accentSoft: Color(0xFF4A3226),
-    hero: Color(0xFF171512),
-    onHero: Color(0xFFF5EFE3),
-    onHeroMuted: Color(0xFFC9BBA6),
-    success: Color(0xFF9DBE9A),
-    successSoft: Color(0xFF31402E),
-    danger: Color(0xFFE3A49B),
-    dangerSoft: Color(0xFF4A2B26),
-    warning: Color(0xFFE3C27A),
-    warningSoft: Color(0xFF463A20),
-    border: Color(0x1FF0EADD),
-    borderStrong: Color(0x40F0EADD),
+    bg: Color(0xFF0E1326),
+    surface: Color(0xFF18203C),
+    surfaceRaised: Color(0xFF222C4E),
+    surfaceMuted: Color(0xFF111830),
+    ink: Color(0xFFEDEAF6),
+    inkMuted: Color(0xFFADB5D0),
+    inkFaint: Color(0xFF7C86A6),
+    accent: Color(0xFFE8C476),
+    onAccent: Color(0xFF2A2008),
+    accentSoft: Color(0xFF3D341E),
+    hero: Color(0xFF0A0F22),
+    onHero: Color(0xFFF3EAD3),
+    onHeroMuted: Color(0xFFAEB7D4),
+    success: Color(0xFF7FC8BC),
+    successSoft: Color(0xFF1D3A3A),
+    danger: Color(0xFFE8A0A8),
+    dangerSoft: Color(0xFF40222B),
+    warning: Color(0xFFE8C476),
+    warningSoft: Color(0xFF3D341E),
+    border: Color(0x1FEDEAF6),
+    borderStrong: Color(0x40EDEAF6),
     scrim: Color(0x99000000),
   );
 }
@@ -166,18 +166,18 @@ class DTColorTokens {
 /// Category ink primitives (ARGB ints, persisted in saved data).
 /// Warm, muted, equal-prominence; no blue, never the clay CTA.
 class DTCategoryInk {
-  static const transport = 0xFF5F7D6B;
-  static const food = 0xFFC05F3C;
-  static const groceries = 0xFF7D8C4A;
-  static const home = 0xFF9C7434;
-  static const mobile = 0xFF8A5A72;
-  static const study = 0xFF6E6259;
-  static const health = 0xFFB85C6E;
-  static const gaming = 0xFF5A7A52;
-  static const hangout = 0xFFC79A3B;
-  static const salary = 0xFF5F7D5A;
-  static const gift = 0xFFB85C6E;
-  static const other = 0xFF8A7F72;
+  static const transport = 0xFF3E7CB1;
+  static const food = 0xFFC9932F;
+  static const groceries = 0xFF2E7D74;
+  static const home = 0xFF7C6AAE;
+  static const mobile = 0xFF5B8DEF;
+  static const study = 0xFF6B7A90;
+  static const health = 0xFFC25E7A;
+  static const gaming = 0xFF6A5ACD;
+  static const hangout = 0xFFD9A441;
+  static const salary = 0xFF2E7D74;
+  static const gift = 0xFFC25E7A;
+  static const other = 0xFF8A93AD;
 
   /// Handed out to AI/user-created categories, in order.
   static const palette = <int>[
@@ -222,12 +222,12 @@ class DTSpacing {
 
 /// Radius ladder by role.
 class DTRadius {
-  static const double xs = 8;
-  static const double sm = 12; // fields, chips
-  static const double md = 16; // containers, tiles
-  static const double lg = 24; // cards, dialogs
-  static const double xl = 32; // hero, sheets
-  static const double panel = 28; // expanded AI composer
+  static const double xs = 6;
+  static const double sm = 10; // fields, chips
+  static const double md = 18; // containers, tiles
+  static const double lg = 28; // cards, dialogs
+  static const double xl = 40; // hero arch, sheets
+  static const double panel = 36; // expanded AI composer
   static const double pill = 999;
 }
 
@@ -247,13 +247,13 @@ class DTIcon {
 class DTElevation {
   static const List<BoxShadow> none = [];
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x142B2620), blurRadius: 18, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x1A141B36), blurRadius: 18, offset: Offset(0, 6)),
   ];
   static const List<BoxShadow> raised = [
-    BoxShadow(color: Color(0x1F2B2620), blurRadius: 28, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x24141B36), blurRadius: 28, offset: Offset(0, 12)),
   ];
   static const List<BoxShadow> hero = [
-    BoxShadow(color: Color(0x2E2B2620), blurRadius: 36, offset: Offset(0, 16)),
+    BoxShadow(color: Color(0x38141B36), blurRadius: 36, offset: Offset(0, 16)),
   ];
 }
 
@@ -266,9 +266,9 @@ class DTMotion {
   static const Duration slow = Duration(milliseconds: 480);
   static const Duration page = Duration(milliseconds: 360);
   static const Duration pageReverse = Duration(milliseconds: 240);
-  static const Duration opening = Duration(milliseconds: 650);
-  static const Duration splashHold = Duration(milliseconds: 850);
-  static const Duration entrance = Duration(milliseconds: 420);
+  static const Duration opening = Duration(milliseconds: 900);
+  static const Duration splashHold = Duration(milliseconds: 1700);
+  static const Duration entrance = Duration(milliseconds: 560);
   static const Duration scaleIn = Duration(milliseconds: 460);
   static const Duration pressRelease = Duration(milliseconds: 200);
   static const Duration tab = Duration(milliseconds: 380);
@@ -333,7 +333,7 @@ class DTTypography {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 
   static TextStyle display(Color color, {double size = DTFontSize.displayLg}) =>
-      GoogleFonts.fraunces(
+      GoogleFonts.cormorantGaramond(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -343,7 +343,7 @@ class DTTypography {
       );
 
   static TextStyle headline(Color color, {double size = DTFontSize.headline}) =>
-      GoogleFonts.fraunces(
+      GoogleFonts.cormorantGaramond(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -352,7 +352,7 @@ class DTTypography {
       );
 
   static TextStyle title(Color color, {double size = DTFontSize.title}) =>
-      GoogleFonts.inter(
+      GoogleFonts.outfit(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
@@ -362,7 +362,7 @@ class DTTypography {
       );
 
   static TextStyle body(Color color, {double size = DTFontSize.body}) =>
-      GoogleFonts.inter(
+      GoogleFonts.outfit(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w400,
@@ -371,7 +371,7 @@ class DTTypography {
       );
 
   static TextStyle bodyStrong(Color color, {double size = DTFontSize.body}) =>
-      GoogleFonts.inter(
+      GoogleFonts.outfit(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -380,7 +380,7 @@ class DTTypography {
       );
 
   static TextStyle label(Color color, {double size = DTFontSize.label}) =>
-      GoogleFonts.inter(
+      GoogleFonts.outfit(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -390,7 +390,7 @@ class DTTypography {
       );
 
   /// Small-caps style eyebrow/overline.
-  static TextStyle overline(Color color) => GoogleFonts.inter(
+  static TextStyle overline(Color color) => GoogleFonts.outfit(
         color: color,
         fontSize: DTFontSize.caption,
         fontWeight: FontWeight.w700,
