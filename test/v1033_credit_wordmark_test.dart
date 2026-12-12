@@ -142,7 +142,8 @@ void main() {
       'widget/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png.b64',
       'widget/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png.b64',
       'widget/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png.b64',
-      'icon-preview.png',
+      // icon-preview.png is a local binary preview, not pushed to the
+      // text-only snapshot repo, so it must not be asserted in CI.
     ]) {
       expect(File(f).existsSync() && File(f).lengthSync() > 100, isTrue,
           reason: f);
