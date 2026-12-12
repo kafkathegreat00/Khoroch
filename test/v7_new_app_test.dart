@@ -76,7 +76,8 @@ void main() {
     expect(find.textContaining('Cash'), findsWidgets);
   });
 
-  testWidgets('typing shows review restate with Save total', (tester) async {
+  testWidgets('OK click shows review restate with Save all total',
+      (tester) async {
     final store = await seededStore();
     await tester.pumpWidget(app(store));
     await tester.pump(const Duration(milliseconds: 600));
@@ -85,8 +86,11 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'cha 50 rickshaw 80');
     await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.textContaining('Save ৳130'), findsOneWidget);
+    // v10: no cards while typing, only after OK/send click.
+    expect(find.byKey(const ValueKey('ai-review-card')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('ai-send-button')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Save all ৳130'), findsOneWidget);
   });
 
   testWidgets('empty home teaches the AI bar', (tester) async {

@@ -6,26 +6,23 @@ import 'package:khoroch/services/store.dart';
 import 'package:khoroch/theme/tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// v9.1: round floating AI button + redesigned expand box,
-/// three-colour palette only.
+/// Round floating AI button + expand box; v10 palette and
+/// OK-button-before-cards flow.
 void main() {
-  test('palette is only off-white, soft black, muted orange', () {
+  test('palette is Salman v10 palette', () {
     const l = DTColorTokens.light;
-    expect(l.bg, const Color(0xFFF6F3EE)); // soft off-white, not pure
-    expect(l.bg, isNot(const Color(0xFFFFFFFF)));
-    expect(l.ink, const Color(0xFF161412)); // soft black
-    expect(l.hero, const Color(0xFF161412));
-    expect(l.accent, const Color(0xFFC75B2B)); // muted orange
+    expect(l.bg, const Color(0xFFF9FAFB));
+    expect(l.surface, const Color(0xFFFFFFFF)); // card white
+    expect(l.ink, const Color(0xFF111827)); // charcoal
+    expect(l.hero, const Color(0xFF111827));
+    expect(l.accent, const Color(0xFFFB7185)); // coral
     const d = DTColorTokens.dark;
-    expect(d.bg, const Color(0xFF161412));
-    expect(d.ink, const Color(0xFFF6F3EE));
-    expect(d.accent, const Color(0xFFD97A4A));
-    // Category inks stay in orange/black/grey family.
-    for (final v in DTCategoryInk.palette) {
-      final c = Color(v);
-      expect(c.b, lessThanOrEqualTo(c.r),
-          reason: 'no blue/teal/plum category ink: $v');
-    }
+    expect(d.bg, const Color(0xFF0B1220));
+    expect(d.ink, const Color(0xFFF9FAFB));
+    expect(d.accent, const Color(0xFFFB7185));
+    // Category inks are the chart palette.
+    expect(DTCategoryInk.palette, contains(0xFF6366F1));
+    expect(DTCategoryInk.palette, contains(0xFF14B8A6));
   });
 
   testWidgets('round AI button expands to new box and collapses back',
@@ -55,21 +52,40 @@ void main() {
     expect(find.text('Khoroch AI'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
 
-    // Typing grows the box and shows editable review, nothing saved.
+    // v10: typing shows NO cards until OK/send is clicked.
     await tester.enterText(find.byType(TextField), 'cha 50 rickshaw 80');
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byKey(const ValueKey('ai-review-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-review-card')), findsNothing);
     expect(store.expenses, isEmpty);
 
-    // Close collapses back to the round button, draft kept.
-    await tester.ensureVisible(find.byKey(const ValueKey('ai-close-button')));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const ValueKey('ai-close-button')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 900));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('ai-round-button')), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    // OK button -> editable review cards, still nothing saved.
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-send-button')));
+    await tester.tap(find.byKey(const ValueKey('ai-send-button')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('ai-review-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-save-one-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-save-one-1')), findsOneWidget);
+    expect(find.textContaining('Save all'), findsOneWidget);
     expect(store.expenses, isEmpty);
+
+    // Individual Save saves only that one card.
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-save-one-0')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('ai-save-one-0')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(store.expenses.length, 1);
+    expect(find.byKey(const ValueKey('ai-review-card')), findsOneWidget);
+
+    // Save all saves the rest.
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-save-all')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('ai-save-all')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(store.expenses.length, 2);
+
+    // After Save all the composer collapses to the round button.
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.byKey(const ValueKey('ai-round-button')), findsOneWidget);
+    expect(store.expenses.length, 2);
   });
 }

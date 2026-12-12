@@ -34,6 +34,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _tab = 0;
+  // v10 performance: only build a tab once it is first opened
+  // (IndexedStack used to build all four pages at startup).
+  final Set<int> _visited = {0};
   Store get store => widget.store;
 
   void _openAdd() => Navigator.of(context)
@@ -77,9 +80,18 @@ class _HomePageState extends State<HomePage> {
           index: _tab,
           children: [
             _Dashboard(store: store, onAdd: _openAdd),
-            DebtsPage(store: store),
-            StatsPage(store: store, onAdd: _openAdd),
-            SettingsPage(store: store),
+            if (_visited.contains(1))
+              DebtsPage(store: store)
+            else
+              const SizedBox.shrink(),
+            if (_visited.contains(2))
+              StatsPage(store: store, onAdd: _openAdd)
+            else
+              const SizedBox.shrink(),
+            if (_visited.contains(3))
+              SettingsPage(store: store)
+            else
+              const SizedBox.shrink(),
           ],
         ),
       ),
@@ -102,7 +114,10 @@ class _HomePageState extends State<HomePage> {
                       onTap: () {
                         if (i == _tab) return;
                         tapHaptic();
-                        setState(() => _tab = i);
+                        setState(() {
+                          _tab = i;
+                          _visited.add(i);
+                        });
                       },
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -277,37 +292,63 @@ class _DashboardState extends State<_Dashboard> {
       ]);
   }
 
+  ParsedEntry? _entryFromDraft(_Draft d) {
+    final amount =
+        double.tryParse(d.amount.text.replaceAll(',', '').trim()) ?? 0;
+    if (amount <= 0) return null;
+    return ParsedEntry(
+      kind: d.kind,
+      amount: amount,
+      categoryId: d.categoryId,
+      newCategoryLabel: d.newCategoryLabel,
+      newCategoryIcon: d.newCategoryIcon,
+      note: d.kind == EntryKind.debt
+          ? d.title.text.trim()
+          : (d.title.text.trim().isEmpty ? 'Expense' : d.title.text.trim()),
+      date: d.date,
+      person: d.kind == EntryKind.debt ? d.title.text.trim() : d.person,
+      direction: d.direction,
+      wallet: d.wallet,
+      isIncome: d.isIncome,
+      isTransfer: d.isTransfer,
+      counterWallet: d.counterWallet,
+    );
+  }
+
+  /// Save ALL remaining review cards.
   Future<void> saveDrafts() async {
     final entries = <ParsedEntry>[];
     for (final d in _drafts) {
-      final amount =
-          double.tryParse(d.amount.text.replaceAll(',', '').trim()) ?? 0;
-      if (amount <= 0) {
+      final e = _entryFromDraft(d);
+      if (e == null) {
         _snack('Amount ta thik kore dao — 0 er beshi hote hobe');
         return;
       }
-      entries.add(ParsedEntry(
-        kind: d.kind,
-        amount: amount,
-        categoryId: d.categoryId,
-        newCategoryLabel: d.newCategoryLabel,
-        newCategoryIcon: d.newCategoryIcon,
-        note: d.kind == EntryKind.debt
-            ? d.title.text.trim()
-            : (d.title.text.trim().isEmpty ? 'Expense' : d.title.text.trim()),
-        date: d.date,
-        person: d.kind == EntryKind.debt ? d.title.text.trim() : d.person,
-        direction: d.direction,
-        wallet: d.wallet,
-        isIncome: d.isIncome,
-        isTransfer: d.isTransfer,
-        counterWallet: d.counterWallet,
-      ));
+      entries.add(e);
     }
     if (entries.isEmpty) return;
     _clearComposer();
     _focus.unfocus();
     await _saveLocalEntries(entries);
+  }
+
+  /// Save only ONE card; the rest stay open for review.
+  Future<void> saveDraftAt(int index) async {
+    if (index < 0 || index >= _drafts.length) return;
+    final entry = _entryFromDraft(_drafts[index]);
+    if (entry == null) {
+      _snack('Amount ta thik kore dao — 0 er beshi hote hobe');
+      return;
+    }
+    final draft = _drafts.removeAt(index);
+    _retired.addAll([draft.title, draft.amount]);
+    if (_drafts.isEmpty) {
+      _clearComposer();
+      _focus.unfocus();
+    } else {
+      setState(() => _reviewOpen = true);
+    }
+    await _saveLocalEntries([entry]);
   }
 
   void cancelDrafts() {
@@ -490,7 +531,6 @@ class _DashboardState extends State<_Dashboard> {
   Future<void> _saveLocalEntries(List<ParsedEntry> entries,
       {String? note}) async {
     final created = await store.addEntries(entries);
-    triggerGeoPulse();
     HapticFeedback.mediumImpact();
     _flashSaved();
     if (!mounted) return;
@@ -752,540 +792,575 @@ class _DashboardState extends State<_Dashboard> {
             children: [
               SafeArea(
                 bottom: false,
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (n.metrics.axis == Axis.vertical) {
-                      geoScroll.value = n.metrics.pixels;
-                    }
-                    return false;
-                  },
-                  child: ListView(
-                    padding: const EdgeInsets.only(bottom: DTSpacing.xxl),
-                    children: [
-                      // Header
-                      FadeUp(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s16, K.margin, 0),
-                          child: Row(
-                            children: [
-                              Container(
+                child: ListView(
+                  // Generous bottom padding so the calendar and
+                  // day entries scroll fully clear of the round
+                  // AI button + bottom nav (no blank cut-off).
+                  padding: const EdgeInsets.only(bottom: 140),
+                  children: [
+                    // Header
+                    FadeUp(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.margin, K.s16, K.margin, 0),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: ink.lime,
+                                borderRadius:
+                                    BorderRadius.circular(DTRadius.md),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                store.userName.isEmpty
+                                    ? 'S'
+                                    : store.userName[0].toUpperCase(),
+                                style: theme.textTheme.titleLarge
+                                    ?.copyWith(color: ink.onLime),
+                              ),
+                            ),
+                            const SizedBox(width: K.s12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${greetingFor(now)},',
+                                      style: theme.textTheme.bodySmall),
+                                  Text(store.userName,
+                                      style: theme.textTheme.titleLarge),
+                                ],
+                              ),
+                            ),
+                            PressScale(
+                              onTap: widget.onAdd,
+                              child: Container(
                                 width: 46,
                                 height: 46,
                                 decoration: BoxDecoration(
-                                  color: ink.lime,
-                                  borderRadius:
-                                      BorderRadius.circular(DTRadius.md),
+                                  color: ink.forest,
+                                  shape: BoxShape.circle,
                                 ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  store.userName.isEmpty
-                                      ? 'S'
-                                      : store.userName[0].toUpperCase(),
-                                  style: theme.textTheme.titleLarge
-                                      ?.copyWith(color: ink.onLime),
-                                ),
-                              ),
-                              const SizedBox(width: K.s12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('${greetingFor(now)},',
-                                        style: theme.textTheme.bodySmall),
-                                    Text(store.userName,
-                                        style: theme.textTheme.titleLarge),
-                                  ],
-                                ),
-                              ),
-                              PressScale(
-                                onTap: widget.onAdd,
-                                child: Container(
-                                  width: 46,
-                                  height: 46,
-                                  decoration: BoxDecoration(
-                                    color: ink.forest,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: AppIcon(Icons.add,
-                                      size: DTIcon.lg, color: ink.lime),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // Verdict hero — one number answers "am I okay?"
-                      FadeUp(
-                        index: 1,
-                        child: Container(
-                          margin: const EdgeInsets.fromLTRB(
-                              K.margin, K.s20, K.margin, 0),
-                          padding: const EdgeInsets.all(K.s24),
-                          decoration: BoxDecoration(
-                            color: ink.forest,
-                            borderRadius: BorderRadius.circular(DTRadius.lg),
-                            boxShadow: DTElevation.hero,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: ink.lime,
-                                          borderRadius: BorderRadius.circular(
-                                              DTRadius.pill),
-                                        ),
-                                        child: Text(
-                                          budget > 0
-                                              ? 'LEFT TO SPEND'
-                                              : 'SPENT THIS MONTH',
-                                          style: theme.textTheme.labelMedium
-                                              ?.copyWith(
-                                            color: ink.onLime,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.8,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: DTSpacing.sm),
-                                  const NewBadge(),
-                                  const Spacer(),
-                                  Text(
-                                    '${now.day}/${daysInMonth}',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                            color: ink.onForest
-                                                .withValues(alpha: 0.7)),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: K.s16),
-                              AnimatedTaka(
-                                value: budget > 0 ? left : store.monthTotal,
-                                style: theme.textTheme.displayLarge
-                                    ?.copyWith(color: ink.onForest),
-                              ),
-                              const SizedBox(height: K.s8),
-                              Text(
-                                budget > 0
-                                    ? '${taka(store.monthSpent)} spent${store.monthIncome > 0 ? ' · +${taka(store.monthIncome)} income' : ''} of ${taka(budget)} · $daysLeft days left'
-                                        '${safe != null ? ' · ${taka(safe)}/day' : ''}'
-                                    : 'Set a budget and this becomes your left-to-spend.',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: ink.onForest.withValues(alpha: 0.78),
-                                ),
-                              ),
-                              const SizedBox(height: K.s20),
-                              ProgressTrack(
-                                value: budget > 0
-                                    ? budgetPercent(store.monthTotal, budget)
-                                    : 0,
-                                fill: ink.lime,
-                                track: ink.onForest.withValues(alpha: 0.18),
-                                height: 12,
-                              ),
-                              const SizedBox(height: K.s16),
-                              Row(
-                                children: [
-                                  _HeroStat(
-                                      label: 'Today',
-                                      value: taka(store.todayTotal)),
-                                  _HeroStat(
-                                      label: 'This week',
-                                      value: taka(weekTotal)),
-                                  _HeroStat(
-                                    label: 'Safe / day',
-                                    value: safe == null ? '—' : taka(safe),
-                                  ),
-                                  PressScale(
-                                    onTap: _setBudgetDialog,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 14, vertical: 9),
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                            color: ink.onForest
-                                                .withValues(alpha: 0.35)),
-                                        borderRadius: BorderRadius.circular(
-                                            DTRadius.pill),
-                                      ),
-                                      child: Text(
-                                        budget > 0 ? 'Budget' : 'Set budget',
-                                        style: theme.textTheme.labelLarge
-                                            ?.copyWith(color: ink.onForest),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // Sahu's river note — one quiet line, my way.
-                      FadeUp(
-                        index: 2,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s16, K.margin, 0),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppIcon(Icons.auto_stories_outlined,
-                                  size: DTIcon.md, color: ink.lime),
-                              const SizedBox(width: K.s8),
-                              Expanded(
-                                child: Text(
-                                  store.recoveryPlan ??
-                                      (safe != null && store.todayTotal <= safe
-                                          ? 'Today is inside your safe line.'
-                                          : 'Type it like you say it — cha 20, rickshaw ৬০.'),
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(fontStyle: FontStyle.italic),
-                                ),
-                              ),
-                              const SizedBox(width: K.s8),
-                              const NewBadge(),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // Category stacked bar (donut lives in Insights)
-                      if (store.monthByCategory.isNotEmpty)
-                        FadeUp(
-                          index: 2,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                                K.margin, K.s24, K.margin, 0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                StackedBar(
-                                  segments: [
-                                    for (final e
-                                        in store.monthByCategory.take(6))
-                                      (
-                                        color: store.categoryById(e.key).ink,
-                                        value: e.value,
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: K.s12),
-                                Wrap(
-                                  spacing: 14,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final e
-                                        in store.monthByCategory.take(4))
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            width: 9,
-                                            height: 9,
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  store.categoryById(e.key).ink,
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            '${store.categoryById(e.key).label} ${taka(e.value)}',
-                                            style: theme.textTheme.labelMedium
-                                                ?.copyWith(color: ink.text),
-                                          ),
-                                        ],
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      FadeUp(
-                        index: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s16, K.margin, 0),
-                          child: PressScale(
-                            onTap: () => Navigator.of(context).push(
-                              KPageRoute(
-                                  builder: (_) => CategoriesPage(store: store)),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: K.s16, vertical: 13),
-                              decoration: BoxDecoration(
-                                color: ink.surface,
-                                borderRadius:
-                                    BorderRadius.circular(DTRadius.pill),
-                                border: Border.all(color: ink.line),
-                              ),
-                              child: Row(
-                                children: [
-                                  AppIcon(Icons.category_outlined,
-                                      size: DTIcon.md, color: ink.text),
-                                  const SizedBox(width: K.s8),
-                                  Expanded(
-                                    child: Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text('Categories',
-                                              style:
-                                                  theme.textTheme.titleMedium,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis),
-                                        ),
-                                        const SizedBox(width: DTSpacing.sm),
-                                        const NewBadge(),
-                                      ],
-                                    ),
-                                  ),
-                                  AppIcon(Icons.chevron_right,
-                                      size: DTIcon.md, color: ink.textMuted),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      FadeUp(
-                        index: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s12, K.margin, 0),
-                          child: PressScale(
-                            onTap: () => Navigator.of(context).push(
-                              KPageRoute(
-                                  builder: (_) =>
-                                      SuggestionsPage(store: store)),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: K.s16, vertical: 13),
-                              decoration: BoxDecoration(
-                                color: ink.forest,
-                                borderRadius:
-                                    BorderRadius.circular(DTRadius.pill),
-                              ),
-                              child: Row(
-                                children: [
-                                  Pulse(
-                                    child: AppIcon(Icons.auto_awesome,
-                                        size: DTIcon.md, color: ink.lime),
-                                  ),
-                                  const SizedBox(width: K.s8),
-                                  Expanded(
-                                    child: Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text('AI Suggestions',
-                                              style: theme.textTheme.titleMedium
-                                                  ?.copyWith(
-                                                      color: ink.onForest),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis),
-                                        ),
-                                        const SizedBox(width: DTSpacing.sm),
-                                        const NewBadge(),
-                                      ],
-                                    ),
-                                  ),
-                                  AppIcon(Icons.chevron_right,
-                                      size: DTIcon.md, color: ink.onForest),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Wallets — Bangladesh wallets
-                      FadeUp(
-                        index: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s20, K.margin, 0),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final w in [
-                                  'All',
-                                  'Cash',
-                                  'bKash',
-                                  'Bank'
-                                ])
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                        right: DTSpacing.sm),
-                                    child: PressScale(
-                                      onTap: () {
-                                        tapHaptic();
-                                        setState(() => _wallet = w);
-                                      },
-                                      child: AnimatedContainer(
-                                        duration: K.fast,
-                                        curve: K.spring,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: DTSpacing.lg,
-                                            vertical: 10),
-                                        decoration: BoxDecoration(
-                                          color: _wallet == w
-                                              ? ink.forest
-                                              : ink.surface,
-                                          borderRadius: BorderRadius.circular(
-                                              DTRadius.pill),
-                                          border: Border.all(color: ink.line),
-                                        ),
-                                        child: Text(
-                                          w == 'All'
-                                              ? 'All wallets'
-                                              : '$w · ${taka(walletTotals[w] ?? 0)}',
-                                          style: theme.textTheme.labelLarge
-                                              ?.copyWith(
-                                            color: _wallet == w
-                                                ? ink.onForest
-                                                : ink.text,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Feed
-                      FadeUp(
-                        index: 4,
-                        child: SectionHeader(
-                          'Recent',
-                          trailing: feedAll.length > 8
-                              ? TextButton(
-                                  onPressed: () {
-                                    tapHaptic();
-                                    setState(() => _showAll = !_showAll);
-                                  },
-                                  child:
-                                      Text(_showAll ? 'Show less' : 'See all'),
-                                )
-                              : null,
-                        ),
-                      ),
-                      FadeUp(
-                        index: 5,
-                        child: feed.isEmpty
-                            ? EmptyState(
-                                icon: Icons.receipt_long_outlined,
-                                title: 'Your expenses will show up here',
-                                body:
-                                    'Type below in Bangla — "cha 50, rickshaw 80" — and Khoroch organises it.',
-                                actionLabel: 'Add manually',
-                                onAction: widget.onAdd,
-                              )
-                            : Container(
-                                margin: const EdgeInsets.symmetric(
-                                    horizontal: K.margin),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: K.s16, vertical: K.s8),
-                                decoration: BoxDecoration(
-                                  color: ink.surface,
-                                  borderRadius: BorderRadius.circular(K.r24),
-                                ),
-                                child: Column(
-                                  children: [
-                                    for (var i = 0; i < feed.length; i++) ...[
-                                      if (i > 0)
-                                        Divider(height: 1, color: ink.line),
-                                      Dismissible(
-                                        key: ValueKey(feed[i].id),
-                                        direction: DismissDirection.endToStart,
-                                        background: Container(
-                                          color: ink.danger,
-                                          alignment: Alignment.centerRight,
-                                          padding: const EdgeInsets.only(
-                                              right: K.s16),
-                                          child: AppIcon(Icons.delete_outline,
-                                              size: 22, color: ink.onHero),
-                                        ),
-                                        onDismissed: (_) =>
-                                            _deleteWithUndo(feed[i]),
-                                        child: ExpenseRow(
-                                          expense: feed[i],
-                                          category: store
-                                              .categoryById(feed[i].categoryId),
-                                          onTap: () =>
-                                              Navigator.of(context).push(
-                                            KPageRoute(
-                                              builder: (_) => EditPage(
-                                                  store: store,
-                                                  existing: feed[i]),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                      ),
-                      // Calendar with daily totals
-                      FadeUp(
-                        index: 6,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SectionHeader('Calendar', isNew: true),
-                            Container(
-                              margin: const EdgeInsets.symmetric(
-                                  horizontal: K.margin),
-                              padding: const EdgeInsets.all(K.s16),
-                              decoration: BoxDecoration(
-                                color: ink.surface,
-                                borderRadius: BorderRadius.circular(K.r24),
-                              ),
-                              child: CalendarMonth(
-                                month: _calMonth,
-                                dayTotals: _calDayTotals,
-                                selected: _calSelectedDay,
-                                onMonthChanged: (m) =>
-                                    setState(() => _calMonth = m),
-                                onDaySelected: (d) =>
-                                    setState(() => _calSelected = d),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                  K.margin, K.s12, K.margin, 0),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(dayLabel(_calSelectedDay),
-                                        style: theme.textTheme.titleMedium),
-                                  ),
-                                  MoneyText(store.totalOn(_calSelectedDay),
-                                      style: theme.textTheme.headlineSmall),
-                                ],
+                                child: AppIcon(Icons.add,
+                                    size: DTIcon.lg, color: ink.lime),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    // Verdict hero — one number answers "am I okay?"
+                    FadeUp(
+                      index: 1,
+                      child: Container(
+                        margin: const EdgeInsets.fromLTRB(
+                            K.margin, K.s20, K.margin, 0),
+                        padding: const EdgeInsets.all(K.s24),
+                        decoration: BoxDecoration(
+                          color: ink.forest,
+                          borderRadius: BorderRadius.circular(DTRadius.lg),
+                          boxShadow: DTElevation.hero,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: ink.lime,
+                                        borderRadius: BorderRadius.circular(
+                                            DTRadius.pill),
+                                      ),
+                                      child: Text(
+                                        budget > 0
+                                            ? 'LEFT TO SPEND'
+                                            : 'SPENT THIS MONTH',
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                          color: ink.onLime,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: DTSpacing.sm),
+                                const NewBadge(),
+                                const Spacer(),
+                                Text(
+                                  '${now.day}/${daysInMonth}',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                      color:
+                                          ink.onForest.withValues(alpha: 0.7)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: K.s16),
+                            AnimatedTaka(
+                              value: budget > 0 ? left : store.monthTotal,
+                              style: theme.textTheme.displayLarge
+                                  ?.copyWith(color: ink.onForest),
+                            ),
+                            const SizedBox(height: K.s8),
+                            Text(
+                              budget > 0
+                                  ? '${taka(store.monthSpent)} spent${store.monthIncome > 0 ? ' · +${taka(store.monthIncome)} income' : ''} of ${taka(budget)} · $daysLeft days left'
+                                      '${safe != null ? ' · ${taka(safe)}/day' : ''}'
+                                  : 'Set a budget and this becomes your left-to-spend.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: ink.onForest.withValues(alpha: 0.78),
+                              ),
+                            ),
+                            const SizedBox(height: K.s20),
+                            ProgressTrack(
+                              value: budget > 0
+                                  ? budgetPercent(store.monthTotal, budget)
+                                  : 0,
+                              fill: ink.lime,
+                              track: ink.onForest.withValues(alpha: 0.18),
+                              height: 12,
+                            ),
+                            const SizedBox(height: K.s16),
+                            Row(
+                              children: [
+                                _HeroStat(
+                                    label: 'Today',
+                                    value: taka(store.todayTotal)),
+                                _HeroStat(
+                                    label: 'This week', value: taka(weekTotal)),
+                                _HeroStat(
+                                  label: 'Safe / day',
+                                  value: safe == null ? '—' : taka(safe),
+                                ),
+                                PressScale(
+                                  onTap: _setBudgetDialog,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 9),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                          color: ink.onForest
+                                              .withValues(alpha: 0.35)),
+                                      borderRadius:
+                                          BorderRadius.circular(DTRadius.pill),
+                                    ),
+                                    child: Text(
+                                      budget > 0 ? 'Budget' : 'Set budget',
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(color: ink.onForest),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Sahu's river note — one quiet line, my way.
+                    FadeUp(
+                      index: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.margin, K.s16, K.margin, 0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppIcon(Icons.auto_stories_outlined,
+                                size: DTIcon.md, color: ink.lime),
+                            const SizedBox(width: K.s8),
+                            Expanded(
+                              child: Text(
+                                store.recoveryPlan ??
+                                    (safe != null && store.todayTotal <= safe
+                                        ? 'Today is inside your safe line.'
+                                        : 'Type it like you say it — cha 20, rickshaw ৬০.'),
+                                style: theme.textTheme.bodyMedium
+                                    ?.copyWith(fontStyle: FontStyle.italic),
+                              ),
+                            ),
+                            const SizedBox(width: K.s8),
+                            const NewBadge(),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Category stacked bar (donut lives in Insights)
+                    if (store.monthByCategory.isNotEmpty)
+                      FadeUp(
+                        index: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                              K.margin, K.s24, K.margin, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              StackedBar(
+                                segments: [
+                                  for (final e in store.monthByCategory.take(6))
+                                    (
+                                      color: store.categoryById(e.key).ink,
+                                      value: e.value,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: K.s12),
+                              Wrap(
+                                spacing: 14,
+                                runSpacing: 6,
+                                children: [
+                                  for (final e in store.monthByCategory.take(4))
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 9,
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                store.categoryById(e.key).ink,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '${store.categoryById(e.key).label} ${taka(e.value)}',
+                                          style: theme.textTheme.labelMedium
+                                              ?.copyWith(color: ink.text),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    FadeUp(
+                      index: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.margin, K.s16, K.margin, 0),
+                        child: PressScale(
+                          onTap: () => Navigator.of(context).push(
+                            KPageRoute(
+                                builder: (_) => CategoriesPage(store: store)),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: K.s16, vertical: 13),
+                            decoration: BoxDecoration(
+                              color: ink.surface,
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
+                              border: Border.all(color: ink.line),
+                            ),
+                            child: Row(
+                              children: [
+                                AppIcon(Icons.category_outlined,
+                                    size: DTIcon.md, color: ink.text),
+                                const SizedBox(width: K.s8),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text('Categories',
+                                            style: theme.textTheme.titleMedium,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis),
+                                      ),
+                                      const SizedBox(width: DTSpacing.sm),
+                                      const NewBadge(),
+                                    ],
+                                  ),
+                                ),
+                                AppIcon(Icons.chevron_right,
+                                    size: DTIcon.md, color: ink.textMuted),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    FadeUp(
+                      index: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.margin, K.s12, K.margin, 0),
+                        child: PressScale(
+                          onTap: () => Navigator.of(context).push(
+                            KPageRoute(
+                                builder: (_) => SuggestionsPage(store: store)),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: K.s16, vertical: 13),
+                            decoration: BoxDecoration(
+                              color: ink.forest,
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
+                            ),
+                            child: Row(
+                              children: [
+                                Pulse(
+                                  child: AppIcon(Icons.auto_awesome,
+                                      size: DTIcon.md, color: ink.lime),
+                                ),
+                                const SizedBox(width: K.s8),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text('AI Suggestions',
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(color: ink.onForest),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis),
+                                      ),
+                                      const SizedBox(width: DTSpacing.sm),
+                                      const NewBadge(),
+                                    ],
+                                  ),
+                                ),
+                                AppIcon(Icons.chevron_right,
+                                    size: DTIcon.md, color: ink.onForest),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Wallets — Bangladesh wallets
+                    FadeUp(
+                      index: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.margin, K.s20, K.margin, 0),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final w in ['All', 'Cash', 'bKash', 'Bank'])
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                      right: DTSpacing.sm),
+                                  child: PressScale(
+                                    onTap: () {
+                                      tapHaptic();
+                                      setState(() => _wallet = w);
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: K.fast,
+                                      curve: K.spring,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: DTSpacing.lg,
+                                          vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: _wallet == w
+                                            ? ink.forest
+                                            : ink.surface,
+                                        borderRadius: BorderRadius.circular(
+                                            DTRadius.pill),
+                                        border: Border.all(color: ink.line),
+                                      ),
+                                      child: Text(
+                                        w == 'All'
+                                            ? 'All wallets'
+                                            : '$w · ${taka(walletTotals[w] ?? 0)}',
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                          color: _wallet == w
+                                              ? ink.onForest
+                                              : ink.text,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Feed
+                    FadeUp(
+                      index: 4,
+                      child: SectionHeader(
+                        'Recent',
+                        trailing: feedAll.length > 8
+                            ? TextButton(
+                                onPressed: () {
+                                  tapHaptic();
+                                  setState(() => _showAll = !_showAll);
+                                },
+                                child: Text(_showAll ? 'Show less' : 'See all'),
+                              )
+                            : null,
+                      ),
+                    ),
+                    FadeUp(
+                      index: 5,
+                      child: feed.isEmpty
+                          ? EmptyState(
+                              icon: Icons.receipt_long_outlined,
+                              title: 'Your expenses will show up here',
+                              body:
+                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Khoroch organises it.',
+                              actionLabel: 'Add manually',
+                              onAction: widget.onAdd,
+                            )
+                          : Container(
+                              margin: const EdgeInsets.symmetric(
+                                  horizontal: K.margin),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: K.s16, vertical: K.s8),
+                              decoration: BoxDecoration(
+                                color: ink.surface,
+                                borderRadius: BorderRadius.circular(K.r24),
+                              ),
+                              child: Column(
+                                children: [
+                                  for (var i = 0; i < feed.length; i++) ...[
+                                    if (i > 0)
+                                      Divider(height: 1, color: ink.line),
+                                    Dismissible(
+                                      key: ValueKey(feed[i].id),
+                                      direction: DismissDirection.endToStart,
+                                      background: Container(
+                                        color: ink.danger,
+                                        alignment: Alignment.centerRight,
+                                        padding:
+                                            const EdgeInsets.only(right: K.s16),
+                                        child: AppIcon(Icons.delete_outline,
+                                            size: 22, color: ink.onHero),
+                                      ),
+                                      onDismissed: (_) =>
+                                          _deleteWithUndo(feed[i]),
+                                      child: ExpenseRow(
+                                        expense: feed[i],
+                                        category: store
+                                            .categoryById(feed[i].categoryId),
+                                        onTap: () => Navigator.of(context).push(
+                                          KPageRoute(
+                                            builder: (_) => EditPage(
+                                                store: store,
+                                                existing: feed[i]),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                    ),
+                    // Calendar with daily totals
+                    FadeUp(
+                      index: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SectionHeader('Calendar', isNew: true),
+                          Container(
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: K.margin),
+                            padding: const EdgeInsets.all(K.s16),
+                            decoration: BoxDecoration(
+                              color: ink.surface,
+                              borderRadius: BorderRadius.circular(K.r24),
+                            ),
+                            child: CalendarMonth(
+                              month: _calMonth,
+                              dayTotals: _calDayTotals,
+                              selected: _calSelectedDay,
+                              onMonthChanged: (m) =>
+                                  setState(() => _calMonth = m),
+                              onDaySelected: (d) =>
+                                  setState(() => _calSelected = d),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                K.margin, K.s12, K.margin, 0),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(dayLabel(_calSelectedDay),
+                                      style: theme.textTheme.titleMedium),
+                                ),
+                                MoneyText(store.totalOn(_calSelectedDay),
+                                    style: theme.textTheme.headlineSmall),
+                              ],
+                            ),
+                          ),
+                          // Selected day's entries — real content
+                          // below the calendar, never blank space.
+                          Builder(builder: (context) {
+                            final dayEntries = visible
+                                .where((e) =>
+                                    e.date.year == _calSelectedDay.year &&
+                                    e.date.month == _calSelectedDay.month &&
+                                    e.date.day == _calSelectedDay.day)
+                                .toList();
+                            if (dayEntries.isEmpty) {
+                              return Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                    K.margin, K.s12, K.margin, 0),
+                                child: Text(
+                                  'No entries on this day.',
+                                  style: theme.textTheme.bodyMedium
+                                      ?.copyWith(color: ink.textMuted),
+                                ),
+                              );
+                            }
+                            return Container(
+                              margin: const EdgeInsets.fromLTRB(
+                                  K.margin, K.s12, K.margin, 0),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: K.s16, vertical: K.s8),
+                              decoration: BoxDecoration(
+                                color: ink.surface,
+                                borderRadius: BorderRadius.circular(K.r24),
+                                border: Border.all(color: ink.line),
+                              ),
+                              child: Column(
+                                children: [
+                                  for (var i = 0;
+                                      i < dayEntries.length;
+                                      i++) ...[
+                                    if (i > 0)
+                                      Divider(height: 1, color: ink.line),
+                                    ExpenseRow(
+                                      expense: dayEntries[i],
+                                      category: store.categoryById(
+                                          dayEntries[i].categoryId),
+                                      onTap: () => Navigator.of(context).push(
+                                        KPageRoute(
+                                          builder: (_) => EditPage(
+                                              store: store,
+                                              existing: dayEntries[i]),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1399,16 +1474,11 @@ class _AiBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = state.store;
     final text = state._typed.text.trim();
-    final isCommand = _looksLikeCommand(text);
-    final preview = (!isCommand && text.isNotEmpty)
-        ? parseLocallyAll(text)
-        : const <ParsedEntry>[];
-    if (preview.isNotEmpty && !state._draftSignature.startsWith('ai:')) {
-      state.syncDrafts(text, preview);
-    }
     final drafts = state._drafts;
-    final showCard =
-        drafts.isNotEmpty && (preview.isNotEmpty || state._reviewOpen);
+    // v10 (Salman): while typing, NO review cards show. Cards
+    // appear only after the OK/send side button is clicked
+    // (_submit sets _reviewOpen), never live while typing.
+    final showCard = drafts.isNotEmpty && state._reviewOpen;
     final draftTotal = drafts.fold<double>(0, (s, d) => s + d.value);
     final suggestions = text.isEmpty
         ? (store.recentNotes.isNotEmpty
@@ -1621,7 +1691,7 @@ class _AiBar extends StatelessWidget {
             textInputAction: TextInputAction.newline,
             minLines: 2,
             maxLines: 6,
-            onChanged: (_) => state.refresh(),
+            onChanged: (_) => state.update(() => state._reviewOpen = false),
             style: theme.textTheme.bodyLarge?.copyWith(color: ink.text),
             cursorColor: ink.lime,
             decoration: InputDecoration(
@@ -1694,7 +1764,7 @@ class _AiBar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Bangla · Banglish · English\nReview before anything saves',
+                  'Bangla · Banglish · English\nTap OK — then review before saving',
                   style: theme.textTheme.labelMedium
                       ?.copyWith(color: ink.textMuted),
                 ),
@@ -1768,7 +1838,46 @@ class _AiBar extends StatelessWidget {
             Text('Nothing is saved until you tap Save.',
                 style: theme.textTheme.bodySmall),
             for (var i = 0; i < drafts.length; i++)
-              FadeUp(index: i + 1, child: _draftFields(context, drafts[i])),
+              FadeUp(
+                index: i + 1,
+                child: Container(
+                  margin: const EdgeInsets.only(top: K.s16),
+                  padding: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s16),
+                  decoration: BoxDecoration(
+                    color: ink.surface2.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(DTRadius.lg),
+                    border: Border.all(color: ink.line),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _draftFields(context, drafts[i]),
+                      const SizedBox(height: K.s16),
+                      PressScale(
+                        key: ValueKey('ai-save-one-$i'),
+                        onTap: () => state.saveDraftAt(i),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: ink.primary,
+                            borderRadius: BorderRadius.circular(DTRadius.pill),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            drafts[i].isIncome
+                                ? 'Save income ${taka(drafts[i].value)}'
+                                : 'Save ${taka(drafts[i].value)}',
+                            style: theme.textTheme.labelLarge
+                                ?.copyWith(color: ink.onPrimary),
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: K.s16),
             Row(
               children: [
@@ -1789,6 +1898,7 @@ class _AiBar extends StatelessWidget {
                 const SizedBox(width: K.s12),
                 Expanded(
                   child: PressScale(
+                    key: const ValueKey('ai-save-all'),
                     onTap: state.saveDrafts,
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 13),
@@ -1798,9 +1908,7 @@ class _AiBar extends StatelessWidget {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        drafts.length == 1 && drafts.first.isIncome
-                            ? 'Save income ${taka(draftTotal)}'
-                            : 'Save ${taka(draftTotal)}',
+                        'Save all ${taka(draftTotal)}',
                         style: theme.textTheme.labelLarge
                             ?.copyWith(color: ink.onLime),
                         maxLines: 1,

@@ -84,11 +84,19 @@ class _DebtsPageState extends State<DebtsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Settle with $person?'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${taka(total)} across ${debts.length} ${debts.length == 1 ? 'entry' : 'entries'}. Full or partial — edit amount:'),
-          const SizedBox(height: DTSpacing.sm),
-          TextField(controller: amountCtl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Settle amount (৳)')),
-        ]),
+        content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  '${taka(total)} across ${debts.length} ${debts.length == 1 ? 'entry' : 'entries'}. Full or partial — edit amount:'),
+              const SizedBox(height: DTSpacing.sm),
+              TextField(
+                  controller: amountCtl,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Settle amount (৳)')),
+            ]),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch design tokens — v9.1 three-colour palette (2026-12-12).
+/// Khoroch design tokens — v10.0 MAIN version palette (2026-12-12).
 ///
 /// Salman asked for a real token system BEFORE building screens:
 /// "design token add kore ... Muse AI er design token niye
@@ -11,11 +11,17 @@ import 'package:google_fonts/google_fonts.dart';
 /// or via the compatibility layer in tokens.dart) — no hard-coded
 /// colours, font sizes, radii or spacing scattered in pages.
 ///
-/// Visual language is Claude-AI-inspired, not copied: warm ivory
-/// canvas, warm charcoal ink, clay/terracotta accent used
-/// sparingly, soft warm surfaces, elegant serif display (Fraunces)
-/// with a clean sans body (Inter), calm premium feel. No Anthropic
-/// assets, logos or exact brand values are used.
+/// Salman's palette, exactly as given: Charcoal #111827 (header /
+/// main button), Mint Teal #14B8A6 (income/savings), Coral Rose
+/// #FB7185 (expense), Background #F9FAFB, Card #FFFFFF, Border
+/// #E5E7EB, Text main #111827, Text light #6B7280, Amber #F59E0B
+/// (budget near limit), Blue #3B82F6 (links/info), Crimson
+/// #E11D48 (errors/over budget), chart Indigo/Amber/Teal/Coral/
+/// Violet/Slate. Dark mode is derived from the same hues.
+/// Display/verdict/headlines use Anton (tall, skinny, bold
+/// condensed — the Forever Freedom type Salman picked); body and
+/// amounts use Inter with tabular figures. No geometric
+/// background in v10 — clean plain canvas (also faster).
 ///
 /// Token layers:
 ///  1. Primitive values live only in this file.
@@ -108,93 +114,104 @@ class DTColorTokens {
 
   static const transparent = Color(0x00000000);
 
-  /// Light (Salman, v9.1): ONLY three colours — soft off-white
-  /// (not clear/pure white), soft black, muted professional
-  /// orange (not full/proper orange). Everything else is a
-  /// tint/shade of these three.
+  /// Light — Salman's exact v10 palette.
   static const light = DTColorTokens(
-    bg: Color(0xFFF6F3EE),
-    surface: Color(0xFFFCFAF6),
-    surfaceRaised: Color(0xFFFDFBF7),
-    surfaceMuted: Color(0xFFECE7DF),
-    ink: Color(0xFF161412),
-    inkMuted: Color(0xFF5C5751),
-    inkFaint: Color(0xFF8A847C),
-    accent: Color(0xFFC75B2B),
-    onAccent: Color(0xFFF6F3EE),
-    accentSoft: Color(0xFFF3DDD0),
-    hero: Color(0xFF161412),
-    onHero: Color(0xFFF6F3EE),
-    onHeroMuted: Color(0xFFB8B1A8),
-    success: Color(0xFF161412),
-    successSoft: Color(0xFFE8E3DA),
-    danger: Color(0xFFA63E1B),
-    dangerSoft: Color(0xFFF6D9CC),
-    warning: Color(0xFFB46A32),
-    warningSoft: Color(0xFFF1E2D3),
-    border: Color(0xFFE3DDD3),
-    borderStrong: Color(0xFFCFC7B9),
-    scrim: Color(0x66161412),
+    bg: Color(0xFFF9FAFB),
+    surface: Color(0xFFFFFFFF),
+    surfaceRaised: Color(0xFFFFFFFF),
+    surfaceMuted: Color(0xFFF3F4F6),
+    ink: Color(0xFF111827),
+    inkMuted: Color(0xFF6B7280),
+    inkFaint: Color(0xFF9CA3AF),
+    accent: Color(0xFFFB7185),
+    onAccent: Color(0xFF111827),
+    accentSoft: Color(0xFFFFE4E6),
+    hero: Color(0xFF111827),
+    onHero: Color(0xFFFFFFFF),
+    onHeroMuted: Color(0xFFD1D5DB),
+    success: Color(0xFF14B8A6),
+    successSoft: Color(0xFFCCFBF1),
+    danger: Color(0xFFE11D48),
+    dangerSoft: Color(0xFFFFF1F2),
+    warning: Color(0xFFF59E0B),
+    warningSoft: Color(0xFFFEF3C7),
+    border: Color(0xFFE5E7EB),
+    borderStrong: Color(0xFFD1D5DB),
+    scrim: Color(0x66111827),
   );
 
-  /// Dark: soft-black canvas, off-white ink, lighter muted
-  /// orange so it stays readable. Same three colours only.
+  /// Dark — derived from the same palette: charcoal surfaces,
+  /// #F9FAFB ink, mint/coral/amber keep their roles.
   static const dark = DTColorTokens(
-    bg: Color(0xFF161412),
-    surface: Color(0xFF211E1B),
-    surfaceRaised: Color(0xFF2A2622),
-    surfaceMuted: Color(0xFF1D1A17),
-    ink: Color(0xFFF6F3EE),
-    inkMuted: Color(0xFFC4BDB2),
-    inkFaint: Color(0xFF8A847C),
-    accent: Color(0xFFD97A4A),
-    onAccent: Color(0xFF161412),
-    accentSoft: Color(0xFF3D2A20),
-    hero: Color(0xFF100F0E),
-    onHero: Color(0xFFF6F3EE),
-    onHeroMuted: Color(0xFFB8B1A8),
-    success: Color(0xFFF6F3EE),
-    successSoft: Color(0xFF2E2A26),
-    danger: Color(0xFFE08A5F),
-    dangerSoft: Color(0xFF40271C),
-    warning: Color(0xFFD97A4A),
-    warningSoft: Color(0xFF3D2A20),
-    border: Color(0xFF332E29),
-    borderStrong: Color(0xFF4A443D),
-    scrim: Color(0x99161412),
+    bg: Color(0xFF0B1220),
+    surface: Color(0xFF111827),
+    surfaceRaised: Color(0xFF1F2937),
+    surfaceMuted: Color(0xFF1F2937),
+    ink: Color(0xFFF9FAFB),
+    inkMuted: Color(0xFF9CA3AF),
+    inkFaint: Color(0xFF6B7280),
+    accent: Color(0xFFFB7185),
+    onAccent: Color(0xFF111827),
+    accentSoft: Color(0xFF4C1D2A),
+    hero: Color(0xFF111827),
+    onHero: Color(0xFFF9FAFB),
+    onHeroMuted: Color(0xFF9CA3AF),
+    success: Color(0xFF14B8A6),
+    successSoft: Color(0xFF134E4A),
+    danger: Color(0xFFF43F5E),
+    dangerSoft: Color(0xFF4C0519),
+    warning: Color(0xFFF59E0B),
+    warningSoft: Color(0xFF451A03),
+    border: Color(0xFF374151),
+    borderStrong: Color(0xFF4B5563),
+    scrim: Color(0x990B1220),
   );
 }
 
 /// Category ink primitives (ARGB ints, persisted in saved data).
-/// Orange/black/grey scale only (v9.1 three-colour rule).
+/// Salman's chart palette: Indigo, Amber, Teal, Coral, Violet,
+/// Slate (+ Blue for links/info categories).
 class DTCategoryInk {
-  // Tints/shades of the three v9.1 colours only: orange scale,
-  // soft-black/grey scale. No teal/plum/turmeric/indigo.
-  static const transport = 0xFF3A3631;
-  static const food = 0xFFC75B2B;
-  static const groceries = 0xFF7A6A5C;
-  static const home = 0xFF8C4A2D;
-  static const mobile = 0xFF5C5751;
-  static const study = 0xFF2E2A26;
-  static const health = 0xFFD97A4A;
-  static const gaming = 0xFF161412;
-  static const hangout = 0xFFE0A173;
-  static const salary = 0xFF161412;
-  static const gift = 0xFFB46A32;
-  static const other = 0xFF8A847C;
+  static const indigo = 0xFF6366F1;
+  static const amber = 0xFFF59E0B;
+  static const teal = 0xFF14B8A6;
+  static const coral = 0xFFFB7185;
+  static const violet = 0xFF8B5CF6;
+  static const slate = 0xFF64748B;
+  static const blue = 0xFF3B82F6;
+
+  static const transport = indigo;
+  static const food = coral;
+  static const groceries = teal;
+  static const home = amber;
+  static const mobile = blue;
+  static const study = violet;
+  static const health = teal;
+  static const gaming = violet;
+  static const hangout = coral;
+  static const salary = teal;
+  static const gift = amber;
+  static const other = slate;
 
   /// Handed out to AI/user-created categories, in order.
-  static const palette = <int>[
-    food,
-    transport,
-    health,
-    study,
-    home,
-    mobile,
-    hangout,
-    groceries,
-    gift,
-    other,
+  static const palette = <int>[indigo, amber, teal, coral, violet, slate, blue];
+}
+
+/// Brand/status primitives exactly as Salman specified (v10).
+class DTBrand {
+  static const charcoal = Color(0xFF111827);
+  static const mintTeal = Color(0xFF14B8A6);
+  static const coralRose = Color(0xFFFB7185);
+  static const amber = Color(0xFFF59E0B);
+  static const blue = Color(0xFF3B82F6);
+  static const crimson = Color(0xFFE11D48);
+  static const chart = <Color>[
+    Color(0xFF6366F1),
+    Color(0xFFF59E0B),
+    Color(0xFF14B8A6),
+    Color(0xFFFB7185),
+    Color(0xFF8B5CF6),
+    Color(0xFF64748B),
   ];
 }
 
@@ -246,18 +263,18 @@ class DTIcon {
   static const double touch = 44;
 }
 
-/// Soft warm elevation. Shadows are warm-brown, never grey-blue,
-/// and quiet — surface tone does most of the separation work.
+/// Light elevation (v10 performance pass): small blur, low alpha
+/// charcoal — big soft shadows are expensive on Helio 150.
 class DTElevation {
   static const List<BoxShadow> none = [];
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x1A161412), blurRadius: 18, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x14111827), blurRadius: 8, offset: Offset(0, 2)),
   ];
   static const List<BoxShadow> raised = [
-    BoxShadow(color: Color(0x24161412), blurRadius: 28, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x1A111827), blurRadius: 12, offset: Offset(0, 4)),
   ];
   static const List<BoxShadow> hero = [
-    BoxShadow(color: Color(0x38161412), blurRadius: 36, offset: Offset(0, 16)),
+    BoxShadow(color: Color(0x24111827), blurRadius: 16, offset: Offset(0, 6)),
   ];
 }
 
@@ -272,23 +289,23 @@ class DTMotion {
   static const Duration pageReverse = Duration(milliseconds: 240);
   static const Duration opening = Duration(milliseconds: 900);
   static const Duration splashHold = Duration(milliseconds: 1600);
-  static const Duration entrance = Duration(milliseconds: 560);
-  static const Duration scaleIn = Duration(milliseconds: 460);
+  static const Duration entrance = Duration(milliseconds: 420);
+  static const Duration scaleIn = Duration(milliseconds: 360);
   static const Duration pressRelease = Duration(milliseconds: 200);
-  static const Duration tab = Duration(milliseconds: 380);
-  static const Duration chart = Duration(milliseconds: 520);
-  static const Duration bar = Duration(milliseconds: 620);
-  static const Duration donut = Duration(milliseconds: 780);
+  static const Duration tab = Duration(milliseconds: 280);
+  static const Duration chart = Duration(milliseconds: 420);
+  static const Duration bar = Duration(milliseconds: 450);
+  static const Duration donut = Duration(milliseconds: 550);
   static const Duration ripple = Duration(milliseconds: 950);
   static const Duration thinking = Duration(milliseconds: 900);
   static const Duration pulse = Duration(milliseconds: 1600);
   static const Duration flash = Duration(milliseconds: 1800);
-  static const int staggerFastMs = 75;
-  static const int barStaggerMs = 45;
+  static const int staggerFastMs = 40;
+  static const int barStaggerMs = 30;
 
   /// Stagger step for entrances, capped so groups land ~500ms.
-  static const Duration stagger = Duration(milliseconds: 85);
-  static const int staggerCap = 8;
+  static const Duration stagger = Duration(milliseconds: 45);
+  static const int staggerCap = 5;
 
   /// Entering: emphasized decelerate.
   static const Curve ease = Cubic(0.05, 0.7, 0.1, 1);
@@ -330,9 +347,9 @@ class DTFontSize {
   static const double displayLg = 56;
 }
 
-/// Typography tokens: elegant serif display (Fraunces) for
-/// headlines/hero words, clean sans (Inter) for body, tabular
-/// figures for every amount so columns align perfectly.
+/// Typography tokens: Anton (tall condensed bold, Forever
+/// Freedom type) for display/verdict/headlines, Inter for body
+/// and tabular amounts so columns align perfectly.
 TextStyle _fb(TextStyle s) =>
     s.copyWith(fontFamilyFallback: DTTypography.banglaFallback);
 
@@ -344,21 +361,20 @@ class DTTypography {
   ];
 
   static TextStyle display(Color color, {double size = DTFontSize.displayLg}) =>
-      _fb(GoogleFonts.fraunces(
+      _fb(GoogleFonts.anton(
         color: color,
         fontSize: size,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.8,
-        height: 1.02,
-        fontFeatures: tabular,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.2,
+        height: 1.05,
       ));
 
   static TextStyle headline(Color color, {double size = DTFontSize.headline}) =>
-      _fb(GoogleFonts.fraunces(
+      _fb(GoogleFonts.anton(
         color: color,
         fontSize: size,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.4,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.2,
         height: 1.08,
       ));
 
@@ -420,15 +436,15 @@ class DTTypography {
         fontFeatures: tabular,
       ));
 
+  /// Verdict number: Anton tall condensed bold.
   static TextStyle amountLarge(Color color,
           {double size = DTFontSize.displayLg}) =>
-      _fb(GoogleFonts.inter(
+      _fb(GoogleFonts.anton(
         color: color,
         fontSize: size,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -1.6,
-        height: 1.0,
-        fontFeatures: tabular,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.2,
+        height: 1.02,
       ));
 }
 
@@ -447,15 +463,3 @@ class DesignTokens {
 
 /// Short alias used across pages.
 typedef DT = DesignTokens;
-
-/// Geometric stitch extras, recoloured into the v9.1
-/// three-colour family (muted orange / soft black / off-white).
-class DTKantha {
-  static const turmeric = Color(0xFFD97A4A);
-  static const plum = Color(0xFF5C5751);
-  static const terracotta = Color(0xFFC75B2B);
-  static const teal = Color(0xFF161412);
-  static const stitchGap = 9.0;
-  static const stitchDash = 5.0;
-  static const latticeStep = 44.0;
-}

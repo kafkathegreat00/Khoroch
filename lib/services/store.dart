@@ -24,7 +24,6 @@ class Store extends ChangeNotifier {
   static const _onboardedKey = 'onboarded_v6_landing';
   static const _pinHashKey = 'app_pin_hash';
   static const _pinSaltKey = 'app_pin_salt';
-  static const _fingerprintKey = 'fingerprint_unlock';
 
   List<Expense> expenses = [];
   List<Debt> debts = [];
@@ -40,7 +39,6 @@ class Store extends ChangeNotifier {
   bool onboarded = false;
   String _pinHash = '';
   String _pinSalt = '';
-  bool fingerprintEnabled = false;
   bool get pinSet => _pinHash.isNotEmpty;
   bool loaded = false;
 
@@ -70,8 +68,8 @@ class Store extends ChangeNotifier {
             .map((e) => CategoryDef.fromJson(e as Map<String, dynamic>))
             .toList();
         if (saved.isNotEmpty) {
-          // v9.1 three-colour rule: remap saved category inks from
-          // older palettes into orange/black/grey tints & shades.
+          // v10 palette: remap saved category inks from older
+          // palettes into the chart colours.
           categories = [
             for (var i = 0; i < saved.length; i++)
               saved[i].copyWith(
@@ -111,7 +109,6 @@ class Store extends ChangeNotifier {
     onboarded = prefs.getBool(_onboardedKey) ?? false;
     _pinHash = prefs.getString(_pinHashKey) ?? '';
     _pinSalt = prefs.getString(_pinSaltKey) ?? '';
-    fingerprintEnabled = prefs.getBool(_fingerprintKey) ?? false;
     themeMode = switch (prefs.getString(_themeKey)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -389,22 +386,13 @@ class Store extends ChangeNotifier {
   Future<void> removePin() async {
     _pinHash = '';
     _pinSalt = '';
-    fingerprintEnabled = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_pinHashKey);
     await prefs.remove(_pinSaltKey);
-    await prefs.setBool(_fingerprintKey, false);
     notifyListeners();
   }
 
   bool verifyPin(String pin) => pinSet && _hashPin(pin, _pinSalt) == _pinHash;
-
-  Future<void> setFingerprintEnabled(bool v) async {
-    fingerprintEnabled = v;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_fingerprintKey, v);
-    notifyListeners();
-  }
 
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode = mode;

@@ -9,7 +9,6 @@ import 'pages/lock_page.dart';
 import 'pages/onboarding_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
-import 'widgets/kit.dart';
 import 'widgets/motion.dart';
 
 void main() {
@@ -64,7 +63,6 @@ class _KhorochAppState extends State<KhorochApp> {
             child: Stack(
               children: [
                 Positioned.fill(child: ColoredBox(color: ink.bg)),
-                const Positioned.fill(child: GeometricBackground()),
                 child ?? const SizedBox.shrink(),
               ],
             ),

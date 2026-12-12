@@ -4,24 +4,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:khoroch/models/expense.dart';
 import 'package:khoroch/theme/tokens.dart';
 
-/// v7.2 design-token system: semantic tokens are the source of
+/// v10 design-token system: semantic tokens are the source of
 /// truth; InkTone/K are compatibility views over them.
 void main() {
-  test('light tokens are off-white + soft black + muted orange', () {
+  test('light tokens are Salman v10 palette', () {
     const c = DTColorTokens.light;
-    expect(c.bg, const Color(0xFFF6F3EE));
-    expect(c.surface, const Color(0xFFFCFAF6));
-    expect(c.ink, const Color(0xFF161412));
-    expect(c.accent, const Color(0xFFC75B2B)); // clay
-    expect(c.hero, const Color(0xFF161412)); // indigo night
-    expect(c.onHero, const Color(0xFFF6F3EE));
+    expect(c.bg, const Color(0xFFF9FAFB));
+    expect(c.surface, const Color(0xFFFFFFFF));
+    expect(c.ink, const Color(0xFF111827));
+    expect(c.accent, const Color(0xFFFB7185)); // coral
+    expect(c.hero, const Color(0xFF111827)); // charcoal
+    expect(c.onHero, const Color(0xFFFFFFFF));
   });
 
-  test('dark tokens are soft black with muted orange', () {
+  test('dark tokens derived from v10 palette', () {
     const c = DTColorTokens.dark;
-    expect(c.bg, const Color(0xFF161412));
-    expect(c.accent, const Color(0xFFD97A4A));
-    expect(c.ink, const Color(0xFFF6F3EE));
+    expect(c.bg, const Color(0xFF0B1220));
+    expect(c.accent, const Color(0xFFFB7185));
+    expect(c.ink, const Color(0xFFF9FAFB));
   });
 
   test('InkTone resolves to tokens, no second palette', () {
@@ -54,8 +54,8 @@ void main() {
     expect(categoryInkPalette, DTCategoryInk.palette);
   });
 
-  test('muted orange accent, soft black hero (v9.1)', () {
-    expect(InkTone.light.lime, const Color(0xFFC75B2B));
-    expect(InkTone.dark.lime, const Color(0xFFD97A4A));
+  test('coral accent, charcoal hero (v10)', () {
+    expect(InkTone.light.lime, const Color(0xFFFB7185));
+    expect(InkTone.dark.lime, const Color(0xFFFB7185));
   });
 }

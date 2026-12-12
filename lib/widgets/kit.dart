@@ -70,126 +70,6 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Signature motion 3 — the geometric background reacts: shapes
-/// parallax slowly against scroll, and a coral ring ripples out
-/// when an expense is saved. Static otherwise (no repaint jank).
-final ValueNotifier<double> geoScroll = ValueNotifier(0);
-final ValueNotifier<int> geoPulse = ValueNotifier(0);
-void triggerGeoPulse() => geoPulse.value++;
-
-class GeometricBackground extends StatefulWidget {
-  const GeometricBackground({super.key});
-  @override
-  State<GeometricBackground> createState() => _GeometricBackgroundState();
-}
-
-class _GeometricBackgroundState extends State<GeometricBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse =
-      AnimationController(vsync: this, duration: DTMotion.ripple);
-  int _seenPulse = geoPulse.value;
-
-  void _onPulse() {
-    if (geoPulse.value != _seenPulse) {
-      _seenPulse = geoPulse.value;
-      if (!reducedMotion(context)) _pulse.forward(from: 0);
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    geoPulse.addListener(_onPulse);
-  }
-
-  @override
-  void dispose() {
-    geoPulse.removeListener(_onPulse);
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: Listenable.merge([geoScroll, _pulse]),
-          builder: (context, _) => CustomPaint(
-            painter: _GeoPainter(
-              ink,
-              parallax: (geoScroll.value * 0.08) % 68,
-              pulse: Curves.easeOutCubic.transform(_pulse.value),
-              pulsing: _pulse.isAnimating,
-            ),
-            size: Size.infinite,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GeoPainter extends CustomPainter {
-  final InkTone ink;
-  final double parallax;
-  final double pulse;
-  final bool pulsing;
-  _GeoPainter(this.ink,
-      {required this.parallax, required this.pulse, required this.pulsing});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Kantha Ledger: diamond stitch lattice + dashed running-stitch
-    // rows on paper ivory / deep indigo. Parallax on scroll.
-    final step = DTKantha.latticeStep;
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = ink.text.withValues(alpha: 0.055);
-    final off = parallax % step;
-    for (double x = -size.height; x < size.width + size.height; x += step) {
-      canvas.drawLine(Offset(x - off, -20), Offset(x + size.height, size.height + 20), line);
-      canvas.drawLine(Offset(x + size.height, -20), Offset(x - off, size.height + 20), line);
-    }
-    // Diamond knots at lattice crossings (sparse).
-    final knot = Paint()..color = DTKantha.terracotta.withValues(alpha: 0.16);
-    for (double y = step - off; y < size.height; y += step * 2) {
-      for (double x = step; x < size.width; x += step * 2) {
-        final path = Path()
-          ..moveTo(x, y - 4)..lineTo(x + 4, y)..lineTo(x, y + 4)..lineTo(x - 4, y)..close();
-        canvas.drawPath(path, knot);
-      }
-    }
-    // Dashed running-stitch rows.
-    final stitch = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..color = DTKantha.turmeric.withValues(alpha: 0.35);
-    for (var r = 0; r < 3; r++) {
-      final y = 110.0 + r * 260 - parallax * (0.5 + r * 0.2);
-      for (double x = 16; x < size.width - 16; x += DTKantha.stitchGap + DTKantha.stitchDash) {
-        canvas.drawLine(Offset(x, y), Offset(x + DTKantha.stitchDash, y), stitch);
-      }
-    }
-    if (pulsing) {
-      final centre = Offset(size.width / 2, size.height - 70);
-      canvas.drawCircle(centre, 30 + 320 * pulse,
-          Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5 * (1 - pulse) + 0.5
-            ..color = ink.lime.withValues(alpha: 0.45 * (1 - pulse)));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GeoPainter old) =>
-      old.parallax != parallax ||
-      old.pulse != pulse ||
-      old.pulsing != pulsing ||
-      old.ink != ink;
-}
-
 /// One expense: category tile, title + category·wallet·day,
 /// amount right-aligned tabular, bookmark mark when pinned.
 class ExpenseRow extends StatelessWidget {
@@ -556,19 +436,24 @@ class CalendarMonth extends StatelessWidget {
           ],
         ),
         const SizedBox(height: K.s8),
-        GridView.count(
-          crossAxisCount: 7,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 0.78,
-          children: [
-            for (final cell in cells)
-              if (cell == null)
-                const SizedBox.shrink()
-              else
-                _dayCell(context, cell, now),
-          ],
-        ),
+        // Plain rows, not a nested GridView: a shrink-wrapped grid
+        // inside the home ListView measured short and left a blank
+        // cut-off area under the calendar when scrolling (v9.1 bug).
+        for (var r = 0; r * 7 < cells.length; r++)
+          Row(
+            children: [
+              for (var c = 0; c < 7; c++)
+                Expanded(
+                  child: SizedBox(
+                    height: 52,
+                    child:
+                        (r * 7 + c < cells.length && cells[r * 7 + c] != null)
+                            ? _dayCell(context, cells[r * 7 + c]!, now)
+                            : const SizedBox.shrink(),
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }

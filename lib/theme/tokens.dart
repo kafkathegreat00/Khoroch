@@ -5,13 +5,13 @@ import 'design_tokens.dart';
 
 export 'design_tokens.dart';
 
-/// Khoroch v9.1 — soft off-white, soft black, muted orange only (2026-12-12).
+/// Khoroch v10.0 MAIN — Charcoal/Mint/Coral palette (2026-12-12).
 ///
 /// The single source of truth is design_tokens.dart, created
 /// BEFORE the screens were touched: semantic colour, typography,
 /// spacing, radius, elevation, icon and motion tokens in a
-/// Claude-AI-inspired warm language (ivory canvas, warm charcoal
-/// ink, clay accent, serif display + sans body).
+/// Salman's palette (charcoal header/main button, mint income,
+/// coral expense) with Anton display + Inter body.
 ///
 /// This file is only a compatibility layer: older page code reads
 /// `K.*` scale constants and `InkTone` role colours, and every one
@@ -47,7 +47,7 @@ class K {
 }
 
 /// Role colours, backed 1:1 by [DTColorTokens].
-/// Legacy role names: forest = hero canvas, lime = clay accent.
+/// Legacy role names: forest = charcoal hero, lime = coral accent.
 class InkTone {
   final DTColorTokens c;
   final bool isDark;
@@ -63,7 +63,7 @@ class InkTone {
   Color get line => c.border;
   Color get borderStrong => c.borderStrong;
 
-  /// Primary action = warm charcoal in light, clay in dark.
+  /// Primary action = charcoal in light, coral in dark.
   Color get primary => isDark ? c.accent : c.ink;
   Color get onPrimary => isDark ? c.onAccent : c.onHero;
 
@@ -80,7 +80,7 @@ class InkTone {
   Color get onHero => c.onHero;
   Color get onForestMuted => c.onHeroMuted;
 
-  /// Clay accent. Dark/cream text on it per token, never on amounts.
+  /// Coral Rose accent (expense/highlight).
   Color get lime => c.accent;
   Color get onLime => c.onAccent;
   Color get limeSoft => c.accentSoft;
@@ -94,7 +94,7 @@ class InkTone {
 }
 
 /// Text theme built entirely from [DTTypography] tokens:
-/// Fraunces serif display/headline, Inter body/label/amount.
+/// Anton display/headline/verdict, Inter body/label/amount.
 TextTheme _text(Color ink, Color muted) {
   return TextTheme(
     displayLarge: DTTypography.amountLarge(ink),
@@ -140,7 +140,7 @@ ThemeData khorochTheme(Brightness brightness) {
   final base = ThemeData(
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: DTColorTokens.transparent,
+    scaffoldBackgroundColor: c.bg,
     useMaterial3: true,
     appBarTheme: AppBarTheme(
       backgroundColor: DTColorTokens.transparent,

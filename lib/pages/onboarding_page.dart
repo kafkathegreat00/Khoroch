@@ -225,7 +225,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text('Only for the greeting. Change it anytime in Settings.',
               style: theme.textTheme.bodySmall),
           const SizedBox(height: DTSpacing.xl),
-          Text('Monthly income / limit (৳, optional)', style: theme.textTheme.labelLarge),
+          Text('Monthly income / limit (৳, optional)',
+              style: theme.textTheme.labelLarge),
           const SizedBox(height: DTSpacing.sm),
           TextField(
             controller: _limit,

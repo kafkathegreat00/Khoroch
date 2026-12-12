@@ -104,20 +104,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.enterText(find.byType(TextField).first, 'cha 50 rickshaw 80');
     await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('ai-review-card')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('ai-send-button')));
+    await tester.pump(const Duration(milliseconds: 500));
     // Card visible with editable fields + Cancel, nothing saved yet.
     expect(find.byKey(const ValueKey('ai-review-card')), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
-    expect(find.textContaining('Save ৳130'), findsOneWidget);
+    expect(find.textContaining('Save all ৳130'), findsOneWidget);
     expect(store.expenses.length, 1);
 
     // Edit amount of first draft, then save.
-    final amountFields = find.widgetWithText(TextField, '50');
+    final amountFields = find
+        .byWidgetPredicate((w) => w is TextField && w.controller?.text == '50');
     expect(amountFields, findsWidgets);
     await tester.enterText(amountFields.first, '60');
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.ensureVisible(find.textContaining('Save ৳140'));
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-save-all')));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.textContaining('Save ৳140'));
+    await tester.tap(find.byKey(const ValueKey('ai-save-all')));
     await tester.pump(const Duration(milliseconds: 700));
     expect(store.expenses.length, 3);
   });
@@ -132,6 +136,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ai-round-button')));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.enterText(find.byType(TextField).first, 'salary 20000 pelam');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('ai-review-card')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('ai-send-button')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('Save income'), findsOneWidget);
     await tester.ensureVisible(find.textContaining('Save income'));
@@ -177,11 +184,8 @@ void main() {
     expect(store.pinSet, isTrue);
     expect(store.verifyPin('1234'), isTrue);
     expect(store.verifyPin('9999'), isFalse);
-    await store.setFingerprintEnabled(true);
-    expect(store.fingerprintEnabled, isTrue);
     await store.removePin();
     expect(store.pinSet, isFalse);
-    expect(store.fingerprintEnabled, isFalse);
   });
 
   testWidgets('lock page wrong then right PIN', (tester) async {

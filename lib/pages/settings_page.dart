@@ -378,35 +378,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         _snack('PIN removed');
                       },
                     ),
-                    const SizedBox(height: DTSpacing.xl),
-                    Row(
-                      children: [
-                        AppIcon(Icons.fingerprint, color: ink.text),
-                        const SizedBox(width: K.s12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Fingerprint unlock',
-                                  style: theme.textTheme.titleMedium),
-                              Text('PIN er bodle fingerprint diye kholo',
-                                  style: theme.textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: store.fingerprintEnabled,
-                          activeThumbColor: ink.onLime,
-                          activeTrackColor: ink.lime,
-                          onChanged: (v) async {
-                            await store.setFingerprintEnabled(v);
-                            _snack(v
-                                ? 'Fingerprint unlock on'
-                                : 'Fingerprint unlock off');
-                          },
-                        ),
-                      ],
-                    ),
                   ],
                 ],
               ),
@@ -451,7 +422,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: K.s24),
             Center(
               child: Text(
-                'Khoroch v9.1 · by Naimur Rahman',
+                'Khoroch v10.0 · by Naimur Rahman',
                 style: theme.textTheme.labelMedium,
               ),
             ),

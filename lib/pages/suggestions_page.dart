@@ -27,7 +27,8 @@ class _Suggestion {
   final String? amount;
   final String? categoryId;
   final double? limitValue;
-  const _Suggestion(this.icon, this.title, this.body, [this.amount, this.categoryId, this.limitValue]);
+  const _Suggestion(this.icon, this.title, this.body,
+      [this.amount, this.categoryId, this.limitValue]);
 }
 
 class _SuggestionsPageState extends State<SuggestionsPage> {
@@ -87,7 +88,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
           Icons.content_cut,
           '$l komao: ${taka(cut)} bachao',
           '${_alternatives[e.key] ?? 'Ei category te mashe ${taka(e.value)} jacche. 20% komanor target nao — ${taka(e.value - cut)} er moddhe rakho.'}',
-          '-${taka(cut)}', e.key, e.value - cut,
+          '-${taka(cut)}',
+          e.key,
+          e.value - cut,
         ));
       }
     }
@@ -357,18 +360,34 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                                             ?.copyWith(color: ink.textMuted)),
                                     if (suggestions[i].categoryId != null)
                                       Padding(
-                                        padding: const EdgeInsets.only(top: DTSpacing.sm),
+                                        padding: const EdgeInsets.only(
+                                            top: DTSpacing.sm),
                                         child: PressScale(
                                           onTap: () async {
-                                            await store.setCategoryLimit(suggestions[i].categoryId!, suggestions[i].limitValue ?? 0);
+                                            await store.setCategoryLimit(
+                                                suggestions[i].categoryId!,
+                                                suggestions[i].limitValue ?? 0);
                                             if (context.mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Limit set: ${taka(suggestions[i].limitValue ?? 0)}')));
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(SnackBar(
+                                                      content: Text(
+                                                          'Limit set: ${taka(suggestions[i].limitValue ?? 0)}')));
                                             }
                                           },
                                           child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: DTSpacing.md, vertical: DTSpacing.sm),
-                                            decoration: BoxDecoration(color: ink.lime, borderRadius: BorderRadius.circular(DTRadius.pill)),
-                                            child: Text('Apply as limit', style: theme.textTheme.labelMedium?.copyWith(color: ink.onLime)),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: DTSpacing.md,
+                                                vertical: DTSpacing.sm),
+                                            decoration: BoxDecoration(
+                                                color: ink.lime,
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        DTRadius.pill)),
+                                            child: Text('Apply as limit',
+                                                style: theme
+                                                    .textTheme.labelMedium
+                                                    ?.copyWith(
+                                                        color: ink.onLime)),
                                           ),
                                         ),
                                       ),

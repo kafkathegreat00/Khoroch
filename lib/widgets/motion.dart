@@ -121,16 +121,18 @@ class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (reducedMotion(context)) return widget.child;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) => Opacity(
-        opacity: _c.value.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, 14 * (1 - _c.value)),
-          child: child,
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) => Opacity(
+          opacity: _c.value.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, 14 * (1 - _c.value)),
+            child: child,
+          ),
         ),
+        child: widget.child,
       ),
-      child: widget.child,
     );
   }
 }
@@ -408,43 +410,12 @@ class _ScaleInState extends State<ScaleIn> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Gentle breathing pulse for the AI sparkle — alive, not cheap.
-class Pulse extends StatefulWidget {
+/// v10 performance: no infinite pulse animation (it kept the
+/// compositor busy forever on Helio 150). Static child; press and
+/// entrance motion still give life.
+class Pulse extends StatelessWidget {
   final Widget child;
   const Pulse({super.key, required this.child});
   @override
-  State<Pulse> createState() => _PulseState();
-}
-
-class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: DTMotion.pulse);
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (reducedMotion(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (reducedMotion(context)) return widget.child;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) => Transform.scale(
-        scale: 1 + 0.10 * Curves.easeInOut.transform(_c.value),
-        child: child,
-      ),
-      child: widget.child,
-    );
-  }
+  Widget build(BuildContext context) => child;
 }

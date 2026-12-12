@@ -6,29 +6,29 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:khoroch/widgets/app_icons.dart';
 import 'package:khoroch/widgets/kit.dart';
 
-/// Khoroch v7.2 design tokens: mist lilac, indigo night, moon gold
-/// accent (Claude-AI-inspired, via design_tokens.dart).
+/// Khoroch v10 MAIN palette via design_tokens.dart.
 void main() {
-  test('light palette is off-white + soft black + muted orange', () {
+  test('light palette is Salman v10 palette', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFF6F3EE));
-    expect(ink.surface, const Color(0xFFFCFAF6));
-    expect(ink.text, const Color(0xFF161412));
-    expect(ink.forest, const Color(0xFF161412)); // soft black hero
-    expect(ink.lime, const Color(0xFFC75B2B)); // muted orange accent
-    expect(ink.onLime, const Color(0xFFF6F3EE)); // off-white on muted orange
+    expect(ink.bg, const Color(0xFFF9FAFB));
+    expect(ink.surface, const Color(0xFFFFFFFF));
+    expect(ink.text, const Color(0xFF111827));
+    expect(ink.forest, const Color(0xFF111827)); // charcoal hero
+    expect(ink.lime, const Color(0xFFFB7185)); // coral expense
+    expect(ink.onLime, const Color(0xFF111827)); // charcoal on coral
   });
 
-  test('dark palette is soft black with muted-orange primary', () {
+  test('dark palette derived from v10 palette', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF161412));
+    expect(ink.bg, const Color(0xFF0B1220));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF161412));
+    expect(ink.onPrimary, const Color(0xFF111827));
   });
 
-  test('muted orange accent, soft black hero (v9.1)', () {
-    expect(InkTone.light.lime, const Color(0xFFC75B2B));
-    expect(InkTone.dark.lime, const Color(0xFFD97A4A));
+  test('coral accent, charcoal hero (v10)', () {
+    expect(InkTone.light.lime, const Color(0xFFFB7185));
+    expect(InkTone.dark.lime, const Color(0xFFFB7185));
+    expect(InkTone.light.success, const Color(0xFF14B8A6));
   });
 
   test('category icons are Material, distinct for main categories', () {
