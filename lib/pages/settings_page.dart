@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../services/groq.dart';
 import '../services/store.dart';
@@ -45,16 +44,14 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
+  // Native gallery pick (MainActivity MethodChannel) — the
+  // image_picker plugin's Android lint crashed release builds.
+  static const _picChannel = MethodChannel('khoroch/profile_pic');
+
   Future<void> _pickProfilePic() async {
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 80,
-      );
-      if (picked == null) return;
-      final bytes = await picked.readAsBytes();
+      final bytes = await _picChannel.invokeMethod<Uint8List>('pickImage');
+      if (bytes == null || bytes.isEmpty) return;
       await store.setProfilePic(base64Encode(bytes));
       _snack('Profile pic saved');
     } catch (_) {
@@ -467,7 +464,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             style: theme.textTheme.headlineSmall
                                 ?.copyWith(color: ink.onForest)),
                         const Spacer(),
-                        Text('v10.1',
+                        Text('v10.1.1',
                             style: theme.textTheme.labelLarge
                                 ?.copyWith(color: ink.lime)),
                       ],
