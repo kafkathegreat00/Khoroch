@@ -313,19 +313,18 @@ class DTShape {
     bottomLeft: Radius.circular(8),
   );
 
-  /// Segmented track / thumb: leaf pill, thumb tighter.
-  static const BorderRadius segmentedTrack = BorderRadius.only(
-    topLeft: Radius.circular(DTRadius.pill),
-    topRight: Radius.circular(16),
-    bottomRight: Radius.circular(DTRadius.pill),
-    bottomLeft: Radius.circular(16),
-  );
-  static const BorderRadius segmentedThumb = BorderRadius.only(
-    topLeft: Radius.circular(DTRadius.pill),
-    topRight: Radius.circular(12),
-    bottomRight: Radius.circular(DTRadius.pill),
-    bottomLeft: Radius.circular(12),
-  );
+  /// Segmented track / thumb: clean symmetric pill (v10.3 —
+  /// the leaf-pill diagonal read as a broken/clipped bar on
+  /// Salman's phone, so tracks are plain pills now).
+  static const BorderRadius segmentedTrack =
+      BorderRadius.all(Radius.circular(DTRadius.pill));
+  static const BorderRadius segmentedThumb =
+      BorderRadius.all(Radius.circular(DTRadius.pill));
+
+  /// Floating menu bar: one clean premium pill, symmetric on
+  /// every corner, never leaf/clipped (v10.3, Salman screenshot).
+  static const BorderRadius navPill =
+      BorderRadius.all(Radius.circular(DTRadius.pill));
 
   /// Squircle-leaf for a square element of [size] (floating AI
   /// button, nav active indicator, AI send button): generous
@@ -456,6 +455,18 @@ class DTTypography {
         fontWeight: FontWeight.w400,
         letterSpacing: 0.2,
         height: 1.05,
+      ));
+
+  /// Greeting (v10.3, Salman: change the greeting font):
+  /// elegant Fraunces serif, deliberately different from the
+  /// Anton wordmark/verdict so the hello feels warm, not loud.
+  static TextStyle greeting(Color color, {double size = 54}) =>
+      _fb(GoogleFonts.fraunces(
+        color: color,
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.5,
+        height: 1.04,
       ));
 
   static TextStyle headline(Color color, {double size = DTFontSize.headline}) =>

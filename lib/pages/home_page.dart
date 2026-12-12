@@ -112,7 +112,7 @@ class _HomePageState extends State<HomePage> {
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: ink.forest,
-                    borderRadius: DTShape.segmentedTrack,
+                    borderRadius: DTShape.navPill,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -140,29 +140,18 @@ class _HomePageState extends State<HomePage> {
                                 color: _tab == i
                                     ? ink.lime
                                     : DTColorTokens.transparent,
-                                // Squircle-leaf active indicator
-                                // (v10.2.2 geometric play).
-                                borderRadius: DTShape.squircle(52),
+                                // Clean circular active indicator
+                                // (v10.3: leaf squircle looked
+                                // broken/clipped in the bar).
+                                borderRadius: BorderRadius.circular(26),
                               ),
                               alignment: Alignment.center,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  KIcon(
-                                    tabs[i].icon,
-                                    size: 24,
-                                    color: _tab == i
-                                        ? ink.onLime
-                                        : ink.onForestMuted,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  AnimatedOpacity(
-                                    duration: DTMotion.fast,
-                                    opacity: _tab == i ? 1 : 0,
-                                    child:
-                                        DiamondDot(size: 5, color: ink.onLime),
-                                  ),
-                                ],
+                              child: KIcon(
+                                tabs[i].icon,
+                                size: 24,
+                                color: _tab == i
+                                    ? ink.onLime
+                                    : ink.onForestMuted,
                               ),
                             ),
                           ),
@@ -519,7 +508,7 @@ class _DashboardState extends State<_Dashboard> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Khoroch AI', style: theme.textTheme.headlineMedium),
+        title: Text('Baksho AI', style: theme.textTheme.headlineMedium),
         content: Text(reply, style: theme.textTheme.bodyMedium),
         actions: [
           FilledButton(
@@ -854,7 +843,7 @@ class _DashboardState extends State<_Dashboard> {
                 child: ListView(
                   padding: const EdgeInsets.only(bottom: 156),
                   children: [
-                    // Home header (Salman v10.2.2): KHOROCH
+                    // Home header (Salman v10.2.2): BAKSHO
                     // wordmark left, profile picture right, same
                     // row and same height (46) — wordmark
                     // letterforms stretched wide so it spans much
@@ -880,7 +869,7 @@ class _DashboardState extends State<_Dashboard> {
                                       fit: BoxFit.fill,
                                       alignment: Alignment.centerLeft,
                                       child: Text(
-                                        'KHOROCH',
+                                        'BAKSHO',
                                         key: const ValueKey('home-wordmark'),
                                         style: DTTypography.display(ink.text,
                                                 size: 46)
@@ -919,7 +908,7 @@ class _DashboardState extends State<_Dashboard> {
                               child: Text(
                                 '${greetingFor(now)},\n${store.userName}',
                                 key: const ValueKey('home-greeting'),
-                                style: DTTypography.display(ink.text, size: 58),
+                                style: DTTypography.greeting(ink.text),
                               ),
                             ),
                           ],
@@ -1163,7 +1152,7 @@ class _DashboardState extends State<_Dashboard> {
                               icon: Icons.receipt_long_outlined,
                               title: 'Your expenses will show up here',
                               body:
-                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Khoroch organises it.',
+                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Baksho organises it.',
                               actionLabel: 'Add manually',
                               onAction: widget.onAdd,
                             )
@@ -1461,7 +1450,7 @@ class _AiBar extends StatelessWidget {
     // width (10px side margins), floating above the keyboard,
     // large writing area. Reserves no layout space in the page.
     final safeBottom = MediaQuery.of(context).padding.bottom;
-    final bottom = keyboard > 0 ? keyboard + 10 : 88 + safeBottom;
+    final bottom = keyboard > 0 ? keyboard + 10 : 96 + safeBottom;
     // Tall writing area, capped so the window never runs off
     // the top above the keyboard.
     final avail = MediaQuery.of(context).size.height - keyboard - bottom;
@@ -1546,7 +1535,11 @@ class _AiBar extends StatelessWidget {
     // v10.2.1 (Salman): smaller AI button, PLUS pashapashi
     // (side by side) for manual expense/income add — both
     // float over the content. Settings lives on the avatar.
-    return Row(
+    return Padding(
+      // Clearance so the NEW badge above the AI button is
+      // never cut by the screen edge / hero angle (v10.3).
+      padding: const EdgeInsets.only(top: 8, right: 6),
+      child: Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -1573,11 +1566,11 @@ class _AiBar extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Floaty(
           child: Semantics(
             button: true,
-            label: 'Open Khoroch AI',
+            label: 'Open Baksho AI',
             child: Stack(
               key: const ValueKey('ai-round-button-wrap'),
               clipBehavior: Clip.none,
@@ -1590,10 +1583,10 @@ class _AiBar extends StatelessWidget {
                     height: 46,
                     decoration: BoxDecoration(
                       color: ink.forest,
-                      // Circle + squircle pair (v10.2.2 shape
-                      // play): plus stays a circle, AI is a
-                      // squircle-leaf. No shadow.
-                      borderRadius: DTShape.squircle(46),
+                      // Clean circle pair (v10.3): squircle-leaf
+                      // AI button looked cut at the hero angle.
+                      // No shadow.
+                      shape: BoxShape.circle,
                     ),
                     child: Center(
                       child: Pulse(
@@ -1615,6 +1608,7 @@ class _AiBar extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -1667,7 +1661,7 @@ class _AiBar extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text('Khoroch AI', style: theme.textTheme.titleMedium),
+                        Text('Baksho AI', style: theme.textTheme.titleMedium),
                         const SizedBox(width: DTSpacing.sm),
                         NewBadge('ai-box'),
                       ],

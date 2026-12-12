@@ -526,7 +526,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       AppIcon(Icons.auto_awesome, color: ink.text),
                       const SizedBox(width: K.s8),
-                      Text('Khoroch AI', style: theme.textTheme.titleLarge),
+                      Text('Baksho AI', style: theme.textTheme.titleLarge),
                     ],
                   ),
                   const SizedBox(height: DTSpacing.sm),
@@ -752,7 +752,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           child: AiMark(size: 27, color: ink.onLime),
                         ),
                         const SizedBox(width: K.s12),
-                        Text('KHOROCH',
+                        Text('BAKSHO',
                             style: theme.textTheme.headlineSmall
                                 ?.copyWith(color: ink.onForest)),
                         const SizedBox(width: DTSpacing.sm),
@@ -765,7 +765,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             color: ink.onForest.withValues(alpha: 0.12),
                             borderRadius: DTShape.badge,
                           ),
-                          child: Text('v10.2.2',
+                          child: Text('v10.3.0',
                               style: theme.textTheme.labelLarge
                                   ?.copyWith(color: ink.lime)),
                         ),

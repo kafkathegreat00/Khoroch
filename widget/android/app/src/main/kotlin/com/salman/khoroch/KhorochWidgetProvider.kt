@@ -28,7 +28,7 @@ class KhorochWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(
                 R.id.widget_label, label ?: "LEFT TO SPEND"
             )
-            views.setTextViewText(R.id.widget_left, left ?: "Open Khoroch")
+            views.setTextViewText(R.id.widget_left, left ?: "Open Baksho")
             views.setTextViewText(
                 R.id.widget_today,
                 if (today != null) "Today $today" else "Tap to open"

@@ -126,7 +126,7 @@ void main() {
     await store.load();
     final bytes = await buildInsightsPdf(store);
     expect(bytes.length, greaterThan(1000));
-    expect(insightsPdfFilename(), startsWith('khoroch-'));
+    expect(insightsPdfFilename(), startsWith('baksho-'));
   });
 
   test('profile pic stores and clears', () async {

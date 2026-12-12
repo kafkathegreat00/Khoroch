@@ -215,7 +215,7 @@ class _LockPageState extends State<LockPage>
                 ),
               ),
               const SizedBox(height: K.s20),
-              Text('Khoroch locked', style: theme.textTheme.headlineLarge),
+              Text('Baksho locked', style: theme.textTheme.headlineLarge),
               const SizedBox(height: DTSpacing.xs),
               Text(
                   _cooldown > 0

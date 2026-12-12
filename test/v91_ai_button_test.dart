@@ -42,14 +42,14 @@ void main() {
 
     // Collapsed: round button only, no text field.
     expect(find.byKey(const ValueKey('ai-round-button')), findsOneWidget);
-    expect(find.bySemanticsLabel('Open Khoroch AI'), findsOneWidget);
+    expect(find.bySemanticsLabel('Open Baksho AI'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
     // Click expands into the redesigned box.
     await tester.tap(find.byKey(const ValueKey('ai-round-button')));
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const ValueKey('ai-expand-box')), findsOneWidget);
-    expect(find.text('Khoroch AI'), findsOneWidget);
+    expect(find.text('Baksho AI'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
 
     // v10: typing shows NO cards until OK/send is clicked.

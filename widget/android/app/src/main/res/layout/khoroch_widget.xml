@@ -18,7 +18,7 @@
         android:id="@+id/widget_left"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Open Khoroch"
+        android:text="Open Baksho"
         android:textColor="#FAF3E7"
         android:textSize="30sp"
         android:textStyle="bold" />

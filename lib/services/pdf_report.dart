@@ -41,7 +41,7 @@ const _months = [
 
 Future<Uint8List> buildInsightsPdf(Store store) async {
   final now = DateTime.now();
-  final doc = pw.Document(title: 'Khoroch report');
+  final doc = pw.Document(title: 'Baksho report');
   final cats = store.monthByCategory;
   final top = store.expenses
       .where((e) =>
@@ -101,7 +101,7 @@ Future<Uint8List> buildInsightsPdf(Store store) async {
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('KHOROCH',
+              pw.Text('BAKSHO',
                   style: pw.TextStyle(
                       fontSize: 26,
                       fontWeight: pw.FontWeight.bold,
@@ -150,7 +150,7 @@ Future<Uint8List> buildInsightsPdf(Store store) async {
           row('${_clean(d.person)} — ${d.direction == DebtDirection.owedToMe ? 'owes you' : 'you owe'}',
               _tk(d.amount)),
         pw.SizedBox(height: 24),
-        pw.Text('Made by Naimur Rahman · Khoroch',
+        pw.Text('Made by Naimur Rahman · Baksho',
             style: const pw.TextStyle(fontSize: 9, color: _muted)),
       ],
     ),
@@ -160,5 +160,5 @@ Future<Uint8List> buildInsightsPdf(Store store) async {
 
 String insightsPdfFilename() {
   final now = DateTime.now();
-  return 'khoroch-${now.year}-${now.month.toString().padLeft(2, '0')}.pdf';
+  return 'baksho-${now.year}-${now.month.toString().padLeft(2, '0')}.pdf';
 }

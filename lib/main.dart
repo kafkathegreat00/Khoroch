@@ -14,17 +14,17 @@ import 'widgets/motion.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const KhorochApp());
+  runApp(const BakshoApp());
 }
 
-class KhorochApp extends StatefulWidget {
-  const KhorochApp({super.key});
+class BakshoApp extends StatefulWidget {
+  const BakshoApp({super.key});
 
   @override
-  State<KhorochApp> createState() => _KhorochAppState();
+  State<BakshoApp> createState() => _BakshoAppState();
 }
 
-class _KhorochAppState extends State<KhorochApp> {
+class _BakshoAppState extends State<BakshoApp> {
   final Store _store = Store();
 
   @override
@@ -44,7 +44,7 @@ class _KhorochAppState extends State<KhorochApp> {
     return AnimatedBuilder(
       animation: _store,
       builder: (context, _) => MaterialApp(
-        title: 'Khoroch',
+        title: 'Baksho',
         debugShowCheckedModeBanner: false,
         theme: khorochTheme(Brightness.light),
         darkTheme: khorochTheme(Brightness.dark),
@@ -183,7 +183,7 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
                         child: Text.rich(
                           TextSpan(children: [
                             TextSpan(
-                              text: 'Khoroch',
+                              text: 'Baksho',
                               style: theme.textTheme.displayMedium
                                   ?.copyWith(color: ink.onForest),
                             ),

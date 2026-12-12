@@ -45,7 +45,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         icon: Icons.auto_awesome,
         title: 'Type it in\nBangla.',
         body: '"cha 50, rickshaw 80, shirt 599" — messy, mixed, '
-            'self-corrected. Khoroch splits it, titles it, dates it.',
+            'self-corrected. Baksho splits it, titles it, dates it.',
       ),
       (
         icon: Icons.people_outline,
@@ -72,7 +72,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   Text.rich(
                     TextSpan(children: [
                       TextSpan(
-                          text: 'Khoroch',
+                          text: 'Baksho',
                           style: theme.textTheme.headlineLarge),
                       TextSpan(
                         text: '.',
@@ -176,7 +176,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        _page < pages.length ? 'Next' : 'Start using Khoroch',
+                        _page < pages.length ? 'Next' : 'Start using Baksho',
                         style: theme.textTheme.titleMedium
                             ?.copyWith(color: ink.onLime),
                       ),
@@ -237,7 +237,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text('Wallets: Cash, bKash, Nagad and more are ready in the app.',
               style: theme.textTheme.bodySmall),
           const Spacer(flex: 3),
-          Text('Khoroch · by Naimur Rahman',
+          Text('Baksho · by Naimur Rahman',
               style: theme.textTheme.labelMedium),
           const SizedBox(height: K.s16),
         ],

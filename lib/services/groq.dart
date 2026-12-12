@@ -311,7 +311,7 @@ class GroqService {
     final todayStr = today.toIso8601String().substring(0, 10);
     final catList = categories.map((c) => '${c.id} (${c.label})').join(', ');
     return '''
-You are the brain of Khoroch, a personal money app for a Bangladeshi user.
+You are the brain of Baksho, a personal money app for a Bangladeshi user.
 The user TYPES in Bangla script, Banglish (Bangla in English letters), English, or a mix. Understand intent A-to-Z and return ONLY JSON.
 
 Today is $todayStr. Currency is taka (BDT).

@@ -21,8 +21,6 @@ void main() {
       DTShape.badge,
       DTShape.iconTile,
       DTShape.avatar,
-      DTShape.segmentedTrack,
-      DTShape.segmentedThumb,
       DTShape.squircle(46),
     ]) {
       // Generous diagonal, tighter other diagonal.
@@ -32,8 +30,11 @@ void main() {
     }
     // Applied across the app, cards stay rectangular (other test).
     final home = File('lib/pages/home_page.dart').readAsStringSync();
-    expect(home.contains('DTShape.squircle(46)'), isTrue); // floating AI
-    expect(home.contains('DTShape.squircle(52)'), isTrue); // nav indicator
+    // v10.3: floating pair + nav are clean circles/pill, no leaf.
+    expect(home.contains('DTShape.navPill'), isTrue);
+    expect(home.contains('DTShape.squircle(52)'), isFalse);
+    expect(DTShape.navPill.topLeft, DTShape.navPill.topRight);
+    expect(DTShape.segmentedTrack.topLeft, DTShape.segmentedTrack.topRight);
     expect(home.contains('DiamondDot'), isTrue);
     final kit = File('lib/widgets/kit.dart').readAsStringSync();
     expect(kit.contains('DTShape.badge'), isTrue); // NEW badge
@@ -224,7 +225,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('home header: KHOROCH wide, avatar-aligned, greeting below',
+  testWidgets('home header: BAKSHO wide, avatar-aligned, greeting below',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
