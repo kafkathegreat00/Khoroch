@@ -464,7 +464,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             style: theme.textTheme.headlineSmall
                                 ?.copyWith(color: ink.onForest)),
                         const Spacer(),
-                        Text('v10.1.1',
+                        Text('v10.1.2',
                             style: theme.textTheme.labelLarge
                                 ?.copyWith(color: ink.lime)),
                       ],

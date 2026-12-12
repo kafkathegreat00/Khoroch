@@ -48,8 +48,8 @@ class CategoriesPage extends StatelessWidget {
           body: Stack(
             children: [
               ListView(
-                padding:
-                    const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, K.s32),
+                padding: const EdgeInsets.fromLTRB(
+                    K.margin, K.s8, K.margin, 96), // clear floating menu
                 children: [
                   FadeUp(
                     child: Text(

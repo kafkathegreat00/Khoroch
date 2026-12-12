@@ -47,19 +47,12 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    const tabs = <({IconData icon, IconData active, String label})>[
-      (icon: Icons.home_outlined, active: Icons.home, label: 'Home'),
-      (icon: Icons.people_outline, active: Icons.people, label: 'Debts'),
-      (
-        icon: Icons.bar_chart_outlined,
-        active: Icons.bar_chart,
-        label: 'Insights'
-      ),
-      (
-        icon: Icons.category_outlined,
-        active: Icons.category,
-        label: 'Categories'
-      ),
+    // v10.1.2: one custom matching icon family for the menu.
+    const tabs = <({KIconKind icon, String label})>[
+      (icon: KIconKind.home, label: 'Home'),
+      (icon: KIconKind.debts, label: 'Debts'),
+      (icon: KIconKind.insights, label: 'Insights'),
+      (icon: KIconKind.categories, label: 'Categories'),
     ];
     // v10.1 (Salman): menu floats OVER the screen — it must not
     // reserve/block view space. Content scrolls underneath it.
@@ -114,7 +107,7 @@ class _HomePageState extends State<HomePage> {
                 decoration: BoxDecoration(
                   color: ink.forest,
                   borderRadius: BorderRadius.circular(DTRadius.xl),
-                  boxShadow: DTElevation.raised,
+                  // v10.1.2: no shadow on floating menu.
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(K.s12, K.s8, K.s12, K.s8),
@@ -150,8 +143,8 @@ class _HomePageState extends State<HomePage> {
                                   child: SpringPop(
                                     popped: _tab == i,
                                     scale: 1.08,
-                                    child: AppIcon(
-                                      _tab == i ? tabs[i].active : tabs[i].icon,
+                                    child: KIcon(
+                                      tabs[i].icon,
                                       size: 23,
                                       color: _tab == i
                                           ? ink.onLime
@@ -811,7 +804,7 @@ class _DashboardState extends State<_Dashboard> {
             SafeArea(
               bottom: false,
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 104),
+                padding: const EdgeInsets.only(bottom: 156),
                 children: [
                   // Header
                   FadeUp(
@@ -840,17 +833,13 @@ class _DashboardState extends State<_Dashboard> {
                     ),
                   ),
                   // Verdict hero — one number answers "am I okay?"
+                  // v10.1.2 (Salman): hero has NO card background —
+                  // verdict sits directly on the cream canvas.
                   FadeUp(
                     index: 1,
-                    child: Container(
-                      margin: const EdgeInsets.fromLTRB(
-                          K.margin, K.s20, K.margin, 0),
-                      padding: const EdgeInsets.all(K.s24),
-                      decoration: BoxDecoration(
-                        color: ink.forest,
-                        borderRadius: BorderRadius.circular(DTRadius.lg),
-                        boxShadow: DTElevation.hero,
-                      ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          K.margin, K.s24, K.margin, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -860,24 +849,15 @@ class _DashboardState extends State<_Dashboard> {
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 5),
-                                    decoration: BoxDecoration(
+                                  child: Text(
+                                    budget > 0
+                                        ? 'LEFT TO SPEND'
+                                        : 'SPENT THIS MONTH',
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
                                       color: ink.lime,
-                                      borderRadius:
-                                          BorderRadius.circular(DTRadius.pill),
-                                    ),
-                                    child: Text(
-                                      budget > 0
-                                          ? 'LEFT TO SPEND'
-                                          : 'SPENT THIS MONTH',
-                                      style:
-                                          theme.textTheme.labelMedium?.copyWith(
-                                        color: ink.onLime,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.8,
-                                      ),
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.6,
                                     ),
                                   ),
                                 ),
@@ -887,8 +867,8 @@ class _DashboardState extends State<_Dashboard> {
                               const Spacer(),
                               Text(
                                 '${now.day}/${daysInMonth}',
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                    color: ink.onForest.withValues(alpha: 0.7)),
+                                style: theme.textTheme.labelMedium
+                                    ?.copyWith(color: ink.textFaint),
                               ),
                             ],
                           ),
@@ -899,7 +879,7 @@ class _DashboardState extends State<_Dashboard> {
                             child: AnimatedTaka(
                               value: budget > 0 ? left : store.monthTotal,
                               style: theme.textTheme.displayLarge
-                                  ?.copyWith(color: ink.onForest),
+                                  ?.copyWith(color: ink.text),
                             ),
                           ),
                           const SizedBox(height: K.s20),
@@ -908,7 +888,7 @@ class _DashboardState extends State<_Dashboard> {
                                 ? budgetPercent(store.monthTotal, budget)
                                 : 0,
                             fill: ink.lime,
-                            track: ink.onForest.withValues(alpha: 0.18),
+                            track: ink.surface2,
                             height: 12,
                           ),
                           const SizedBox(height: K.s16),
@@ -1302,7 +1282,7 @@ class _HeroStat extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 style: theme.textTheme.labelMedium
-                    ?.copyWith(color: ink.onForest.withValues(alpha: 0.65))),
+                    ?.copyWith(color: ink.textMuted)),
           ),
           const SizedBox(height: 3),
           // One line, tabular, shrink-to-fit: ৳36,220 never wraps
@@ -1314,7 +1294,7 @@ class _HeroStat extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 style: theme.textTheme.titleMedium
-                    ?.copyWith(color: ink.onForest, fontFeatures: K.tnum)),
+                    ?.copyWith(color: ink.text, fontFeatures: K.tnum)),
           ),
         ],
       ),
@@ -1479,20 +1459,21 @@ class _AiBar extends StatelessWidget {
                 KPageRoute(builder: (_) => SettingsPage(store: state.store)),
               ),
               child: Container(
-                width: 52,
-                height: 52,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: ink.surface,
                   shape: BoxShape.circle,
-                  boxShadow: DTElevation.hero,
+                  // v10.1.2: no shadow on floating buttons.
                 ),
-                child:
-                    AppIcon(Icons.settings_outlined, size: 24, color: ink.text),
+                child: Center(
+                  child: KIcon(KIconKind.settings, size: 23, color: ink.text),
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Floaty(
           child: Semantics(
             button: true,
@@ -1505,29 +1486,17 @@ class _AiBar extends StatelessWidget {
                   key: const ValueKey('ai-round-button'),
                   onTap: _open,
                   child: Container(
-                    width: 52,
-                    height: 52,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
                       color: ink.forest,
                       shape: BoxShape.circle,
-                      boxShadow: DTElevation.hero,
+                      // v10.1.2: no shadow on floating buttons.
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Pulse(
-                          child: AiMark(size: 24, color: ink.lime),
-                        ),
-                        Text(
-                          'AI',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: ink.onForest,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
-                            height: 1.1,
-                          ),
-                        ),
-                      ],
+                    child: Center(
+                      child: Pulse(
+                        child: AiMark(size: 26, color: ink.lime),
+                      ),
                     ),
                   ),
                 ),
@@ -1543,7 +1512,6 @@ class _AiBar extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: ink.lime,
                         shape: BoxShape.circle,
-                        boxShadow: DTElevation.card,
                       ),
                     ),
                   ),

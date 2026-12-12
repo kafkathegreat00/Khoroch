@@ -42,7 +42,7 @@ void main() {
 
     // Collapsed: round button only, no text field.
     expect(find.byKey(const ValueKey('ai-round-button')), findsOneWidget);
-    expect(find.text('AI'), findsOneWidget);
+    expect(find.bySemanticsLabel('Open Khoroch AI'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
     // Click expands into the redesigned box.

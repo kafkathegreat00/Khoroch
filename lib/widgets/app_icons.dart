@@ -86,8 +86,153 @@ const categoryIconNames = <String>[
   'receipt',
 ];
 
-/// Khoroch AI mark (v10.1): four-point orange spark with a cream
-/// core and a small satellite dot — distinct, not a stock icon.
+/// One matching custom icon family (v10.1.2, Salman: floating
+/// menu icons weren't matching). Every glyph is drawn on the
+/// same 24 grid with the same rounded stroke weight, caps and
+/// joins — Home, Debts, Insights, Categories, Settings, AI.
+enum KIconKind { home, debts, insights, categories, settings, ai }
+
+class KIcon extends StatelessWidget {
+  final KIconKind kind;
+  final double size;
+  final Color? color;
+  const KIcon(this.kind, {super.key, this.size = 23, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _KIconPainter(kind, color ?? ink.text, ink.onLime),
+    );
+  }
+}
+
+class _KIconPainter extends CustomPainter {
+  final KIconKind kind;
+  final Color color;
+  final Color core;
+  const _KIconPainter(this.kind, this.color, this.core);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.width / 24; // one grid unit
+    Offset o(double x, double y) => Offset(x * u, y * u);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9 * u
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final fill = Paint()..color = color;
+
+    switch (kind) {
+      case KIconKind.home:
+        canvas.drawPath(
+          Path()
+            ..moveTo(4 * u, 10.6 * u)
+            ..lineTo(12 * u, 4.2 * u)
+            ..lineTo(20 * u, 10.6 * u),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(6.2 * u, 9.2 * u)
+            ..lineTo(6.2 * u, 18.6 * u)
+            ..quadraticBezierTo(6.2 * u, 19.8 * u, 7.4 * u, 19.8 * u)
+            ..lineTo(16.6 * u, 19.8 * u)
+            ..quadraticBezierTo(17.8 * u, 19.8 * u, 17.8 * u, 18.6 * u)
+            ..lineTo(17.8 * u, 9.2 * u),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(10 * u, 19.8 * u)
+            ..lineTo(10 * u, 15.4 * u)
+            ..quadraticBezierTo(10 * u, 13.6 * u, 12 * u, 13.6 * u)
+            ..quadraticBezierTo(14 * u, 13.6 * u, 14 * u, 15.4 * u)
+            ..lineTo(14 * u, 19.8 * u),
+          stroke,
+        );
+      case KIconKind.debts:
+        // Two people, same stroke: main + companion.
+        canvas.drawCircle(o(9, 8), 3.1 * u, stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(3.6 * u, 19.6 * u)
+            ..cubicTo(3.6 * u, 16.6 * u, 6 * u, 14.9 * u, 9 * u, 14.9 * u)
+            ..cubicTo(12 * u, 14.9 * u, 14.4 * u, 16.6 * u, 14.4 * u, 19.6 * u),
+          stroke,
+        );
+        canvas.drawCircle(o(16.8, 9.2), 2.5 * u, stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(15.8 * u, 15.1 * u)
+            ..cubicTo(18.4 * u, 15.3 * u, 20.4 * u, 17 * u, 20.4 * u, 19.6 * u),
+          stroke,
+        );
+      case KIconKind.insights:
+        for (final (x, top) in [(4.6, 13.2), (10.1, 8.8), (15.6, 5.2)]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x * u, top * u, 3.8 * u, (19.8 - top) * u),
+              Radius.circular(1.6 * u),
+            ),
+            stroke,
+          );
+        }
+      case KIconKind.categories:
+        for (final (x, y) in [
+          (4.4, 4.4),
+          (13.4, 4.4),
+          (4.4, 13.4),
+          (13.4, 13.4)
+        ]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x * u, y * u, 6.2 * u, 6.2 * u),
+              Radius.circular(2 * u),
+            ),
+            stroke,
+          );
+        }
+      case KIconKind.settings:
+        canvas.drawCircle(o(12, 12), 3.3 * u, stroke);
+        for (var i = 0; i < 8; i++) {
+          final a = i * math.pi / 4;
+          canvas.drawLine(
+            o(12 + 5.6 * math.cos(a), 12 + 5.6 * math.sin(a)),
+            o(12 + 7.6 * math.cos(a), 12 + 7.6 * math.sin(a)),
+            stroke,
+          );
+        }
+      case KIconKind.ai:
+        _paintSpark(canvas, size, fill, core);
+    }
+  }
+
+  /// Premium AI spark: one smooth concave four-point star,
+  /// cream core. No satellite dots, no stock-icon clutter.
+  static void _paintSpark(Canvas canvas, Size size, Paint fill, Color core) {
+    final u = size.width / 24;
+    final path = Path()
+      ..moveTo(12 * u, 2.6 * u)
+      ..quadraticBezierTo(13.1 * u, 10.9 * u, 21.4 * u, 12 * u)
+      ..quadraticBezierTo(13.1 * u, 13.1 * u, 12 * u, 21.4 * u)
+      ..quadraticBezierTo(10.9 * u, 13.1 * u, 2.6 * u, 12 * u)
+      ..quadraticBezierTo(10.9 * u, 10.9 * u, 12 * u, 2.6 * u)
+      ..close();
+    canvas.drawPath(path, fill);
+    canvas.drawCircle(Offset(12 * u, 12 * u), 1.7 * u, Paint()..color = core);
+  }
+
+  @override
+  bool shouldRepaint(_KIconPainter old) =>
+      old.kind != kind || old.color != color || old.core != core;
+}
+
+/// Khoroch AI mark (v10.1.2): smooth concave four-point spark
+/// with a cream core — same family as [KIcon].
 class AiMark extends StatelessWidget {
   final double size;
   final Color? color;
@@ -96,38 +241,6 @@ class AiMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _AiMarkPainter(color ?? ink.lime, ink.onLime),
-    );
+    return KIcon(KIconKind.ai, size: size, color: color ?? ink.lime);
   }
-}
-
-class _AiMarkPainter extends CustomPainter {
-  final Color spark;
-  final Color core;
-  const _AiMarkPainter(this.spark, this.core);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width * 0.44, size.height * 0.52);
-    final r = size.width * 0.42;
-    final path = Path();
-    for (var i = 0; i < 8; i++) {
-      final angle = -1.5708 + i * 0.7854;
-      final rad = i.isEven ? r : r * 0.30;
-      final p =
-          Offset(c.dx + rad * math.cos(angle), c.dy + rad * math.sin(angle));
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = spark);
-    canvas.drawCircle(c, size.width * 0.10, Paint()..color = core);
-    canvas.drawCircle(Offset(size.width * 0.84, size.height * 0.18),
-        size.width * 0.09, Paint()..color = spark);
-  }
-
-  @override
-  bool shouldRepaint(_AiMarkPainter old) =>
-      old.spark != spark || old.core != core;
 }

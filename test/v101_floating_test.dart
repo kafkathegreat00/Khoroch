@@ -56,7 +56,7 @@ void main() {
     expect(aiY, lessThan(navY)); // AI floats above the menu
 
     // Hero keeps ONLY Today + Safe to use (Salman).
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Today'), findsWidgets); // hero stat + calendar day
     expect(find.text('Safe to use'), findsOneWidget);
     expect(find.text('This week'), findsNothing);
     expect(find.text('Safe / day'), findsNothing);
@@ -69,11 +69,11 @@ void main() {
     }
     expect(find.text('Settings'), findsNothing);
 
-    // Floating pair side by side: smaller AI (52) + Settings gear.
+    // Floating pair side by side: smaller AI (46) + Settings gear.
     expect(find.byKey(const ValueKey('plus-add-button')), findsNothing);
     final aiSize =
         tester.getSize(find.byKey(const ValueKey('ai-round-button')));
-    expect(aiSize.width, 52);
+    expect(aiSize.width, 46);
     final gear = find.byKey(const ValueKey('settings-floating-button'));
     expect(gear, findsOneWidget);
     final gearX = tester.getTopLeft(gear).dx;
