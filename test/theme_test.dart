@@ -11,24 +11,24 @@ import 'package:khoroch/widgets/kit.dart';
 void main() {
   test('light palette is mist + indigo + moon gold', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFE9EAF3));
-    expect(ink.surface, const Color(0xFFF7F7FC));
-    expect(ink.text, const Color(0xFF1B2340));
-    expect(ink.forest, const Color(0xFF141B36)); // indigo night hero
-    expect(ink.lime, const Color(0xFFC9932F)); // moon-gold accent
-    expect(ink.onLime, const Color(0xFF221A08)); // dark ink on moon gold
+    expect(ink.bg, const Color(0xFFFBF3E4));
+    expect(ink.surface, const Color(0xFFFFFBF0));
+    expect(ink.text, const Color(0xFF1B2A4A));
+    expect(ink.forest, const Color(0xFF1B2A4A)); // indigo night hero
+    expect(ink.lime, const Color(0xFFD9552C)); // moon-gold accent
+    expect(ink.onLime, const Color(0xFFFFFFFF)); // dark ink on moon gold
   });
 
   test('dark palette is indigo night with moon-gold primary', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF0E1326));
+    expect(ink.bg, const Color(0xFF121A2E));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF2A2008));
+    expect(ink.onPrimary, const Color(0xFF2A1D00));
   });
 
   test('moon-gold accent, indigo hero (Sahu style)', () {
-    expect(InkTone.light.lime, const Color(0xFFC9932F));
-    expect(InkTone.dark.lime, const Color(0xFFE8C476));
+    expect(InkTone.light.lime, const Color(0xFFD9552C));
+    expect(InkTone.dark.lime, const Color(0xFFE9A426));
   });
 
   test('category icons are Material, distinct for main categories', () {

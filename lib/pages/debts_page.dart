@@ -79,12 +79,16 @@ class _DebtsPageState extends State<DebtsPage> {
   Future<void> _settlePerson(String person, List<Debt> debts) async {
     final ink = InkTone.of(context);
     final total = debts.fold<double>(0, (s, d) => s + d.amount);
+    final amountCtl = TextEditingController(text: '${total.round()}');
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Settle with $person?'),
-        content: Text('${taka(total)} across ${debts.length} '
-            '${debts.length == 1 ? 'entry' : 'entries'} will be marked settled.'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${taka(total)} across ${debts.length} ${debts.length == 1 ? 'entry' : 'entries'}. Full or partial — edit amount:'),
+          const SizedBox(height: DTSpacing.sm),
+          TextField(controller: amountCtl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Settle amount (৳)')),
+        ]),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -104,13 +108,17 @@ class _DebtsPageState extends State<DebtsPage> {
       ),
     );
     if (ok != true) return;
-    final before = debts.map((d) => d.id).toSet();
-    await store.settleDebtsForPerson(person);
+    final pay = double.tryParse(amountCtl.text.replaceAll(',', '')) ?? total;
+    final snapshot = {for (final d in debts) d.id: d};
+    if (pay < total && pay > 0) {
+      await store.settlePartial(person, pay);
+    } else {
+      await store.settleDebtsForPerson(person);
+    }
     HapticFeedback.mediumImpact();
     _snack('Settled with $person', onUndo: () async {
-      for (final d in store.debts.where((d) => before.contains(d.id))) {
-        await store
-            .updateDebt(d.copyWith(settled: false, clearSettledAt: true));
+      for (final d in snapshot.values) {
+        await store.updateDebt(d);
       }
     });
   }

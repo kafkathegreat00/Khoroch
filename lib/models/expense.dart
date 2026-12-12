@@ -14,6 +14,8 @@ class CategoryDef {
   final String iconName;
   final int inkValue;
   final bool builtin;
+  final double monthlyLimit;
+  final bool archived;
 
   const CategoryDef({
     required this.id,
@@ -21,18 +23,22 @@ class CategoryDef {
     required this.iconName,
     required this.inkValue,
     this.builtin = false,
+    this.monthlyLimit = 0,
+    this.archived = false,
   });
 
   Color get ink => Color(inkValue);
   IconData get icon => iconForCategory(iconName);
 
-  CategoryDef copyWith({String? label, String? iconName, int? inkValue}) =>
+  CategoryDef copyWith({String? label, String? iconName, int? inkValue, double? monthlyLimit, bool? archived}) =>
       CategoryDef(
         id: id,
         label: label ?? this.label,
         iconName: iconName ?? this.iconName,
         inkValue: inkValue ?? this.inkValue,
         builtin: builtin,
+        monthlyLimit: monthlyLimit ?? this.monthlyLimit,
+        archived: archived ?? this.archived,
       );
 
   Map<String, dynamic> toJson() => {
@@ -41,6 +47,8 @@ class CategoryDef {
         'iconName': iconName,
         'inkValue': inkValue,
         'builtin': builtin,
+        'monthlyLimit': monthlyLimit,
+        'archived': archived,
       };
 
   factory CategoryDef.fromJson(Map<String, dynamic> j) => CategoryDef(
@@ -49,6 +57,8 @@ class CategoryDef {
         iconName: j['iconName'] as String? ?? 'receipt',
         inkValue: (j['inkValue'] as num?)?.toInt() ?? DTCategoryInk.study,
         builtin: j['builtin'] as bool? ?? false,
+        monthlyLimit: (j['monthlyLimit'] as num?)?.toDouble() ?? 0,
+        archived: j['archived'] as bool? ?? false,
       );
 }
 
@@ -174,6 +184,8 @@ class Expense {
   /// Income entries add money back: totals count them negative,
   /// category spend ignores them, rows show +amount in sage.
   final bool isIncome;
+  final bool isTransfer;
+  final String? counterWallet;
 
   const Expense({
     required this.id,
@@ -185,6 +197,8 @@ class Expense {
     this.pinned = false,
     this.wallet = 'Cash',
     this.isIncome = false,
+    this.isTransfer = false,
+    this.counterWallet,
   });
 
   Expense copyWith({
@@ -195,6 +209,8 @@ class Expense {
     bool? pinned,
     String? wallet,
     bool? isIncome,
+    bool? isTransfer,
+    String? counterWallet,
   }) =>
       Expense(
         id: id,
@@ -206,6 +222,8 @@ class Expense {
         pinned: pinned ?? this.pinned,
         wallet: wallet ?? this.wallet,
         isIncome: isIncome ?? this.isIncome,
+        isTransfer: isTransfer ?? this.isTransfer,
+        counterWallet: counterWallet ?? this.counterWallet,
       );
 
   Map<String, dynamic> toJson() => {
@@ -218,6 +236,8 @@ class Expense {
         'pinned': pinned,
         'wallet': wallet,
         'isIncome': isIncome,
+        'isTransfer': isTransfer,
+        'counterWallet': counterWallet,
       };
 
   factory Expense.fromJson(Map<String, dynamic> j) => Expense(
@@ -230,6 +250,8 @@ class Expense {
         pinned: j['pinned'] as bool? ?? false,
         wallet: j['wallet'] as String? ?? 'Cash',
         isIncome: j['isIncome'] as bool? ?? false,
+        isTransfer: j['isTransfer'] as bool? ?? false,
+        counterWallet: j['counterWallet'] as String?,
       );
 
   static String encodeList(List<Expense> list) =>

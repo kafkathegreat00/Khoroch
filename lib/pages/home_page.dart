@@ -270,6 +270,9 @@ class _DashboardState extends State<_Dashboard> {
             direction: e.direction,
             newCategoryLabel: e.newCategoryLabel,
             newCategoryIcon: e.newCategoryIcon,
+            confidence: e.confidence,
+            isTransfer: e.isTransfer,
+            counterWallet: e.counterWallet,
           ),
       ]);
   }
@@ -297,6 +300,8 @@ class _DashboardState extends State<_Dashboard> {
         direction: d.direction,
         wallet: d.wallet,
         isIncome: d.isIncome,
+        isTransfer: d.isTransfer,
+        counterWallet: d.counterWallet,
       ));
     }
     if (entries.isEmpty) return;
@@ -810,12 +815,7 @@ class _DashboardState extends State<_Dashboard> {
                           padding: const EdgeInsets.all(K.s24),
                           decoration: BoxDecoration(
                             color: ink.forest,
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(64),
-                              topRight: Radius.circular(64),
-                              bottomLeft: Radius.circular(28),
-                              bottomRight: Radius.circular(28),
-                            ),
+                            borderRadius: BorderRadius.circular(DTRadius.lg),
                             boxShadow: DTElevation.hero,
                           ),
                           child: Column(
@@ -927,14 +927,15 @@ class _DashboardState extends State<_Dashboard> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              AppIcon(Icons.nightlight_round,
+                              AppIcon(Icons.auto_stories_outlined,
                                   size: DTIcon.md, color: ink.lime),
                               const SizedBox(width: K.s8),
                               Expanded(
                                 child: Text(
-                                  safe != null && store.todayTotal <= safe
-                                      ? 'The river is calm tonight — today is inside your safe line.'
-                                      : 'Kuasha over the river — spend a little slower tonight.',
+                                  store.recoveryPlan ??
+                                      (safe != null && store.todayTotal <= safe
+                                          ? 'Kantha ledger: today is inside your safe line.'
+                                          : 'Type it like you say it — cha 20, rickshaw ৬০.'),
                                   style: theme.textTheme.bodyMedium
                                       ?.copyWith(fontStyle: FontStyle.italic),
                                 ),
@@ -1335,6 +1336,9 @@ class _Draft {
   final DebtDirection? direction;
   final String? newCategoryLabel;
   final String? newCategoryIcon;
+  final double confidence;
+  final bool isTransfer;
+  final String? counterWallet;
   _Draft({
     required this.title,
     required this.amount,
@@ -1347,6 +1351,9 @@ class _Draft {
     this.direction,
     this.newCategoryLabel,
     this.newCategoryIcon,
+    this.confidence = 0.9,
+    this.isTransfer = false,
+    this.counterWallet,
   });
   double get value =>
       double.tryParse(amount.text.replaceAll(',', '').trim()) ?? 0;
@@ -1671,6 +1678,16 @@ class _AiBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (d.confidence < 0.7 || d.isTransfer)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DTSpacing.sm),
+              child: Text(
+                d.isTransfer
+                    ? 'Transfer ${d.wallet} → ${d.counterWallet ?? 'Cash'} · not counted as spending'
+                    : 'Check this one — AI is not fully sure',
+                style: theme.textTheme.labelMedium?.copyWith(color: ink.warning),
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

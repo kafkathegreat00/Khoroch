@@ -19,16 +19,20 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final _controller = PageController();
   final _name = TextEditingController(text: 'Salman');
+  final _limit = TextEditingController();
   int _page = 0;
 
   @override
   void dispose() {
     _controller.dispose();
     _name.dispose();
+    _limit.dispose();
     super.dispose();
   }
 
   Future<void> _finish() async {
+    final limit = double.tryParse(_limit.text.replaceAll(',', '')) ?? 0;
+    if (limit > 0) await widget.store.setBudget(limit);
     await widget.store.completeOnboarding(_name.text);
   }
 
@@ -219,6 +223,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ),
           const SizedBox(height: DTSpacing.xs),
           Text('Only for the greeting. Change it anytime in Settings.',
+              style: theme.textTheme.bodySmall),
+          const SizedBox(height: DTSpacing.xl),
+          Text('Monthly income / limit (৳, optional)', style: theme.textTheme.labelLarge),
+          const SizedBox(height: DTSpacing.sm),
+          TextField(
+            controller: _limit,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(hintText: 'e.g. 15000'),
+          ),
+          const SizedBox(height: DTSpacing.xs),
+          Text('Wallets: Cash, bKash, Nagad and more are ready in the app.',
               style: theme.textTheme.bodySmall),
           const Spacer(flex: 3),
           Text('Khoroch · by Naimur Rahman',

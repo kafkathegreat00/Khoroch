@@ -19,6 +19,9 @@ class ParsedEntry {
   final DebtDirection? direction;
   final String wallet;
   final bool isIncome;
+  final bool isTransfer;
+  final String? counterWallet;
+  final double confidence;
 
   const ParsedEntry({
     required this.kind,
@@ -32,6 +35,9 @@ class ParsedEntry {
     this.direction,
     this.wallet = 'Cash',
     this.isIncome = false,
+    this.isTransfer = false,
+    this.counterWallet,
+    this.confidence = 0.9,
   });
 
   ParsedEntry copyWith({
@@ -54,6 +60,9 @@ class ParsedEntry {
         direction: direction,
         wallet: wallet ?? this.wallet,
         isIncome: isIncome ?? this.isIncome,
+        isTransfer: isTransfer,
+        counterWallet: counterWallet,
+        confidence: confidence,
       );
 }
 
@@ -327,6 +336,8 @@ String applyCorrections(String text) {
   final markers = [
     'na na na',
     'na na',
+    'na ashole',
+    'ashole',
     'no no no',
     'no no',
     'actually',
@@ -352,7 +363,13 @@ String applyCorrections(String text) {
   }
   if (cut >= 0) {
     final rest = text.substring(cut + cutLen).trim();
-    // Only trust the correction if something real follows it.
+    // "bKash e 500 pathailam na ashole 400": correction is only a
+    // new amount — keep the original context, swap the amount.
+    if (RegExp(r'^[০-৯0-9][০-৯0-9,]*\s*(taka|tk|টাকা)?$').hasMatch(rest)) {
+      final before = text.substring(0, cut).trim();
+      final swapped = before.replaceFirst(RegExp(r'[০-৯0-9][০-৯0-9,]*'), rest.split(RegExp(r'\s+')).first);
+      if (swapped != before) return swapped;
+    }
     if (rest.length >= 2) return rest;
   }
   return text;
@@ -1253,6 +1270,7 @@ List<ParsedEntry> parseLocallyAll(String text) {
           date: extractDate(corrected),
           isIncome: looksLikeIncome(part),
           wallet: extractWallet(part),
+          confidence: extractCategoryId(part) == 'other' ? 0.55 : 0.9,
         ));
       }
     }
@@ -1271,6 +1289,9 @@ List<ParsedEntry> parseLocallyAll(String text) {
       date: extractDate(corrected),
       isIncome: looksLikeIncome(corrected),
       wallet: extractWallet(corrected),
+      isTransfer: _isTransfer(corrected),
+      counterWallet: _counterWallet(corrected),
+      confidence: extractCategoryId(corrected) == 'other' ? 0.55 : 0.9,
     ),
   ];
 }
@@ -1307,4 +1328,16 @@ List<String> _splitByAmounts(String segment) {
   final withAmounts =
       parts.where((part) => extractAmount(part) != null).toList();
   return withAmounts.length > 1 ? withAmounts : [segment];
+}
+
+bool _isTransfer(String text) {
+  final t = text.toLowerCase();
+  return t.contains('cash out') || t.contains('cashout') ||
+      t.contains('transfer') || t.contains('theke cash') ||
+      t.contains('wallet e patha') || t.contains('নগদে তুল');
+}
+String? _counterWallet(String text) {
+  if (!_isTransfer(text)) return null;
+  final from = extractWallet(text);
+  return from == 'Cash' ? 'bKash' : 'Cash';
 }

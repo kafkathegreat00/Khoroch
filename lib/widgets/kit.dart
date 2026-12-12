@@ -141,70 +141,44 @@ class _GeoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Nodi Raat: kuasha mist bands, a crescent moon, small stars,
-    // and river lines drifting at the bottom. Parallax on scroll.
-    final mist = Paint()..color = ink.forest.withValues(alpha: 0.045);
-    for (var i = 0; i < 4; i++) {
-      final y = 120.0 + i * 150 - parallax * (0.4 + i * 0.15);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(-40, y, size.width + 80, 44),
-            const Radius.circular(999)),
-        mist,
-      );
+    // Kantha Ledger: diamond stitch lattice + dashed running-stitch
+    // rows on paper ivory / deep indigo. Parallax on scroll.
+    final step = DTKantha.latticeStep;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = ink.text.withValues(alpha: 0.055);
+    final off = parallax % step;
+    for (double x = -size.height; x < size.width + size.height; x += step) {
+      canvas.drawLine(Offset(x - off, -20), Offset(x + size.height, size.height + 20), line);
+      canvas.drawLine(Offset(x + size.height, -20), Offset(x - off, size.height + 20), line);
     }
-    // Stars (deterministic scatter).
-    final star = Paint()..color = ink.lime.withValues(alpha: 0.35);
-    for (var i = 0; i < 26; i++) {
-      final x = (i * 67.0 + 23) % size.width;
-      final y = ((i * 113.0 + 40) % (size.height * 0.55)) - parallax * 0.5;
-      canvas.drawCircle(Offset(x, y), i % 5 == 0 ? 1.9 : 1.1, star);
-    }
-    // Crescent moon, top-right.
-    final moonC = Offset(size.width - 52, 96 - parallax);
-    canvas.drawCircle(
-        moonC, 30, Paint()..color = ink.lime.withValues(alpha: 0.85));
-    canvas.drawCircle(moonC + const Offset(13, -7), 26,
-        Paint()..color = ink.bg.withValues(alpha: 0.92));
-    canvas.drawCircle(
-        moonC,
-        44,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = ink.lime.withValues(alpha: 0.22));
-    // River: three wavy lines near the bottom.
-    for (var r = 0; r < 3; r++) {
-      final path = Path();
-      final baseY = size.height - 120.0 + r * 26 + parallax * 0.35;
-      path.moveTo(-10, baseY);
-      for (double x = -10; x <= size.width + 10; x += 14) {
-        path.lineTo(x, baseY + 7 * math.sin((x / 58) + r * 1.7));
+    // Diamond knots at lattice crossings (sparse).
+    final knot = Paint()..color = DTKantha.terracotta.withValues(alpha: 0.16);
+    for (double y = step - off; y < size.height; y += step * 2) {
+      for (double x = step; x < size.width; x += step * 2) {
+        final path = Path()
+          ..moveTo(x, y - 4)..lineTo(x + 4, y)..lineTo(x, y + 4)..lineTo(x - 4, y)..close();
+        canvas.drawPath(path, knot);
       }
-      canvas.drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6
-            ..color = ink.mint.withValues(alpha: 0.30 - r * 0.07));
+    }
+    // Dashed running-stitch rows.
+    final stitch = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..color = DTKantha.turmeric.withValues(alpha: 0.35);
+    for (var r = 0; r < 3; r++) {
+      final y = 110.0 + r * 260 - parallax * (0.5 + r * 0.2);
+      for (double x = 16; x < size.width - 16; x += DTKantha.stitchGap + DTKantha.stitchDash) {
+        canvas.drawLine(Offset(x, y), Offset(x + DTKantha.stitchDash, y), stitch);
+      }
     }
     if (pulsing) {
       final centre = Offset(size.width / 2, size.height - 70);
-      canvas.drawCircle(
-        centre,
-        30 + 320 * pulse,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5 * (1 - pulse) + 0.5
-          ..color = ink.lime.withValues(alpha: 0.45 * (1 - pulse)),
-      );
-      canvas.drawCircle(
-        centre,
-        14 + 200 * pulse,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6 * (1 - pulse) + 0.4
-          ..color = ink.mint.withValues(alpha: 0.35 * (1 - pulse)),
-      );
+      canvas.drawCircle(centre, 30 + 320 * pulse,
+          Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5 * (1 - pulse) + 0.5
+            ..color = ink.lime.withValues(alpha: 0.45 * (1 - pulse)));
     }
   }
 

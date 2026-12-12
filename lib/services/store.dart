@@ -288,6 +288,8 @@ class Store extends ChangeNotifier {
           createdAt: now,
           wallet: entry.wallet,
           isIncome: entry.isIncome,
+          isTransfer: entry.isTransfer,
+          counterWallet: entry.counterWallet,
         );
         expenses = [expense, ...expenses];
         createdExpenses.add(expense);
@@ -476,6 +478,7 @@ class Store extends ChangeNotifier {
 
   double totalOn(DateTime day) => expenses
       .where((e) =>
+          !e.isTransfer &&
           e.date.year == day.year &&
           e.date.month == day.month &&
           e.date.day == day.day)
@@ -484,7 +487,7 @@ class Store extends ChangeNotifier {
   double get todayTotal => totalOn(DateTime.now());
 
   double monthTotalOf(DateTime month) => expenses
-      .where((e) => e.date.year == month.year && e.date.month == month.month)
+      .where((e) => !e.isTransfer && e.date.year == month.year && e.date.month == month.month)
       .fold(0, (sum, e) => sum + (e.isIncome ? -e.amount : e.amount));
 
   double get monthTotal => monthTotalOf(DateTime.now());
@@ -494,7 +497,7 @@ class Store extends ChangeNotifier {
     final now = DateTime.now();
     return expenses
         .where((e) =>
-            e.isIncome && e.date.year == now.year && e.date.month == now.month)
+            e.isIncome && !e.isTransfer && e.date.year == now.year && e.date.month == now.month)
         .fold(0, (sum, e) => sum + e.amount);
   }
 
@@ -509,7 +512,7 @@ class Store extends ChangeNotifier {
   List<MapEntry<String, double>> monthByCategoryOf(DateTime month) {
     final map = <String, double>{};
     for (final e in expenses) {
-      if (!e.isIncome &&
+      if (!e.isIncome && !e.isTransfer &&
           e.date.year == month.year &&
           e.date.month == month.month) {
         map[e.categoryId] = (map[e.categoryId] ?? 0) + e.amount;
@@ -563,7 +566,7 @@ class Store extends ChangeNotifier {
     final now = DateTime.now();
     Expense? best;
     for (final e in expenses) {
-      if (!e.isIncome && e.date.year == now.year && e.date.month == now.month) {
+      if (!e.isIncome && !e.isTransfer && e.date.year == now.year && e.date.month == now.month) {
         if (best == null || e.amount > best.amount) best = e;
       }
     }
@@ -602,6 +605,42 @@ class Store extends ChangeNotifier {
   double get totalIOwe => debts
       .where((d) => !d.settled && d.direction == DebtDirection.iOwe)
       .fold(0, (sum, d) => sum + d.amount);
+
+  Future<void> setCategoryLimit(String id, double limit) async {
+    categories = [for (final c in categories) c.id == id ? c.copyWith(monthlyLimit: limit) : c];
+    notifyListeners(); await _persist();
+  }
+  Future<void> archiveCategory(String id) async {
+    categories = [for (final c in categories) c.id == id ? c.copyWith(archived: true) : c];
+    notifyListeners(); await _persist();
+  }
+  /// Calm recovery plan when over budget (never shame).
+  String? get recoveryPlan {
+    if (monthlyBudget <= 0) return null;
+    final left = monthlyBudget - monthTotal;
+    if (left >= 0) return null;
+    final now = DateTime.now();
+    final daysLeft = DateTime(now.year, now.month + 1, 0).day - now.day + 1;
+    return 'Over by ${taka(-left)} — keep the next $daysLeft days light and you are back on track.';
+  }
+  /// Partial settle: reduce unsettled, keep a settled record.
+  Future<void> settlePartial(String person, double pay) async {
+    var remaining = pay;
+    final now = DateTime.now();
+    final out = <Debt>[];
+    DebtDirection? dir;
+    for (final d in debts) {
+      if (!d.settled && d.person.toLowerCase() == person.toLowerCase() && remaining > 0) {
+        dir = d.direction;
+        if (d.amount <= remaining) { remaining -= d.amount; out.add(d.copyWith(settled: true, settledAt: now)); }
+        else { out.add(d.copyWith(amount: d.amount - remaining)); remaining = 0; }
+      } else { out.add(d); }
+    }
+    if (dir != null && pay > 0) {
+      out.insert(0, Debt(id: 's${now.microsecondsSinceEpoch}', person: person, amount: pay, direction: dir, note: 'Partial settlement', date: now, createdAt: now, settled: true, settledAt: now));
+    }
+    debts = out; _sortAll(); notifyListeners(); await _persist();
+  }
 
   String exportCsv() {
     final buf = StringBuffer('date,note,category,amount\n');

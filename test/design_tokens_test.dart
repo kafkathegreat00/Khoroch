@@ -9,19 +9,19 @@ import 'package:khoroch/theme/tokens.dart';
 void main() {
   test('light tokens are warm mist + indigo + moon gold', () {
     const c = DTColorTokens.light;
-    expect(c.bg, const Color(0xFFE9EAF3));
-    expect(c.surface, const Color(0xFFF7F7FC));
-    expect(c.ink, const Color(0xFF1B2340));
-    expect(c.accent, const Color(0xFFC9932F)); // clay
-    expect(c.hero, const Color(0xFF141B36)); // indigo night
-    expect(c.onHero, const Color(0xFFF3EAD3));
+    expect(c.bg, const Color(0xFFFBF3E4));
+    expect(c.surface, const Color(0xFFFFFBF0));
+    expect(c.ink, const Color(0xFF1B2A4A));
+    expect(c.accent, const Color(0xFFD9552C)); // clay
+    expect(c.hero, const Color(0xFF1B2A4A)); // indigo night
+    expect(c.onHero, const Color(0xFFFBF3E4));
   });
 
   test('dark tokens are indigo night with moon gold', () {
     const c = DTColorTokens.dark;
-    expect(c.bg, const Color(0xFF0E1326));
-    expect(c.accent, const Color(0xFFE8C476));
-    expect(c.ink, const Color(0xFFEDEAF6));
+    expect(c.bg, const Color(0xFF121A2E));
+    expect(c.accent, const Color(0xFFE9A426));
+    expect(c.ink, const Color(0xFFFBF3E4));
   });
 
   test('InkTone resolves to tokens, no second palette', () {
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('moon-gold accent, indigo hero (Sahu style)', () {
-    expect(InkTone.light.lime, const Color(0xFFC9932F));
-    expect(InkTone.dark.lime, const Color(0xFFE8C476));
+    expect(InkTone.light.lime, const Color(0xFFD9552C));
+    expect(InkTone.dark.lime, const Color(0xFFE9A426));
   });
 }

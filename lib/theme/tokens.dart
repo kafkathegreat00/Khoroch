@@ -5,7 +5,7 @@ import 'design_tokens.dart';
 
 export 'design_tokens.dart';
 
-/// Khoroch v8.0 Nodi Raat — Sahu own design language (2026-12-12).
+/// Khoroch v9.0 Kantha Ledger — warm paper ledger + nakshi-kantha stitch (2026-12-12).
 ///
 /// The single source of truth is design_tokens.dart, created
 /// BEFORE the screens were touched: semantic colour, typography,

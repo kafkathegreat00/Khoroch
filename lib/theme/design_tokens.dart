@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch design tokens — v8.0 Nodi Raat (2026-12-12).
+/// Khoroch design tokens — v9.0 Kantha Ledger (2026-12-12).
 ///
 /// Salman asked for a real token system BEFORE building screens:
 /// "design token add kore ... Muse AI er design token niye
@@ -111,54 +111,54 @@ class DTColorTokens {
   /// Light: warm ivory paper, cream surfaces, warm charcoal ink,
   /// clay accent. Calm, book-like, premium.
   static const light = DTColorTokens(
-    bg: Color(0xFFE9EAF3),
-    surface: Color(0xFFF7F7FC),
+    bg: Color(0xFFFBF3E4),
+    surface: Color(0xFFFFFBF0),
     surfaceRaised: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFDDE0EE),
-    ink: Color(0xFF1B2340),
-    inkMuted: Color(0xFF5B6484),
-    inkFaint: Color(0xFF98A0BC),
-    accent: Color(0xFFC9932F),
-    onAccent: Color(0xFF221A08),
-    accentSoft: Color(0xFFF0E2BC),
-    hero: Color(0xFF141B36),
-    onHero: Color(0xFFF3EAD3),
-    onHeroMuted: Color(0xFFB9C0DA),
-    success: Color(0xFF2E7D74),
-    successSoft: Color(0xFFD3EAE5),
-    danger: Color(0xFFB23A48),
-    dangerSoft: Color(0xFFF3D7DB),
-    warning: Color(0xFF9A6B1E),
-    warningSoft: Color(0xFFF0E2BC),
-    border: Color(0x1F1B2340),
-    borderStrong: Color(0x401B2340),
-    scrim: Color(0x66141B36),
+    surfaceMuted: Color(0xFFF3E7CF),
+    ink: Color(0xFF1B2A4A),
+    inkMuted: Color(0xFF5D6478),
+    inkFaint: Color(0xFF9A8F76),
+    accent: Color(0xFFD9552C),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFFBE3D3),
+    hero: Color(0xFF1B2A4A),
+    onHero: Color(0xFFFBF3E4),
+    onHeroMuted: Color(0xFFC9C2AE),
+    success: Color(0xFF147A6E),
+    successSoft: Color(0xFFD6ECE6),
+    danger: Color(0xFFB3261E),
+    dangerSoft: Color(0xFFF9DEDC),
+    warning: Color(0xFF9A6B00),
+    warningSoft: Color(0xFFFCEFC7),
+    border: Color(0xFFE7DCC8),
+    borderStrong: Color(0xFFD8C6A3),
+    scrim: Color(0x661B2A4A),
   );
 
   /// Dark: warm charcoal canvas (not blue-black), lifted warm
   /// surfaces, cream ink, lighter clay so it stays readable.
   static const dark = DTColorTokens(
-    bg: Color(0xFF0E1326),
-    surface: Color(0xFF18203C),
-    surfaceRaised: Color(0xFF222C4E),
-    surfaceMuted: Color(0xFF111830),
-    ink: Color(0xFFEDEAF6),
-    inkMuted: Color(0xFFADB5D0),
-    inkFaint: Color(0xFF7C86A6),
-    accent: Color(0xFFE8C476),
-    onAccent: Color(0xFF2A2008),
-    accentSoft: Color(0xFF3D341E),
-    hero: Color(0xFF0A0F22),
-    onHero: Color(0xFFF3EAD3),
-    onHeroMuted: Color(0xFFAEB7D4),
-    success: Color(0xFF7FC8BC),
-    successSoft: Color(0xFF1D3A3A),
-    danger: Color(0xFFE8A0A8),
-    dangerSoft: Color(0xFF40222B),
-    warning: Color(0xFFE8C476),
-    warningSoft: Color(0xFF3D341E),
-    border: Color(0x1FEDEAF6),
-    borderStrong: Color(0x40EDEAF6),
+    bg: Color(0xFF121A2E),
+    surface: Color(0xFF1B2A4A),
+    surfaceRaised: Color(0xFF24365E),
+    surfaceMuted: Color(0xFF182540),
+    ink: Color(0xFFFBF3E4),
+    inkMuted: Color(0xFFC9C2AE),
+    inkFaint: Color(0xFF8E97B0),
+    accent: Color(0xFFE9A426),
+    onAccent: Color(0xFF2A1D00),
+    accentSoft: Color(0xFF4A3517),
+    hero: Color(0xFF0D1526),
+    onHero: Color(0xFFFBF3E4),
+    onHeroMuted: Color(0xFFB9C0D4),
+    success: Color(0xFF5FC4B2),
+    successSoft: Color(0xFF173D38),
+    danger: Color(0xFFF2B8B5),
+    dangerSoft: Color(0xFF4A2320),
+    warning: Color(0xFFE9A426),
+    warningSoft: Color(0xFF4A3517),
+    border: Color(0xFF2A3550),
+    borderStrong: Color(0xFF3D4E73),
     scrim: Color(0x99000000),
   );
 }
@@ -166,18 +166,18 @@ class DTColorTokens {
 /// Category ink primitives (ARGB ints, persisted in saved data).
 /// Warm, muted, equal-prominence; no blue, never the clay CTA.
 class DTCategoryInk {
-  static const transport = 0xFF3E7CB1;
-  static const food = 0xFFC9932F;
-  static const groceries = 0xFF2E7D74;
-  static const home = 0xFF7C6AAE;
-  static const mobile = 0xFF5B8DEF;
-  static const study = 0xFF6B7A90;
-  static const health = 0xFFC25E7A;
+  static const transport = 0xFF2F6F8F;
+  static const food = 0xFFD9552C;
+  static const groceries = 0xFF147A6E;
+  static const home = 0xFF7A5C8F;
+  static const mobile = 0xFF3E7CB1;
+  static const study = 0xFF5D6478;
+  static const health = 0xFFB84A6B;
   static const gaming = 0xFF6A5ACD;
-  static const hangout = 0xFFD9A441;
-  static const salary = 0xFF2E7D74;
-  static const gift = 0xFFC25E7A;
-  static const other = 0xFF8A93AD;
+  static const hangout = 0xFFE9A426;
+  static const salary = 0xFF147A6E;
+  static const gift = 0xFFB84A6B;
+  static const other = 0xFF8A7D63;
 
   /// Handed out to AI/user-created categories, in order.
   static const palette = <int>[
@@ -224,10 +224,10 @@ class DTSpacing {
 class DTRadius {
   static const double xs = 6;
   static const double sm = 10; // fields, chips
-  static const double md = 18; // containers, tiles
-  static const double lg = 28; // cards, dialogs
-  static const double xl = 40; // hero arch, sheets
-  static const double panel = 36; // expanded AI composer
+  static const double md = 14; // containers, tiles
+  static const double lg = 20; // cards, dialogs
+  static const double xl = 24; // hero arch, sheets
+  static const double panel = 24; // expanded AI composer
   static const double pill = 999;
 }
 
@@ -267,7 +267,7 @@ class DTMotion {
   static const Duration page = Duration(milliseconds: 360);
   static const Duration pageReverse = Duration(milliseconds: 240);
   static const Duration opening = Duration(milliseconds: 900);
-  static const Duration splashHold = Duration(milliseconds: 1700);
+  static const Duration splashHold = Duration(milliseconds: 1600);
   static const Duration entrance = Duration(milliseconds: 560);
   static const Duration scaleIn = Duration(milliseconds: 460);
   static const Duration pressRelease = Duration(milliseconds: 200);
@@ -329,96 +329,91 @@ class DTFontSize {
 /// Typography tokens: elegant serif display (Fraunces) for
 /// headlines/hero words, clean sans (Inter) for body, tabular
 /// figures for every amount so columns align perfectly.
+TextStyle _fb(TextStyle s) => s.copyWith(fontFamilyFallback: DTTypography.banglaFallback);
+
 class DTTypography {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
+  static const List<String> banglaFallback = ['Hind Siliguri', 'Noto Sans Bengali'];
 
-  static TextStyle display(Color color, {double size = DTFontSize.displayLg}) =>
-      GoogleFonts.cormorantGaramond(
+  static TextStyle display(Color color, {double size = DTFontSize.displayLg}) => _fb(GoogleFonts.fraunces(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.8,
         height: 1.02,
         fontFeatures: tabular,
-      );
+      ));
 
-  static TextStyle headline(Color color, {double size = DTFontSize.headline}) =>
-      GoogleFonts.cormorantGaramond(
+  static TextStyle headline(Color color, {double size = DTFontSize.headline}) => _fb(GoogleFonts.fraunces(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.4,
         height: 1.08,
-      );
+      ));
 
-  static TextStyle title(Color color, {double size = DTFontSize.title}) =>
-      GoogleFonts.outfit(
+  static TextStyle title(Color color, {double size = DTFontSize.title}) => _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.2,
         height: 1.2,
         fontFeatures: tabular,
-      );
+      ));
 
-  static TextStyle body(Color color, {double size = DTFontSize.body}) =>
-      GoogleFonts.outfit(
+  static TextStyle body(Color color, {double size = DTFontSize.body}) => _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w400,
         height: 1.45,
         fontFeatures: tabular,
-      );
+      ));
 
-  static TextStyle bodyStrong(Color color, {double size = DTFontSize.body}) =>
-      GoogleFonts.outfit(
+  static TextStyle bodyStrong(Color color, {double size = DTFontSize.body}) => _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
         height: 1.4,
         fontFeatures: tabular,
-      );
+      ));
 
-  static TextStyle label(Color color, {double size = DTFontSize.label}) =>
-      GoogleFonts.outfit(
+  static TextStyle label(Color color, {double size = DTFontSize.label}) => _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.2,
         height: 1.3,
         fontFeatures: tabular,
-      );
+      ));
 
   /// Small-caps style eyebrow/overline.
-  static TextStyle overline(Color color) => GoogleFonts.outfit(
+  static TextStyle overline(Color color) => _fb(GoogleFonts.inter(
         color: color,
         fontSize: DTFontSize.caption,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.4,
         height: 1.3,
-      );
+      ));
 
   /// Money: sans, tabular, tight tracking — amounts align.
-  static TextStyle amount(Color color, {double size = DTFontSize.titleSm}) =>
-      GoogleFonts.inter(
+  static TextStyle amount(Color color, {double size = DTFontSize.titleSm}) => _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
         height: 1.05,
         fontFeatures: tabular,
-      );
+      ));
 
   static TextStyle amountLarge(Color color,
-          {double size = DTFontSize.displayLg}) =>
-      GoogleFonts.inter(
+          {double size = DTFontSize.displayLg}) => _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
         letterSpacing: -1.6,
         height: 1.0,
         fontFeatures: tabular,
-      );
+      ));
 }
 
 /// The token bundle for a brightness. `DesignTokens.of(context)`
@@ -436,3 +431,14 @@ class DesignTokens {
 
 /// Short alias used across pages.
 typedef DT = DesignTokens;
+
+/// Kantha Ledger extras: stitch + turmeric/plum roles.
+class DTKantha {
+  static const turmeric = Color(0xFFE9A426);
+  static const plum = Color(0xFF7A5C8F);
+  static const terracotta = Color(0xFFD9552C);
+  static const teal = Color(0xFF147A6E);
+  static const stitchGap = 9.0;
+  static const stitchDash = 5.0;
+  static const latticeStep = 44.0;
+}

@@ -451,7 +451,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: K.s24),
             Center(
               child: Text(
-                'Khoroch v8.0 · Nodi Raat · by Naimur Rahman',
+                'Khoroch v9.0 · Kantha Ledger · by Naimur Rahman',
                 style: theme.textTheme.labelMedium,
               ),
             ),
