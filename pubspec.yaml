@@ -2,7 +2,7 @@
 name: khoroch
 description: "Khoroch — type Bangla, AI organises expenses and debts in English."
 publish_to: 'none'
-version: 7.1.0+15
+version: 7.2.0+16
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

@@ -32,13 +32,13 @@ class NewBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: ink.lime,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(DTRadius.pill),
       ),
       child: Text(
         'NEW',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: ink.onLime,
-              fontSize: 9,
+              fontSize: DTFontSize.micro,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.8,
             ),
@@ -61,7 +61,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Text(title, style: Theme.of(context).textTheme.titleLarge),
-          if (isNew) ...[const SizedBox(width: 8), const NewBadge()],
+          if (isNew) ...[const SizedBox(width: DTSpacing.sm), const NewBadge()],
           const Spacer(),
           if (trailing != null) trailing!,
         ],
@@ -85,8 +85,8 @@ class GeometricBackground extends StatefulWidget {
 
 class _GeometricBackgroundState extends State<GeometricBackground>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 950));
+  late final AnimationController _pulse =
+      AnimationController(vsync: this, duration: DTMotion.ripple);
   int _seenPulse = geoPulse.value;
 
   void _onPulse() {
@@ -253,7 +253,7 @@ class ExpenseRow extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 color: category.ink.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(DTRadius.sm),
               ),
               child: AppIcon(category.icon, size: 21, color: category.ink),
             ),
@@ -273,7 +273,7 @@ class ExpenseRow extends StatelessWidget {
                         ),
                       ),
                       if (expense.pinned) ...[
-                        const SizedBox(width: 4),
+                        const SizedBox(width: DTSpacing.xs),
                         AppIcon(Icons.bookmark, size: 15, color: ink.warning),
                       ],
                     ],
@@ -294,11 +294,11 @@ class ExpenseRow extends StatelessWidget {
               children: [
                 if (expense.isIncome)
                   Text('+',
-                      style: theme.textTheme.headlineSmall
-                          ?.copyWith(fontSize: 16, color: ink.success)),
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                          fontSize: DTFontSize.bodyLg, color: ink.success)),
                 MoneyText(expense.amount,
                     style: theme.textTheme.headlineSmall?.copyWith(
-                        fontSize: 16,
+                        fontSize: DTFontSize.bodyLg,
                         color: expense.isIncome ? ink.success : null)),
               ],
             ),
@@ -325,20 +325,20 @@ class StackedBar extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           color: ink.surface2,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(DTRadius.pill),
         ),
       );
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(DTRadius.pill),
       child: Row(
         children: [
           for (final seg in segments)
             Expanded(
               flex: math.max(1, (seg.value / total * 1000).round()),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 520),
-                curve: const Cubic(0.22, 1.18, 0.36, 1),
+                duration: DTMotion.chart,
+                curve: DTMotion.pageCurve,
                 height: height,
                 color: seg.color,
               ),
@@ -373,17 +373,17 @@ class ProgressTrack extends StatelessWidget {
             height: height,
             decoration: BoxDecoration(
               color: track,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(DTRadius.pill),
             ),
           ),
           AnimatedContainer(
-            duration: const Duration(milliseconds: 620),
-            curve: const Cubic(0.22, 1.18, 0.36, 1),
+            duration: DTMotion.bar,
+            curve: DTMotion.pageCurve,
             height: height,
             width: math.max(height, c.maxWidth * v),
             decoration: BoxDecoration(
               color: fill,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(DTRadius.pill),
             ),
           ),
         ],
@@ -418,8 +418,8 @@ class Donut extends StatelessWidget {
         children: [
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 780),
-            curve: const Cubic(0.22, 1, 0.36, 1),
+            duration: DTMotion.donut,
+            curve: DTMotion.pageCurve,
             builder: (context, t, _) => CustomPaint(
               size: Size(size, size),
               painter: _DonutPainter(slices, t, ink.surface2),
@@ -431,7 +431,8 @@ class Donut extends StatelessWidget {
               Text(centreLabel, style: theme.textTheme.labelMedium),
               const SizedBox(height: 2),
               MoneyText(centreValue,
-                  style: theme.textTheme.displaySmall?.copyWith(fontSize: 30)),
+                  style: theme.textTheme.displaySmall
+                      ?.copyWith(fontSize: DTFontSize.displayMd)),
             ],
           ),
         ],
@@ -499,13 +500,15 @@ class WeekBars extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 AnimatedContainer(
-                  duration: Duration(milliseconds: 520 + i * 45),
-                  curve: const Cubic(0.22, 1.18, 0.36, 1),
+                  duration: Duration(
+                      milliseconds: DTMotion.chart.inMilliseconds +
+                          i * DTMotion.barStaggerMs),
+                  curve: DTMotion.pageCurve,
                   width: 22,
                   height: maxV <= 0 ? 6 : 6 + 84 * (days[i].total / maxV),
                   decoration: BoxDecoration(
                     color: i == days.length - 1 ? ink.lime : ink.surface2,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(DTRadius.xs),
                     border: i == days.length - 1
                         ? null
                         : Border.all(color: ink.line),
@@ -628,8 +631,8 @@ class CalendarMonth extends StatelessWidget {
               ? ink.forest
               : total > 0
                   ? ink.limeSoft
-                  : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
+                  : DTColorTokens.transparent,
+          borderRadius: BorderRadius.circular(DTRadius.sm),
           border: isToday && !isSelected
               ? Border.all(color: ink.forest, width: 1.4)
               : null,
@@ -646,7 +649,7 @@ class CalendarMonth extends StatelessWidget {
             Text(
               total > 0 ? '${total.round()}' : '',
               style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 9,
+                fontSize: DTFontSize.micro,
                 color: isSelected ? ink.lime : ink.textMuted,
               ),
               maxLines: 1,
@@ -689,9 +692,9 @@ class EmptyState extends StatelessWidget {
             height: 56,
             decoration: BoxDecoration(
               color: ink.limeSoft,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(DTRadius.lg),
             ),
-            child: AppIcon(icon, size: 28, color: ink.forest),
+            child: AppIcon(icon, size: DTIcon.xl, color: ink.forest),
           ),
           const SizedBox(height: K.s16),
           Text(title, style: theme.textTheme.headlineMedium),
@@ -706,9 +709,9 @@ class EmptyState extends StatelessWidget {
                 backgroundColor: ink.primary,
                 foregroundColor: ink.onPrimary,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: DTSpacing.xl, vertical: 14),
               ),
               onPressed: onAction,
               child: Text(actionLabel!),
@@ -737,10 +740,10 @@ class Segmented<T> extends StatelessWidget {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(DTSpacing.xs),
       decoration: BoxDecoration(
         color: ink.surface2,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(DTRadius.pill),
       ),
       child: Row(
         children: [
@@ -756,9 +759,10 @@ class Segmented<T> extends StatelessWidget {
                   curve: K.spring,
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
-                    color:
-                        o.value == selected ? ink.forest : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
+                    color: o.value == selected
+                        ? ink.forest
+                        : DTColorTokens.transparent,
+                    borderRadius: BorderRadius.circular(DTRadius.pill),
                   ),
                   alignment: Alignment.center,
                   child: Text(

@@ -24,11 +24,16 @@ bool reducedMotion(BuildContext context) =>
 /// The app's spring: stiffness 190, damping 24 (ratio ~0.87) —
 /// a hint of overshoot, settles in ~450ms, no wobble, no jank.
 /// Every entrance runs this physics, not a cheap easing curve.
-const khorochSpring = SpringDescription(mass: 1, stiffness: 190, damping: 24);
+const khorochSpring = SpringDescription(
+    mass: 1,
+    stiffness: DTMotion.springStiffness,
+    damping: DTMotion.springDamping);
 
 /// Slightly softer spring for large surfaces (review card morph).
-const khorochSpringSoft =
-    SpringDescription(mass: 1, stiffness: 150, damping: 22);
+const khorochSpringSoft = SpringDescription(
+    mass: 1,
+    stiffness: DTMotion.springSoftStiffness,
+    damping: DTMotion.springSoftDamping);
 
 void runSpring(AnimationController c, {bool soft = false}) {
   c.animateWith(
@@ -42,15 +47,15 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
   KPageRoute({required WidgetBuilder builder})
       : super(
           pageBuilder: (context, animation, secondary) => builder(context),
-          transitionDuration: const Duration(milliseconds: 360),
-          reverseTransitionDuration: const Duration(milliseconds: 240),
+          transitionDuration: DTMotion.page,
+          reverseTransitionDuration: DTMotion.pageReverse,
           transitionsBuilder: (context, animation, secondary, child) {
             if (reducedMotion(context)) {
               return FadeTransition(opacity: animation, child: child);
             }
             final spatial = CurvedAnimation(
               parent: animation,
-              curve: const Cubic(0.22, 1.18, 0.36, 1),
+              curve: DTMotion.pageCurve,
               reverseCurve: K.exit,
             );
             final effects = CurvedAnimation(
@@ -91,14 +96,16 @@ class FadeUp extends StatefulWidget {
 class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: DTMotion.entrance,
   );
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    final delay = Duration(milliseconds: math.min(widget.index, 8) * 85);
+    final delay = Duration(
+        milliseconds: math.min(widget.index, DTMotion.staggerCap) *
+            DTMotion.stagger.inMilliseconds);
     _timer = Timer(delay, () {
       if (mounted) runSpring(_c, soft: true);
     });
@@ -175,8 +182,8 @@ class _PressScaleState extends State<PressScale> {
       onTapUp: (_) => setState(() => _down = false),
       onTapCancel: () => setState(() => _down = false),
       child: AnimatedScale(
-        scale: (_down && !reduce) ? 0.97 : 1.0,
-        duration: _down ? K.micro : const Duration(milliseconds: 200),
+        scale: (_down && !reduce) ? DTMotion.pressScale : 1.0,
+        duration: _down ? K.micro : DTMotion.pressRelease,
         curve: _down ? K.ease : K.spring,
         child: widget.child,
       ),
@@ -246,8 +253,8 @@ class _RollingDigit extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 480),
-          switchInCurve: const Cubic(0.22, 1.18, 0.36, 1),
+          duration: DTMotion.slow,
+          switchInCurve: DTMotion.pageCurve,
           switchOutCurve: K.exit,
           transitionBuilder: (child, animation) {
             final isNew = child.key == ValueKey(digit);
@@ -310,7 +317,7 @@ class _ThinkingDotsState extends State<ThinkingDots>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: DTMotion.thinking,
   )..repeat();
 
   @override
@@ -363,13 +370,16 @@ class ScaleIn extends StatefulWidget {
 }
 
 class _ScaleInState extends State<ScaleIn> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 460));
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: DTMotion.scaleIn);
   Timer? _timer;
   @override
   void initState() {
     super.initState();
-    _timer = Timer(Duration(milliseconds: math.min(widget.index, 10) * 75), () {
+    _timer = Timer(
+        Duration(
+            milliseconds: math.min(widget.index, 10) * DTMotion.staggerFastMs),
+        () {
       if (mounted) runSpring(_c);
     });
   }
@@ -407,8 +417,8 @@ class Pulse extends StatefulWidget {
 }
 
 class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1600));
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: DTMotion.pulse);
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();

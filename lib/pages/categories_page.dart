@@ -33,7 +33,7 @@ class CategoriesPage extends StatelessWidget {
             title: Row(
               children: [
                 const Text('Categories'),
-                const SizedBox(width: 8),
+                const SizedBox(width: DTSpacing.sm),
                 const NewBadge(),
               ],
             ),
@@ -91,21 +91,23 @@ class CategoriesPage extends StatelessWidget {
                     child: PressScale(
                       onTap: () => editCategorySheet(context, store, null),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding:
+                            const EdgeInsets.symmetric(vertical: DTSpacing.lg),
                         decoration: BoxDecoration(
                           color: ink.lime,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(DTRadius.pill),
                         ),
                         alignment: Alignment.center,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            AppIcon(Icons.add, size: 20, color: ink.onLime),
+                            AppIcon(Icons.add,
+                                size: DTIcon.md, color: ink.onLime),
                             const SizedBox(width: 6),
                             Text('New category',
                                 style: theme.textTheme.titleMedium
                                     ?.copyWith(color: ink.onLime)),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: DTSpacing.sm),
                             const NewBadge(),
                           ],
                         ),
@@ -162,9 +164,10 @@ class _CategoryTile extends StatelessWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     color: category.ink.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(DTRadius.md),
                   ),
-                  child: AppIcon(category.icon, size: 24, color: category.ink),
+                  child: AppIcon(category.icon,
+                      size: DTIcon.lg, color: category.ink),
                 ),
                 const SizedBox(width: K.s12),
                 Expanded(
@@ -183,11 +186,11 @@ class _CategoryTile extends StatelessWidget {
                   ),
                 ),
                 MoneyText(monthTotal,
-                    style:
-                        theme.textTheme.headlineSmall?.copyWith(fontSize: 17)),
+                    style: theme.textTheme.headlineSmall
+                        ?.copyWith(fontSize: DTFontSize.titleSm)),
                 IconButton(
-                  icon:
-                      Icon(Icons.edit_outlined, size: 20, color: ink.textMuted),
+                  icon: Icon(Icons.edit_outlined,
+                      size: DTIcon.md, color: ink.textMuted),
                   tooltip: 'Edit ${category.label}',
                   onPressed: onEdit,
                 ),
@@ -259,7 +262,7 @@ class CategoryDetailPage extends StatelessWidget {
                             height: 52,
                             decoration: BoxDecoration(
                               color: category.ink.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(DTRadius.md),
                             ),
                             child: AppIcon(category.icon,
                                 size: 26, color: ink.onForest),
@@ -366,22 +369,22 @@ Future<void> editCategorySheet(
               children: [
                 Text(existing == null ? 'New category' : 'Edit category',
                     style: theme.textTheme.headlineMedium),
-                const SizedBox(width: 8),
+                const SizedBox(width: DTSpacing.sm),
                 const NewBadge(),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             Text('Name', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DTSpacing.sm),
             TextField(
               controller: label,
               autofocus: existing == null,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(hintText: 'e.g. Cigarettes'),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             Text('Icon', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DTSpacing.sm),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -396,7 +399,7 @@ Future<void> editCategorySheet(
                       height: 46,
                       decoration: BoxDecoration(
                         color: iconName == name ? ink.forest : ink.surface2,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(DTRadius.sm),
                       ),
                       child: AppIcon(
                         iconForCategory(name),
@@ -407,9 +410,9 @@ Future<void> editCategorySheet(
                   ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             Text('Colour', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DTSpacing.sm),
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -430,22 +433,21 @@ Future<void> editCategorySheet(
                             : null,
                       ),
                       child: inkValue == v
-                          ? const AppIcon(Icons.check,
-                              size: 18, color: Colors.white)
+                          ? AppIcon(Icons.check, size: 18, color: ink.onHero)
                           : null,
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: DTSpacing.xxl),
             PressScale(
               onTap: () => Navigator.of(context).pop(true),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: DTSpacing.lg),
                 decoration: BoxDecoration(
                   color: ink.lime,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(DTRadius.pill),
                 ),
                 alignment: Alignment.center,
                 child: Text('Save category',
@@ -454,7 +456,7 @@ Future<void> editCategorySheet(
               ),
             ),
             if (existing != null && existing.id != 'other') ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: DTSpacing.md),
               PressScale(
                 onTap: () async {
                   await store.deleteCategory(existing.id);
@@ -470,7 +472,7 @@ Future<void> editCategorySheet(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
                     border: Border.all(color: ink.danger),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(DTRadius.pill),
                   ),
                   alignment: Alignment.center,
                   child: Text('Delete category',

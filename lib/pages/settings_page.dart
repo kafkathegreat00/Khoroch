@@ -83,7 +83,7 @@ class _SettingsPageState extends State<SettingsPage> {
           children: [
             Text('New 4-digit PIN',
                 style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DTSpacing.sm),
             TextField(
               controller: pin,
               keyboardType: TextInputType.number,
@@ -92,9 +92,9 @@ class _SettingsPageState extends State<SettingsPage> {
               autofocus: true,
               decoration: const InputDecoration(hintText: '••••'),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             Text('Confirm PIN', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DTSpacing.sm),
             TextField(
               controller: confirm,
               keyboardType: TextInputType.number,
@@ -114,7 +114,7 @@ class _SettingsPageState extends State<SettingsPage> {
               backgroundColor: ink.lime,
               foregroundColor: ink.onLime,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999)),
+                  borderRadius: BorderRadius.circular(DTRadius.pill)),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Save PIN'),
@@ -151,9 +151,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 context,
                 children: [
                   Text('You', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   Text('Name', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
@@ -163,9 +163,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     },
                     decoration: const InputDecoration(hintText: 'Salman'),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   Text('Monthly budget', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _budget,
                     keyboardType: TextInputType.number,
@@ -179,7 +179,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       hintText: 'e.g. 15000 — blank for none',
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: DTSpacing.xs),
                   Text('Press done on the keyboard to save.',
                       style: theme.textTheme.bodySmall),
                 ],
@@ -191,7 +191,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 context,
                 children: [
                   Text('Appearance', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   Segmented<ThemeMode>(
                     options: const [
                       (value: ThemeMode.system, label: 'System'),
@@ -216,7 +216,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       Text('Khoroch AI', style: theme.textTheme.titleLarge),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   Text(
                     'Type messy Bangla on Home and the AI organises it. '
                     'Works offline without a key; a free Groq key makes it smarter. '
@@ -224,19 +224,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   Text('Groq API key', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _key,
                     obscureText: true,
                     autocorrect: false,
                     decoration: const InputDecoration(hintText: 'gsk_…'),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: DTSpacing.xs),
                   Text('Get one free at console.groq.com',
                       style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   Row(
                     children: [
                       Expanded(
@@ -251,7 +251,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             decoration: BoxDecoration(
                               color: ink.forest,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                             ),
                             alignment: Alignment.center,
                             child: Text('Save key',
@@ -268,7 +269,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             decoration: BoxDecoration(
                               color: ink.lime,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                             ),
                             alignment: Alignment.center,
                             child: _testing
@@ -282,7 +284,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   if (_testResult != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: DTSpacing.md),
                     Row(
                       children: [
                         AppIcon(
@@ -313,18 +315,18 @@ class _SettingsPageState extends State<SettingsPage> {
                   Row(
                     children: [
                       Text('Categories', style: theme.textTheme.titleLarge),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: DTSpacing.sm),
                       const NewBadge(),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   Text(
                     '${store.categories.length} categories, with totals, '
                     'add / edit / delete on their own page.',
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   _rowButton(
                     context,
                     Icons.category_outlined,
@@ -346,11 +348,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       AppIcon(Icons.lock_outline, color: ink.text),
                       const SizedBox(width: K.s8),
                       Text('App lock', style: theme.textTheme.titleLarge),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: DTSpacing.sm),
                       const NewBadge(),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   Text(
                     store.pinSet
                         ? 'PIN set ache. App khulle PIN lagbe.'
@@ -358,7 +360,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   _rowButton(
                     context,
                     Icons.pin_outlined,
@@ -366,7 +368,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     () => _pinDialog(context),
                   ),
                   if (store.pinSet) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: DTSpacing.md),
                     _rowButton(
                       context,
                       Icons.lock_open_outlined,
@@ -376,7 +378,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         _snack('PIN removed');
                       },
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: DTSpacing.xl),
                     Row(
                       children: [
                         AppIcon(Icons.fingerprint, color: ink.text),
@@ -415,14 +417,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 context,
                 children: [
                   Text('Your data', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   Text(
                     '${store.expenses.length} expenses · ${store.debts.length} debts. '
                     'Everything lives on this phone.',
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   _rowButton(
                     context,
                     Icons.ios_share_outlined,
@@ -433,7 +435,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       _snack('CSV copied — paste it anywhere');
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: DTSpacing.md),
                   _rowButton(
                     context,
                     Icons.replay_outlined,
@@ -449,7 +451,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: K.s24),
             Center(
               child: Text(
-                'Khoroch v7.1 · by Naimur Rahman',
+                'Khoroch v7.2 · by Naimur Rahman',
                 style: theme.textTheme.labelMedium,
               ),
             ),

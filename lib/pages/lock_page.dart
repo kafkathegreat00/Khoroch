@@ -23,8 +23,8 @@ class _LockPageState extends State<LockPage>
     with SingleTickerProviderStateMixin {
   String _pin = '';
   String? _error;
-  late final AnimationController _shake = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 420));
+  late final AnimationController _shake =
+      AnimationController(vsync: this, duration: DTMotion.entrance);
 
   @override
   void initState() {
@@ -100,7 +100,7 @@ class _LockPageState extends State<LockPage>
                       height: 76,
                       decoration: BoxDecoration(
                         color: ink.forest,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(DTRadius.lg),
                       ),
                       child: AppIcon(Icons.lock_outline,
                           size: 36, color: ink.lime),
@@ -108,7 +108,7 @@ class _LockPageState extends State<LockPage>
                   ),
                   const SizedBox(height: K.s20),
                   Text('Khoroch locked', style: theme.textTheme.headlineLarge),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: DTSpacing.xs),
                   Text('PIN dao unlock korte',
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: ink.textMuted)),
@@ -130,7 +130,8 @@ class _LockPageState extends State<LockPage>
                           AnimatedContainer(
                             duration: K.fast,
                             curve: K.spring,
-                            margin: const EdgeInsets.symmetric(horizontal: 8),
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: DTSpacing.sm),
                             width: i < _pin.length ? 18 : 14,
                             height: i < _pin.length ? 18 : 14,
                             decoration: BoxDecoration(
@@ -158,7 +159,7 @@ class _LockPageState extends State<LockPage>
                     ['7', '8', '9'],
                   ])
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(bottom: DTSpacing.md),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -198,7 +199,7 @@ class _LockPageState extends State<LockPage>
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: DTSpacing.md),
       child: PressScale(
         onTap: () => _digit(d),
         child: Container(
@@ -206,7 +207,7 @@ class _LockPageState extends State<LockPage>
           height: 64,
           decoration: BoxDecoration(
             color: ink.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(DTRadius.lg),
             border: Border.all(color: ink.line),
           ),
           alignment: Alignment.center,
@@ -219,7 +220,7 @@ class _LockPageState extends State<LockPage>
   Widget _keyIcon(IconData icon, VoidCallback onTap) {
     final ink = InkTone.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: DTSpacing.md),
       child: PressScale(
         onTap: onTap,
         child: Container(

@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../theme/design_tokens.dart';
 import '../widgets/app_icons.dart';
 
 /// A category has its own ink colour — colour is how you recognise
@@ -46,7 +47,7 @@ class CategoryDef {
         id: j['id'] as String,
         label: j['label'] as String? ?? 'Other',
         iconName: j['iconName'] as String? ?? 'receipt',
-        inkValue: (j['inkValue'] as num?)?.toInt() ?? 0xFF5C564C,
+        inkValue: (j['inkValue'] as num?)?.toInt() ?? DTCategoryInk.study,
         builtin: j['builtin'] as bool? ?? false,
       );
 }
@@ -58,90 +59,79 @@ const builtinCategories = <CategoryDef>[
       id: 'transport',
       label: 'Transport',
       iconName: 'transport',
-      inkValue: 0xFF3E7C6B,
+      inkValue: DTCategoryInk.transport,
       builtin: true),
   CategoryDef(
       id: 'food',
       label: 'Food',
       iconName: 'food',
-      inkValue: 0xFFD95D39,
+      inkValue: DTCategoryInk.food,
       builtin: true),
   CategoryDef(
       id: 'groceries',
       label: 'Groceries',
       iconName: 'groceries',
-      inkValue: 0xFF7A9B3A,
+      inkValue: DTCategoryInk.groceries,
       builtin: true),
   CategoryDef(
       id: 'home',
       label: 'Home',
       iconName: 'home',
-      inkValue: 0xFF9C6B30,
+      inkValue: DTCategoryInk.home,
       builtin: true),
   CategoryDef(
       id: 'mobile',
       label: 'Mobile',
       iconName: 'mobile',
-      inkValue: 0xFF8E4E7A,
+      inkValue: DTCategoryInk.mobile,
       builtin: true),
   CategoryDef(
       id: 'study',
       label: 'Study',
       iconName: 'study',
-      inkValue: 0xFF6B5B7B,
+      inkValue: DTCategoryInk.study,
       builtin: true),
   CategoryDef(
       id: 'health',
       label: 'Health',
       iconName: 'health',
-      inkValue: 0xFFC94F7C,
+      inkValue: DTCategoryInk.health,
       builtin: true),
   CategoryDef(
       id: 'gaming',
       label: 'Gaming',
       iconName: 'gaming',
-      inkValue: 0xFF4E7A5A,
+      inkValue: DTCategoryInk.gaming,
       builtin: true),
   CategoryDef(
       id: 'hangout',
       label: 'Hangout',
       iconName: 'hangout',
-      inkValue: 0xFFD9A441,
+      inkValue: DTCategoryInk.hangout,
       builtin: true),
   CategoryDef(
       id: 'salary',
       label: 'Salary',
       iconName: 'work',
-      inkValue: 0xFF2E7D5B,
+      inkValue: DTCategoryInk.salary,
       builtin: true),
   CategoryDef(
       id: 'gift',
       label: 'Gift',
       iconName: 'gift',
-      inkValue: 0xFFC94F7C,
+      inkValue: DTCategoryInk.gift,
       builtin: true),
   CategoryDef(
       id: 'other',
       label: 'Other',
       iconName: 'receipt',
-      inkValue: 0xFF8A7F72,
+      inkValue: DTCategoryInk.other,
       builtin: true),
 ];
 
 /// Ink palette handed out to AI/user-created categories.
 /// Categorical, equal prominence, no blue, never the coral CTA colour.
-const categoryInkPalette = <int>[
-  0xFFD95D39,
-  0xFF3E7C6B,
-  0xFF7A9B3A,
-  0xFFC94F7C,
-  0xFFD9A441,
-  0xFF6B5B7B,
-  0xFF8E4E7A,
-  0xFF9C6B30,
-  0xFF4E7A5A,
-  0xFF8A7F72,
-];
+const categoryInkPalette = DTCategoryInk.palette;
 
 /// All major Bangladesh wallets (Salman, 2026-12-12): cash, the
 /// big MFS (bKash, Nagad, Rocket, Upay, Tap, CellFin, mCash,

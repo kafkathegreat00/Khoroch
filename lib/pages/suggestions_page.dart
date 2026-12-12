@@ -204,7 +204,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
             title: Row(
               children: [
                 const Text('AI Suggestions'),
-                const SizedBox(width: 8),
+                const SizedBox(width: DTSpacing.sm),
                 const NewBadge(),
               ],
             ),
@@ -236,11 +236,11 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                                   child: AppIcon(Icons.auto_awesome,
                                       color: ink.lime),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: DTSpacing.sm),
                                 Text('Ei masher hisab',
                                     style: theme.textTheme.titleLarge
                                         ?.copyWith(color: ink.onForest)),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: DTSpacing.sm),
                                 const NewBadge(),
                               ],
                             ),
@@ -270,7 +270,8 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                             padding: const EdgeInsets.symmetric(vertical: 15),
                             decoration: BoxDecoration(
                               color: ink.lime,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                             ),
                             alignment: Alignment.center,
                             child: _busy
@@ -320,7 +321,8 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                                 height: 44,
                                 decoration: BoxDecoration(
                                   color: ink.limeSoft,
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius:
+                                      BorderRadius.circular(DTRadius.sm),
                                 ),
                                 child: AppIcon(suggestions[i].icon,
                                     size: 22, color: ink.forest),
@@ -347,7 +349,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                                               softWrap: false),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: DTSpacing.xs),
                                     Text(suggestions[i].body,
                                         style: theme.textTheme.bodyMedium
                                             ?.copyWith(color: ink.textMuted)),

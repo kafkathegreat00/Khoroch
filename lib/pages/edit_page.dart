@@ -112,9 +112,9 @@ class _EditPageState extends State<EditPage> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: ink.danger,
-              foregroundColor: Colors.white,
+              foregroundColor: ink.onHero,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999)),
+                  borderRadius: BorderRadius.circular(DTRadius.pill)),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete'),
@@ -154,11 +154,11 @@ class _EditPageState extends State<EditPage> {
                   Row(
                     children: [
                       Text('Type', style: theme.textTheme.labelLarge),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: DTSpacing.sm),
                       const NewBadge(),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   Segmented<bool>(
                     options: const [
                       (value: false, label: 'Expense'),
@@ -171,9 +171,9 @@ class _EditPageState extends State<EditPage> {
                       if (!v && _categoryId == 'salary') _categoryId = 'food';
                     }),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DTSpacing.xl),
                   Text('Amount', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _amount,
                     keyboardType:
@@ -188,14 +188,14 @@ class _EditPageState extends State<EditPage> {
                       hintText: '0',
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: DTSpacing.xs),
                   Text(
                     store.monthlyBudget > 0
                         ? '${taka(store.monthlyBudget - store.monthTotal)} left of budget'
                         : 'No budget set yet',
                     style: theme.textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: DTSpacing.md),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -207,10 +207,11 @@ class _EditPageState extends State<EditPage> {
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 8),
+                                horizontal: 14, vertical: DTSpacing.sm),
                             decoration: BoxDecoration(
                               color: ink.limeSoft,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                             ),
                             child:
                                 Text('৳$v', style: theme.textTheme.labelLarge),
@@ -221,14 +222,14 @@ class _EditPageState extends State<EditPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             FadeUp(
               index: 1,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Title', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _note,
                     textCapitalization: TextCapitalization.sentences,
@@ -238,14 +239,14 @@ class _EditPageState extends State<EditPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: DTSpacing.xxl),
             FadeUp(
               index: 2,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Category', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -268,7 +269,7 @@ class _EditPageState extends State<EditPage> {
                               horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: ink.limeSoft,
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(DTRadius.pill),
                             border: Border.all(color: ink.lime),
                           ),
                           child: Row(
@@ -299,7 +300,8 @@ class _EditPageState extends State<EditPage> {
                               color: _categoryId == c.id
                                   ? ink.forest
                                   : ink.surface,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                               border: Border.all(color: ink.line),
                             ),
                             child: Row(
@@ -327,14 +329,14 @@ class _EditPageState extends State<EditPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: DTSpacing.xxl),
             FadeUp(
               index: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Wallet', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DTSpacing.sm),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -352,7 +354,8 @@ class _EditPageState extends State<EditPage> {
                                 horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
                               color: _wallet == w ? ink.forest : ink.surface,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                               border: Border.all(color: ink.line),
                             ),
                             child: Text(
@@ -368,7 +371,7 @@ class _EditPageState extends State<EditPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             FadeUp(
               index: 4,
               child: Column(
@@ -393,13 +396,13 @@ class _EditPageState extends State<EditPage> {
                           ),
                           Text(dayLabel(_date),
                               style: theme.textTheme.titleMedium),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: DTSpacing.xs),
                           AppIcon(Icons.chevron_right, color: ink.textMuted),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: DTSpacing.md),
                   PressScale(
                     onTap: () {
                       tapHaptic();
@@ -443,7 +446,7 @@ class _EditPageState extends State<EditPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: DTSpacing.xxl),
             FadeUp(
               index: 5,
               child: Column(
@@ -457,7 +460,7 @@ class _EditPageState extends State<EditPage> {
                       padding: const EdgeInsets.symmetric(vertical: 17),
                       decoration: BoxDecoration(
                         color: _canSave ? ink.lime : ink.surface2,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(DTRadius.pill),
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -473,7 +476,7 @@ class _EditPageState extends State<EditPage> {
                     ),
                   ),
                   if (editing) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: DTSpacing.md),
                     PressScale(
                       onTap: _delete,
                       child: Container(
@@ -481,7 +484,7 @@ class _EditPageState extends State<EditPage> {
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         decoration: BoxDecoration(
                           border: Border.all(color: ink.danger),
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(DTRadius.pill),
                         ),
                         alignment: Alignment.center,
                         child: Text(

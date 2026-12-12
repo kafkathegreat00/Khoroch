@@ -95,7 +95,7 @@ class _DebtsPageState extends State<DebtsPage> {
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999)),
+                  borderRadius: BorderRadius.circular(DTRadius.pill)),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Settle'),
@@ -158,7 +158,7 @@ class _DebtsPageState extends State<DebtsPage> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: const EdgeInsets.only(bottom: DTSpacing.xxxl),
             children: [
               FadeUp(
                 child: Container(
@@ -177,7 +177,7 @@ class _DebtsPageState extends State<DebtsPage> {
                             horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
                           color: ink.lime,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(DTRadius.pill),
                         ),
                         child: Text(
                           net >= 0 ? 'PEOPLE OWE YOU, NET' : 'YOU OWE, NET',
@@ -251,7 +251,7 @@ class _DebtsPageState extends State<DebtsPage> {
                           children: [
                             Text('Add a debt',
                                 style: theme.textTheme.titleLarge),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: DTSpacing.xl),
                             Segmented<DebtDirection>(
                               options: const [
                                 (
@@ -266,18 +266,18 @@ class _DebtsPageState extends State<DebtsPage> {
                               selected: _direction,
                               onChanged: (d) => setState(() => _direction = d),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: DTSpacing.xl),
                             Text('Person', style: theme.textTheme.labelLarge),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: DTSpacing.sm),
                             TextField(
                               controller: _person,
                               textCapitalization: TextCapitalization.words,
                               decoration:
                                   const InputDecoration(hintText: 'e.g. Rahim'),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: DTSpacing.xl),
                             Text('Amount', style: theme.textTheme.labelLarge),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: DTSpacing.sm),
                             TextField(
                               controller: _amount,
                               keyboardType:
@@ -286,16 +286,16 @@ class _DebtsPageState extends State<DebtsPage> {
                               decoration: const InputDecoration(
                                   prefixText: '৳ ', hintText: '0'),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: DTSpacing.xl),
                             Text('Note (optional)',
                                 style: theme.textTheme.labelLarge),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: DTSpacing.sm),
                             TextField(
                               controller: _note,
                               decoration: const InputDecoration(
                                   hintText: 'e.g. Lunch money'),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: DTSpacing.xl),
                             PressScale(
                               onTap: () async {
                                 final now = DateTime.now();
@@ -319,16 +319,17 @@ class _DebtsPageState extends State<DebtsPage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: DTSpacing.xxl),
                             PressScale(
                               onTap: _addDebt,
                               child: Container(
                                 width: double.infinity,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16),
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: DTSpacing.lg),
                                 decoration: BoxDecoration(
                                   color: ink.lime,
-                                  borderRadius: BorderRadius.circular(999),
+                                  borderRadius:
+                                      BorderRadius.circular(DTRadius.pill),
                                 ),
                                 alignment: Alignment.center,
                                 child: Text('Add debt',
@@ -380,7 +381,7 @@ class _DebtsPageState extends State<DebtsPage> {
                           child: Row(
                             children: [
                               AppIcon(Icons.check_circle_outline,
-                                  size: 20, color: ink.success),
+                                  size: DTIcon.md, color: ink.success),
                               const SizedBox(width: K.s12),
                               Expanded(
                                 child: Text(
@@ -430,7 +431,7 @@ class _DebtsPageState extends State<DebtsPage> {
                 height: 46,
                 decoration: BoxDecoration(
                   color: ink.lime,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(DTRadius.md),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -491,7 +492,7 @@ class _DebtsPageState extends State<DebtsPage> {
               padding: const EdgeInsets.symmetric(vertical: 13),
               decoration: BoxDecoration(
                 color: ink.forest,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(DTRadius.pill),
               ),
               alignment: Alignment.center,
               child: Text('Settle ${taka(total)}',

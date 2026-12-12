@@ -59,8 +59,8 @@ class _HomePageState extends State<HomePage> {
     ];
     return Scaffold(
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 380),
-        switchInCurve: const Cubic(0.22, 1.18, 0.36, 1),
+        duration: DTMotion.tab,
+        switchInCurve: DTMotion.pageCurve,
         switchOutCurve: K.exit,
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
@@ -111,8 +111,11 @@ class _HomePageState extends State<HomePage> {
                             width: 56,
                             height: 32,
                             decoration: BoxDecoration(
-                              color: _tab == i ? ink.lime : Colors.transparent,
-                              borderRadius: BorderRadius.circular(999),
+                              color: _tab == i
+                                  ? ink.lime
+                                  : DTColorTokens.transparent,
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                             ),
                             alignment: Alignment.center,
                             child: SpringPop(
@@ -346,7 +349,7 @@ class _DashboardState extends State<_Dashboard> {
       _flashCount++;
       _flashVisible = true;
     });
-    _flashTimer = Timer(const Duration(milliseconds: 1800), () {
+    _flashTimer = Timer(DTMotion.flash, () {
       if (mounted) setState(() => _flashVisible = false);
     });
   }
@@ -372,7 +375,7 @@ class _DashboardState extends State<_Dashboard> {
                       a.destructive
                           ? Icons.delete_outline
                           : Icons.auto_awesome_outlined,
-                      size: 20,
+                      size: DTIcon.md,
                       color: a.destructive ? ink.danger : ink.text,
                     ),
                     const SizedBox(width: K.s12),
@@ -394,7 +397,7 @@ class _DashboardState extends State<_Dashboard> {
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999)),
+                  borderRadius: BorderRadius.circular(DTRadius.pill)),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Do it'),
@@ -419,7 +422,7 @@ class _DashboardState extends State<_Dashboard> {
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999)),
+                  borderRadius: BorderRadius.circular(DTRadius.pill)),
             ),
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Done'),
@@ -664,7 +667,7 @@ class _DashboardState extends State<_Dashboard> {
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999)),
+                  borderRadius: BorderRadius.circular(DTRadius.pill)),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Save budget'),
@@ -739,7 +742,7 @@ class _DashboardState extends State<_Dashboard> {
                     return false;
                   },
                   child: ListView(
-                    padding: const EdgeInsets.only(bottom: 24),
+                    padding: const EdgeInsets.only(bottom: DTSpacing.xxl),
                     children: [
                       // Header
                       FadeUp(
@@ -753,7 +756,8 @@ class _DashboardState extends State<_Dashboard> {
                                 height: 46,
                                 decoration: BoxDecoration(
                                   color: ink.lime,
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius:
+                                      BorderRadius.circular(DTRadius.md),
                                 ),
                                 alignment: Alignment.center,
                                 child: Text(
@@ -786,7 +790,7 @@ class _DashboardState extends State<_Dashboard> {
                                     shape: BoxShape.circle,
                                   ),
                                   child: AppIcon(Icons.add,
-                                      size: 24, color: ink.lime),
+                                      size: DTIcon.lg, color: ink.lime),
                                 ),
                               ),
                             ],
@@ -814,7 +818,8 @@ class _DashboardState extends State<_Dashboard> {
                                         horizontal: 10, vertical: 5),
                                     decoration: BoxDecoration(
                                       color: ink.lime,
-                                      borderRadius: BorderRadius.circular(999),
+                                      borderRadius:
+                                          BorderRadius.circular(DTRadius.pill),
                                     ),
                                     child: Text(
                                       budget > 0
@@ -828,7 +833,7 @@ class _DashboardState extends State<_Dashboard> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: DTSpacing.sm),
                                   const NewBadge(),
                                   const Spacer(),
                                   Text(
@@ -887,8 +892,8 @@ class _DashboardState extends State<_Dashboard> {
                                         border: Border.all(
                                             color: ink.onForest
                                                 .withValues(alpha: 0.35)),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
+                                        borderRadius: BorderRadius.circular(
+                                            DTRadius.pill),
                                       ),
                                       child: Text(
                                         budget > 0 ? 'Budget' : 'Set budget',
@@ -971,13 +976,14 @@ class _DashboardState extends State<_Dashboard> {
                                   horizontal: K.s16, vertical: 13),
                               decoration: BoxDecoration(
                                 color: ink.surface,
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius:
+                                    BorderRadius.circular(DTRadius.pill),
                                 border: Border.all(color: ink.line),
                               ),
                               child: Row(
                                 children: [
                                   AppIcon(Icons.category_outlined,
-                                      size: 20, color: ink.text),
+                                      size: DTIcon.md, color: ink.text),
                                   const SizedBox(width: K.s8),
                                   Expanded(
                                     child: Row(
@@ -989,13 +995,13 @@ class _DashboardState extends State<_Dashboard> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis),
                                         ),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: DTSpacing.sm),
                                         const NewBadge(),
                                       ],
                                     ),
                                   ),
                                   AppIcon(Icons.chevron_right,
-                                      size: 20, color: ink.textMuted),
+                                      size: DTIcon.md, color: ink.textMuted),
                                 ],
                               ),
                             ),
@@ -1018,13 +1024,14 @@ class _DashboardState extends State<_Dashboard> {
                                   horizontal: K.s16, vertical: 13),
                               decoration: BoxDecoration(
                                 color: ink.forest,
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius:
+                                    BorderRadius.circular(DTRadius.pill),
                               ),
                               child: Row(
                                 children: [
                                   Pulse(
                                     child: AppIcon(Icons.auto_awesome,
-                                        size: 20, color: ink.lime),
+                                        size: DTIcon.md, color: ink.lime),
                                   ),
                                   const SizedBox(width: K.s8),
                                   Expanded(
@@ -1038,13 +1045,13 @@ class _DashboardState extends State<_Dashboard> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis),
                                         ),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: DTSpacing.sm),
                                         const NewBadge(),
                                       ],
                                     ),
                                   ),
                                   AppIcon(Icons.chevron_right,
-                                      size: 20, color: ink.onForest),
+                                      size: DTIcon.md, color: ink.onForest),
                                 ],
                               ),
                             ),
@@ -1068,7 +1075,8 @@ class _DashboardState extends State<_Dashboard> {
                                   'Bank'
                                 ])
                                   Padding(
-                                    padding: const EdgeInsets.only(right: 8),
+                                    padding: const EdgeInsets.only(
+                                        right: DTSpacing.sm),
                                     child: PressScale(
                                       onTap: () {
                                         tapHaptic();
@@ -1078,13 +1086,14 @@ class _DashboardState extends State<_Dashboard> {
                                         duration: K.fast,
                                         curve: K.spring,
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 16, vertical: 10),
+                                            horizontal: DTSpacing.lg,
+                                            vertical: 10),
                                         decoration: BoxDecoration(
                                           color: _wallet == w
                                               ? ink.forest
                                               : ink.surface,
-                                          borderRadius:
-                                              BorderRadius.circular(999),
+                                          borderRadius: BorderRadius.circular(
+                                              DTRadius.pill),
                                           border: Border.all(color: ink.line),
                                         ),
                                         child: Text(
@@ -1156,10 +1165,8 @@ class _DashboardState extends State<_Dashboard> {
                                           alignment: Alignment.centerRight,
                                           padding: const EdgeInsets.only(
                                               right: K.s16),
-                                          child: const AppIcon(
-                                              Icons.delete_outline,
-                                              size: 22,
-                                              color: Colors.white),
+                                          child: AppIcon(Icons.delete_outline,
+                                              size: 22, color: ink.onHero),
                                         ),
                                         onDismissed: (_) =>
                                             _deleteWithUndo(feed[i]),
@@ -1358,10 +1365,10 @@ class _AiBar extends StatelessWidget {
                     scale: 1.0,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                          horizontal: DTSpacing.md, vertical: 6),
                       decoration: BoxDecoration(
                         color: ink.lime,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(DTRadius.pill),
                       ),
                       child: Text('Saved ✓',
                           style: theme.textTheme.labelLarge
@@ -1370,8 +1377,8 @@ class _AiBar extends StatelessWidget {
                   ),
                 ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 420),
-                curve: const Cubic(0.22, 1.18, 0.36, 1),
+                duration: DTMotion.entrance,
+                curve: DTMotion.pageCurve,
                 alignment: Alignment.bottomCenter,
                 child: !showCard
                     ? const SizedBox.shrink()
@@ -1399,10 +1406,11 @@ class _AiBar extends StatelessWidget {
                               },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 7),
+                                    horizontal: DTSpacing.md, vertical: 7),
                                 decoration: BoxDecoration(
                                   color: ink.surface,
-                                  borderRadius: BorderRadius.circular(999),
+                                  borderRadius:
+                                      BorderRadius.circular(DTRadius.pill),
                                   border: Border.all(color: ink.line),
                                 ),
                                 child: Text(s,
@@ -1416,21 +1424,15 @@ class _AiBar extends StatelessWidget {
                   ),
                 ),
               AnimatedContainer(
-                duration: const Duration(milliseconds: 420),
-                curve: const Cubic(0.22, 1.18, 0.36, 1),
+                duration: DTMotion.entrance,
+                curve: DTMotion.pageCurve,
                 padding: const EdgeInsets.fromLTRB(K.s16, 6, 6, 6),
                 decoration: BoxDecoration(
                   color: ink.forest,
                   // Morphs from pill to panel as it expands upward.
-                  borderRadius:
-                      BorderRadius.circular(state._aiExpanded ? 28 : 999),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ink.forest.withValues(alpha: 0.35),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(
+                      state._aiExpanded ? DTRadius.panel : DTRadius.pill),
+                  boxShadow: DTElevation.hero,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -1443,7 +1445,7 @@ class _AiBar extends StatelessWidget {
                         if (state._aiExpanded) state._focus.requestFocus();
                       },
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: DTSpacing.md),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1456,10 +1458,10 @@ class _AiBar extends StatelessWidget {
                             const SizedBox(width: 2),
                             AnimatedRotation(
                               turns: state._aiExpanded ? 0.5 : 0,
-                              duration: const Duration(milliseconds: 360),
-                              curve: const Cubic(0.22, 1.18, 0.36, 1),
+                              duration: DTMotion.page,
+                              curve: DTMotion.pageCurve,
                               child: AppIcon(Icons.keyboard_arrow_up,
-                                  size: 20, color: ink.onForest),
+                                  size: DTIcon.md, color: ink.onForest),
                             ),
                           ],
                         ),
@@ -1496,8 +1498,8 @@ class _AiBar extends StatelessWidget {
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                              vertical: DTSpacing.md),
                         ),
                       ),
                     ),
@@ -1546,13 +1548,7 @@ class _AiBar extends StatelessWidget {
         color: ink.surface,
         borderRadius: BorderRadius.circular(K.r32),
         border: Border.all(color: ink.line),
-        boxShadow: [
-          BoxShadow(
-            color: ink.text.withValues(alpha: 0.14),
-            blurRadius: 28,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        boxShadow: DTElevation.raised,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -1562,7 +1558,8 @@ class _AiBar extends StatelessWidget {
             FadeUp(
               child: Row(
                 children: [
-                  AppIcon(Icons.auto_awesome, size: 16, color: ink.textMuted),
+                  AppIcon(Icons.auto_awesome,
+                      size: DTIcon.sm, color: ink.textMuted),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -1574,7 +1571,7 @@ class _AiBar extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: DTSpacing.xs),
             Text('Nothing is saved until you tap Save.',
                 style: theme.textTheme.bodySmall),
             for (var i = 0; i < drafts.length; i++)
@@ -1589,7 +1586,7 @@ class _AiBar extends StatelessWidget {
                         horizontal: 18, vertical: 13),
                     decoration: BoxDecoration(
                       border: Border.all(color: ink.line),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(DTRadius.pill),
                     ),
                     child: Text('Cancel',
                         style: theme.textTheme.labelLarge
@@ -1604,7 +1601,7 @@ class _AiBar extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       decoration: BoxDecoration(
                         color: ink.lime,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(DTRadius.pill),
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -1647,7 +1644,7 @@ class _AiBar extends StatelessWidget {
                   children: [
                     Text(isDebt ? 'Person' : 'Title',
                         style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: DTSpacing.sm),
                     TextField(
                       controller: d.title,
                       textCapitalization: TextCapitalization.words,
@@ -1663,7 +1660,7 @@ class _AiBar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Amount (৳)', style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: DTSpacing.sm),
                     TextField(
                       controller: d.amount,
                       keyboardType:
@@ -1679,7 +1676,7 @@ class _AiBar extends StatelessWidget {
             ],
           ),
           if (!isDebt) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             Segmented<bool>(
               options: const [
                 (value: false, label: 'Expense'),
@@ -1688,9 +1685,9 @@ class _AiBar extends StatelessWidget {
               selected: d.isIncome,
               onChanged: (v) => state.update(() => d.isIncome = v),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             Text('Category', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DTSpacing.sm),
             SizedBox(
               height: 42,
               child: ListView(
@@ -1710,12 +1707,12 @@ class _AiBar extends StatelessWidget {
                             color: d.categoryId == c.id
                                 ? ink.forest
                                 : ink.surface2,
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(DTRadius.pill),
                           ),
                           child: Text(
                             c.label,
                             style: theme.textTheme.labelLarge?.copyWith(
-                              fontSize: 13,
+                              fontSize: DTFontSize.bodySm,
                               color: d.categoryId == c.id
                                   ? ink.onForest
                                   : ink.text,
@@ -1727,9 +1724,9 @@ class _AiBar extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: DTSpacing.xl),
             Text('Wallet', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DTSpacing.sm),
             SizedBox(
               height: 42,
               child: ListView(
@@ -1747,12 +1744,12 @@ class _AiBar extends StatelessWidget {
                               horizontal: 14, vertical: 11),
                           decoration: BoxDecoration(
                             color: d.wallet == w ? ink.forest : ink.surface2,
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(DTRadius.pill),
                           ),
                           child: Text(
                             w,
                             style: theme.textTheme.labelLarge?.copyWith(
-                              fontSize: 13,
+                              fontSize: DTFontSize.bodySm,
                               color: d.wallet == w ? ink.onForest : ink.text,
                             ),
                           ),
@@ -1763,7 +1760,7 @@ class _AiBar extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: DTSpacing.xl),
           PressScale(
             onTap: () async {
               final now = DateTime.now();
@@ -1779,7 +1776,7 @@ class _AiBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: ink.surface2,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(DTRadius.pill),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

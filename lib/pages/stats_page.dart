@@ -35,7 +35,7 @@ class StatsPage extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('Insights')),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: const EdgeInsets.only(bottom: DTSpacing.xxxl),
             children: [
               FadeUp(
                 child: Container(
@@ -56,7 +56,8 @@ class StatsPage extends StatelessWidget {
                                 horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               color: ink.lime,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
                             ),
                             child: Text(
                               'THIS MONTH',
@@ -102,14 +103,14 @@ class StatsPage extends StatelessWidget {
                         Row(
                           children: [
                             AppIcon(Icons.arrow_downward,
-                                size: 16, color: ink.mint),
+                                size: DTIcon.sm, color: ink.mint),
                             const SizedBox(width: 6),
                             Text(
                               'Income +${taka(store.monthIncome)} this month',
                               style: theme.textTheme.labelLarge
                                   ?.copyWith(color: ink.mint),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: DTSpacing.sm),
                             const NewBadge(),
                           ],
                         ),
@@ -203,7 +204,9 @@ class StatsPage extends StatelessWidget {
                                         const SizedBox(width: K.s12),
                                         MoneyText(e.value,
                                             style: theme.textTheme.headlineSmall
-                                                ?.copyWith(fontSize: 16)),
+                                                ?.copyWith(
+                                                    fontSize:
+                                                        DTFontSize.bodyLg)),
                                       ],
                                     ),
                                     const SizedBox(height: 7),
@@ -328,10 +331,10 @@ class StatsPage extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: DTSpacing.md),
           child: Row(
             children: [
-              AppIcon(icon, size: 20, color: ink.textMuted),
+              AppIcon(icon, size: DTIcon.md, color: ink.textMuted),
               const SizedBox(width: K.s12),
               Expanded(
                 child: Text(label,

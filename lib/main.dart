@@ -56,7 +56,7 @@ class _KhorochAppState extends State<KhorochApp> {
             value:
                 (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
                     .copyWith(
-              statusBarColor: Colors.transparent,
+              statusBarColor: DTColorTokens.transparent,
               systemNavigationBarColor: ink.bg,
               systemNavigationBarIconBrightness:
                   dark ? Brightness.light : Brightness.dark,
@@ -108,7 +108,7 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer(const Duration(milliseconds: 850), () {
+    _timer = Timer(DTMotion.splashHold, () {
       if (mounted) setState(() => _done = true);
     });
   }
@@ -125,8 +125,8 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 650),
-      switchInCurve: const Cubic(0.22, 1, 0.36, 1),
+      duration: DTMotion.opening,
+      switchInCurve: DTMotion.pageCurve,
       switchOutCurve: K.exit,
       child: _done && widget.store.loaded
           ? (widget.store.pinSet && !_unlocked
@@ -156,10 +156,13 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
                           decoration: BoxDecoration(
                             color: ink.lime,
                             borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(42),
-                              topRight: Radius.circular(42),
-                              bottomLeft: Radius.circular(42),
-                              bottomRight: Radius.circular(14),
+                              topLeft: Radius.circular(
+                                  DTRadius.xl + DTSpacing.md - DTSpacing.xxs),
+                              topRight: Radius.circular(
+                                  DTRadius.xl + DTSpacing.md - DTSpacing.xxs),
+                              bottomLeft: Radius.circular(
+                                  DTRadius.xl + DTSpacing.md - DTSpacing.xxs),
+                              bottomRight: Radius.circular(DTRadius.sm),
                             ),
                           ),
                           alignment: Alignment.center,

@@ -6,24 +6,24 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:khoroch/widgets/app_icons.dart';
 import 'package:khoroch/widgets/kit.dart';
 
-/// Khoroch v7.1 palette: warm ivory, deep plum, coral accent
-/// (forest+lime replaced after Salman's screenshot feedback).
+/// Khoroch v7.2 design tokens: warm ivory, warm charcoal, clay
+/// accent (Claude-AI-inspired, via design_tokens.dart).
 void main() {
-  test('light palette is ivory + plum + coral', () {
+  test('light palette is ivory + charcoal + clay', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFF7F1E8));
-    expect(ink.surface, const Color(0xFFFFFDF9));
-    expect(ink.text, const Color(0xFF2A2135));
-    expect(ink.forest, const Color(0xFF2E1F42)); // deep plum hero
-    expect(ink.lime, const Color(0xFFFF7A59)); // coral accent
-    expect(ink.onLime, const Color(0xFF2E1F42)); // dark on coral
+    expect(ink.bg, const Color(0xFFF2EDE3));
+    expect(ink.surface, const Color(0xFFFAF7F0));
+    expect(ink.text, const Color(0xFF2B2620));
+    expect(ink.forest, const Color(0xFF2E2A24)); // charcoal hero
+    expect(ink.lime, const Color(0xFFC05F3C)); // clay accent
+    expect(ink.onLime, const Color(0xFFFFF7EE)); // cream on clay
   });
 
-  test('dark palette is plum-black with coral primary', () {
+  test('dark palette is warm charcoal with clay primary', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF17121F));
+    expect(ink.bg, const Color(0xFF211F1C));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF2E1F42));
+    expect(ink.onPrimary, const Color(0xFF2B1B12));
   });
 
   test('no blue accent anywhere in either tone or categories', () {
