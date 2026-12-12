@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'pages/home_page.dart';
+import 'pages/lock_page.dart';
 import 'pages/onboarding_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
+import 'widgets/kit.dart';
 import 'widgets/motion.dart';
 
 void main() {
@@ -59,7 +61,13 @@ class _KhorochAppState extends State<KhorochApp> {
               systemNavigationBarIconBrightness:
                   dark ? Brightness.light : Brightness.dark,
             ),
-            child: child ?? const SizedBox.shrink(),
+            child: Stack(
+              children: [
+                Positioned.fill(child: ColoredBox(color: ink.bg)),
+                const Positioned.fill(child: GeometricBackground()),
+                child ?? const SizedBox.shrink(),
+              ],
+            ),
           );
         },
         home: _SplashGate(store: _store),
@@ -68,7 +76,7 @@ class _KhorochAppState extends State<KhorochApp> {
   }
 }
 
-/// Splash: forest canvas, lime shape, wordmark. One beat, then app.
+/// Splash: plum canvas, coral shape, wordmark. One beat, then app.
 class _SplashGate extends StatefulWidget {
   final Store store;
   const _SplashGate({required this.store});
@@ -77,13 +85,29 @@ class _SplashGate extends StatefulWidget {
   State<_SplashGate> createState() => _SplashGateState();
 }
 
-class _SplashGateState extends State<_SplashGate> {
+class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
   bool _done = false;
+  bool _unlocked = false;
+  DateTime? _backgroundedAt;
   Timer? _timer;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _backgroundedAt = DateTime.now();
+    } else if (state == AppLifecycleState.resumed &&
+        widget.store.pinSet &&
+        _backgroundedAt != null &&
+        DateTime.now().difference(_backgroundedAt!) >
+            const Duration(seconds: 20)) {
+      setState(() => _unlocked = false);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _timer = Timer(const Duration(milliseconds: 850), () {
       if (mounted) setState(() => _done = true);
     });
@@ -91,6 +115,7 @@ class _SplashGateState extends State<_SplashGate> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
   }
@@ -100,14 +125,20 @@ class _SplashGateState extends State<_SplashGate> {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return AnimatedSwitcher(
-      duration: K.med,
-      switchInCurve: K.ease,
+      duration: const Duration(milliseconds: 650),
+      switchInCurve: const Cubic(0.22, 1, 0.36, 1),
       switchOutCurve: K.exit,
       child: _done && widget.store.loaded
-          ? (widget.store.onboarded
-              ? HomePage(key: const ValueKey('home'), store: widget.store)
-              : OnboardingPage(
-                  key: const ValueKey('onboarding'), store: widget.store))
+          ? (widget.store.pinSet && !_unlocked
+              ? LockPage(
+                  key: const ValueKey('lock'),
+                  store: widget.store,
+                  onUnlocked: () => setState(() => _unlocked = true),
+                )
+              : (widget.store.onboarded
+                  ? HomePage(key: const ValueKey('home'), store: widget.store)
+                  : OnboardingPage(
+                      key: const ValueKey('onboarding'), store: widget.store)))
           : Scaffold(
               key: const ValueKey('splash'),
               backgroundColor: ink.forest,
@@ -122,9 +153,9 @@ class _SplashGateState extends State<_SplashGate> {
                         child: Container(
                           width: 84,
                           height: 84,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFC8F542),
-                            borderRadius: BorderRadius.only(
+                          decoration: BoxDecoration(
+                            color: ink.lime,
+                            borderRadius: const BorderRadius.only(
                               topLeft: Radius.circular(42),
                               topRight: Radius.circular(42),
                               bottomLeft: Radius.circular(42),
@@ -169,7 +200,7 @@ class _SplashGateState extends State<_SplashGate> {
                       ),
                       const Spacer(flex: 4),
                       Text(
-                        'by Salman Groovin',
+                        'by Naimur Rahman',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: ink.onForest.withValues(alpha: 0.55),
                         ),

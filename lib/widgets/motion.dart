@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
@@ -20,6 +21,20 @@ String greetingFor(DateTime now) {
 bool reducedMotion(BuildContext context) =>
     MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
+/// The app's spring: stiffness 190, damping 24 (ratio ~0.87) —
+/// a hint of overshoot, settles in ~450ms, no wobble, no jank.
+/// Every entrance runs this physics, not a cheap easing curve.
+const khorochSpring = SpringDescription(mass: 1, stiffness: 190, damping: 24);
+
+/// Slightly softer spring for large surfaces (review card morph).
+const khorochSpringSoft =
+    SpringDescription(mass: 1, stiffness: 150, damping: 22);
+
+void runSpring(AnimationController c, {bool soft = false}) {
+  c.animateWith(
+      SpringSimulation(soft ? khorochSpringSoft : khorochSpring, 0, 1, 0));
+}
+
 /// Container-transform-flavoured page route: the new screen grows
 /// from 0.96 and fades in on the spatial spring (view transition),
 /// exits faster on the accelerate curve. Reduced motion = fade.
@@ -27,7 +42,7 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
   KPageRoute({required WidgetBuilder builder})
       : super(
           pageBuilder: (context, animation, secondary) => builder(context),
-          transitionDuration: const Duration(milliseconds: 380),
+          transitionDuration: const Duration(milliseconds: 360),
           reverseTransitionDuration: const Duration(milliseconds: 240),
           transitionsBuilder: (context, animation, secondary, child) {
             if (reducedMotion(context)) {
@@ -35,7 +50,7 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
             }
             final spatial = CurvedAnimation(
               parent: animation,
-              curve: K.spring,
+              curve: const Cubic(0.22, 1.18, 0.36, 1),
               reverseCurve: K.exit,
             );
             final effects = CurvedAnimation(
@@ -46,11 +61,11 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
             return FadeTransition(
               opacity: effects,
               child: ScaleTransition(
-                scale: Tween(begin: 0.96, end: 1.0).animate(spatial),
+                scale: Tween(begin: 0.97, end: 1.0).animate(spatial),
                 alignment: Alignment.bottomCenter,
                 child: SlideTransition(
                   position: Tween(
-                    begin: const Offset(0, 0.03),
+                    begin: const Offset(0, 0.025),
                     end: Offset.zero,
                   ).animate(spatial),
                   child: child,
@@ -83,9 +98,9 @@ class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    final delay = Duration(milliseconds: math.min(widget.index, 8) * 40);
+    final delay = Duration(milliseconds: math.min(widget.index, 8) * 85);
     _timer = Timer(delay, () {
-      if (mounted) _c.forward();
+      if (mounted) runSpring(_c, soft: true);
     });
   }
 
@@ -99,18 +114,16 @@ class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (reducedMotion(context)) return widget.child;
-    final spatial = CurvedAnimation(parent: _c, curve: K.spring);
-    final effects = CurvedAnimation(parent: _c, curve: K.ease);
-    return FadeTransition(
-      opacity: effects,
-      child: AnimatedBuilder(
-        animation: spatial,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(0, 14 * (1 - spatial.value)),
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Opacity(
+        opacity: _c.value.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, 14 * (1 - _c.value)),
           child: child,
         ),
-        child: widget.child,
       ),
+      child: widget.child,
     );
   }
 }
@@ -171,35 +184,85 @@ class _PressScaleState extends State<PressScale> {
   }
 }
 
-/// Odometer total: counts from previous value, tabular figures.
-class AnimatedTaka extends StatefulWidget {
+/// Signature motion 1 — taka odometer: each digit rolls
+/// vertically into place like a mechanical counter, tabular so
+/// columns never jitter. One line, shrink-to-fit, never wraps.
+class AnimatedTaka extends StatelessWidget {
   final double value;
   final TextStyle? style;
   const AnimatedTaka({super.key, required this.value, this.style});
 
   @override
-  State<AnimatedTaka> createState() => _AnimatedTakaState();
+  Widget build(BuildContext context) {
+    final s = style?.copyWith(fontFeatures: K.tnum);
+    final text = taka(value);
+    if (reducedMotion(context)) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(text, style: s, maxLines: 1, softWrap: false),
+      );
+    }
+    final size = s?.fontSize ?? 56;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          for (var i = 0; i < text.length; i++)
+            if (RegExp(r'[0-9]').hasMatch(text[i]))
+              _RollingDigit(
+                // Key by position from the right so units stay units
+                // when the number grows a digit.
+                key: ValueKey('digit-${text.length - i}'),
+                digit: text[i],
+                style: s,
+                height: size * 1.08,
+              )
+            else
+              Text(text[i], style: s, maxLines: 1, softWrap: false),
+        ],
+      ),
+    );
+  }
 }
 
-class _AnimatedTakaState extends State<AnimatedTaka> {
-  double _from = 0;
-
-  @override
-  void didUpdateWidget(AnimatedTaka old) {
-    super.didUpdateWidget(old);
-    if (old.value != widget.value) _from = old.value;
-  }
+class _RollingDigit extends StatelessWidget {
+  final String digit;
+  final TextStyle? style;
+  final double height;
+  const _RollingDigit(
+      {super.key,
+      required this.digit,
+      required this.style,
+      required this.height});
 
   @override
   Widget build(BuildContext context) {
-    if (reducedMotion(context)) {
-      return Text(taka(widget.value), style: widget.style);
-    }
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: _from, end: widget.value),
-      duration: const Duration(milliseconds: 550),
-      curve: K.ease,
-      builder: (context, v, _) => Text(taka(v), style: widget.style),
+    return ClipRect(
+      child: SizedBox(
+        height: height,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 480),
+          switchInCurve: const Cubic(0.22, 1.18, 0.36, 1),
+          switchOutCurve: K.exit,
+          transitionBuilder: (child, animation) {
+            final isNew = child.key == ValueKey(digit);
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset(0, isNew ? 0.9 : -0.9),
+                end: Offset.zero,
+              ).animate(animation),
+              child: FadeTransition(opacity: animation, child: child),
+            );
+          },
+          child: Text(digit,
+              key: ValueKey(digit), style: style, maxLines: 1, softWrap: false),
+        ),
+      ),
     );
   }
 }
@@ -212,16 +275,26 @@ class MoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = style ?? Theme.of(context).textTheme.headlineSmall;
+    final s = (style ?? Theme.of(context).textTheme.headlineSmall)
+        ?.copyWith(fontFeatures: K.tnum);
     final digits = taka(amount).replaceFirst('৳', '');
-    return Text.rich(
-      TextSpan(children: [
-        TextSpan(
-          text: '৳',
-          style: s?.copyWith(fontSize: (s.fontSize ?? 17) * 0.62),
-        ),
-        TextSpan(text: digits, style: s),
-      ]),
+    // Baseline-aligned small ৳, tabular digits, one line that
+    // shrinks instead of wrapping — amounts always align.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(
+            text: '৳',
+            style: s?.copyWith(fontSize: (s.fontSize ?? 17) * 0.62),
+          ),
+          TextSpan(text: digits, style: s),
+        ]),
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.right,
+      ),
     );
   }
 }
@@ -278,3 +351,90 @@ class _ThinkingDotsState extends State<ThinkingDots>
 }
 
 void tapHaptic() => HapticFeedback.selectionClick();
+
+/// Scale-in entrance (0.92 -> 1 on the spatial spring) with fade.
+/// For tiles/cards that should pop, not rise.
+class ScaleIn extends StatefulWidget {
+  final Widget child;
+  final int index;
+  const ScaleIn({super.key, required this.child, this.index = 0});
+  @override
+  State<ScaleIn> createState() => _ScaleInState();
+}
+
+class _ScaleInState extends State<ScaleIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 460));
+  Timer? _timer;
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(Duration(milliseconds: math.min(widget.index, 10) * 75), () {
+      if (mounted) runSpring(_c);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (reducedMotion(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Opacity(
+        opacity: _c.value.clamp(0.0, 1.0),
+        child: Transform.scale(
+          scale: 0.92 + 0.08 * _c.value,
+          child: child,
+        ),
+      ),
+      child: widget.child,
+    );
+  }
+}
+
+/// Gentle breathing pulse for the AI sparkle — alive, not cheap.
+class Pulse extends StatefulWidget {
+  final Widget child;
+  const Pulse({super.key, required this.child});
+  @override
+  State<Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1600));
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reducedMotion(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (reducedMotion(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Transform.scale(
+        scale: 1 + 0.10 * Curves.easeInOut.transform(_c.value),
+        child: child,
+      ),
+      child: widget.child,
+    );
+  }
+}

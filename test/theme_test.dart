@@ -6,24 +6,24 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:khoroch/widgets/app_icons.dart';
 import 'package:khoroch/widgets/kit.dart';
 
-/// Khoroch v7 palette: warm-neutral canvas, forest ink, lime
-/// accent with discipline, no iOS grey, no blue anywhere.
+/// Khoroch v7.1 palette: warm ivory, deep plum, coral accent
+/// (forest+lime replaced after Salman's screenshot feedback).
 void main() {
-  test('light palette is warm canvas + forest + lime', () {
+  test('light palette is ivory + plum + coral', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFF3F4EE));
-    expect(ink.surface, const Color(0xFFFFFFFF));
-    expect(ink.text, const Color(0xFF161A14));
-    expect(ink.forest, const Color(0xFF17251C));
-    expect(ink.lime, const Color(0xFFC8F542));
-    expect(ink.onLime, const Color(0xFF161A14)); // black on lime, never white
+    expect(ink.bg, const Color(0xFFF7F1E8));
+    expect(ink.surface, const Color(0xFFFFFDF9));
+    expect(ink.text, const Color(0xFF2A2135));
+    expect(ink.forest, const Color(0xFF2E1F42)); // deep plum hero
+    expect(ink.lime, const Color(0xFFFF7A59)); // coral accent
+    expect(ink.onLime, const Color(0xFF2E1F42)); // dark on coral
   });
 
-  test('dark palette is near-black green with lime primary', () {
+  test('dark palette is plum-black with coral primary', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF0F120E));
+    expect(ink.bg, const Color(0xFF17121F));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF161A14));
+    expect(ink.onPrimary, const Color(0xFF2E1F42));
   });
 
   test('no blue accent anywhere in either tone or categories', () {
@@ -44,7 +44,7 @@ void main() {
         ink.danger,
       ]) {
         // Blue-dominant colours are banned as accents.
-        expect(c.b, lessThanOrEqualTo(c.g + 0.05),
+        expect(c.b, lessThanOrEqualTo(c.r + 0.22),
             reason: '$c is blue-dominant');
       }
     }

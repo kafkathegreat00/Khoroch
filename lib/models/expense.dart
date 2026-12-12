@@ -58,37 +58,37 @@ const builtinCategories = <CategoryDef>[
       id: 'transport',
       label: 'Transport',
       iconName: 'transport',
-      inkValue: 0xFF2A9D8F,
+      inkValue: 0xFF3E7C6B,
       builtin: true),
   CategoryDef(
       id: 'food',
       label: 'Food',
       iconName: 'food',
-      inkValue: 0xFFE4572E,
+      inkValue: 0xFFD95D39,
       builtin: true),
   CategoryDef(
       id: 'groceries',
       label: 'Groceries',
       iconName: 'groceries',
-      inkValue: 0xFF7A9B00,
+      inkValue: 0xFF7A9B3A,
       builtin: true),
   CategoryDef(
       id: 'home',
       label: 'Home',
       iconName: 'home',
-      inkValue: 0xFF8A6D3B,
+      inkValue: 0xFF9C6B30,
       builtin: true),
   CategoryDef(
       id: 'mobile',
       label: 'Mobile',
       iconName: 'mobile',
-      inkValue: 0xFF2E7D5B,
+      inkValue: 0xFF8E4E7A,
       builtin: true),
   CategoryDef(
       id: 'study',
       label: 'Study',
       iconName: 'study',
-      inkValue: 0xFF6C5B7B,
+      inkValue: 0xFF6B5B7B,
       builtin: true),
   CategoryDef(
       id: 'health',
@@ -100,7 +100,7 @@ const builtinCategories = <CategoryDef>[
       id: 'gaming',
       label: 'Gaming',
       iconName: 'gaming',
-      inkValue: 0xFF5B8C5A,
+      inkValue: 0xFF4E7A5A,
       builtin: true),
   CategoryDef(
       id: 'hangout',
@@ -109,26 +109,56 @@ const builtinCategories = <CategoryDef>[
       inkValue: 0xFFD9A441,
       builtin: true),
   CategoryDef(
+      id: 'salary',
+      label: 'Salary',
+      iconName: 'work',
+      inkValue: 0xFF2E7D5B,
+      builtin: true),
+  CategoryDef(
+      id: 'gift',
+      label: 'Gift',
+      iconName: 'gift',
+      inkValue: 0xFFC94F7C,
+      builtin: true),
+  CategoryDef(
       id: 'other',
       label: 'Other',
       iconName: 'receipt',
-      inkValue: 0xFF8A8D85,
+      inkValue: 0xFF8A7F72,
       builtin: true),
 ];
 
 /// Ink palette handed out to AI/user-created categories.
-/// Categorical, equal prominence, no blue, never the lime CTA colour.
+/// Categorical, equal prominence, no blue, never the coral CTA colour.
 const categoryInkPalette = <int>[
-  0xFFE4572E,
-  0xFF2A9D8F,
-  0xFF7A9B00,
+  0xFFD95D39,
+  0xFF3E7C6B,
+  0xFF7A9B3A,
   0xFFC94F7C,
   0xFFD9A441,
-  0xFF6C5B7B,
-  0xFF2E7D5B,
-  0xFF8A6D3B,
-  0xFF5B8C5A,
-  0xFF8A8D85,
+  0xFF6B5B7B,
+  0xFF8E4E7A,
+  0xFF9C6B30,
+  0xFF4E7A5A,
+  0xFF8A7F72,
+];
+
+/// All major Bangladesh wallets (Salman, 2026-12-12): cash, the
+/// big MFS (bKash, Nagad, Rocket, Upay, Tap, CellFin, mCash,
+/// OK Wallet, SureCash), bank account and card.
+const walletOptions = <String>[
+  'Cash',
+  'bKash',
+  'Nagad',
+  'Rocket',
+  'Upay',
+  'Tap',
+  'CellFin',
+  'mCash',
+  'OK Wallet',
+  'SureCash',
+  'Bank',
+  'Card',
 ];
 
 String slugifyCategory(String label) {
@@ -151,6 +181,10 @@ class Expense {
   /// Cash / bKash / Bank — the local wallet model.
   final String wallet;
 
+  /// Income entries add money back: totals count them negative,
+  /// category spend ignores them, rows show +amount in sage.
+  final bool isIncome;
+
   const Expense({
     required this.id,
     required this.amount,
@@ -160,6 +194,7 @@ class Expense {
     required this.createdAt,
     this.pinned = false,
     this.wallet = 'Cash',
+    this.isIncome = false,
   });
 
   Expense copyWith({
@@ -169,6 +204,7 @@ class Expense {
     DateTime? date,
     bool? pinned,
     String? wallet,
+    bool? isIncome,
   }) =>
       Expense(
         id: id,
@@ -179,6 +215,7 @@ class Expense {
         createdAt: createdAt,
         pinned: pinned ?? this.pinned,
         wallet: wallet ?? this.wallet,
+        isIncome: isIncome ?? this.isIncome,
       );
 
   Map<String, dynamic> toJson() => {
@@ -190,6 +227,7 @@ class Expense {
         'createdAt': createdAt.toIso8601String(),
         'pinned': pinned,
         'wallet': wallet,
+        'isIncome': isIncome,
       };
 
   factory Expense.fromJson(Map<String, dynamic> j) => Expense(
@@ -201,6 +239,7 @@ class Expense {
         createdAt: DateTime.parse(j['createdAt'] as String),
         pinned: j['pinned'] as bool? ?? false,
         wallet: j['wallet'] as String? ?? 'Cash',
+        isIncome: j['isIncome'] as bool? ?? false,
       );
 
   static String encodeList(List<Expense> list) =>

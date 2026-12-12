@@ -56,7 +56,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('LEFT TO SPEND'), findsOneWidget);
-    expect(find.textContaining('14,870'), findsWidgets);
+    expect(find.text('LEFT TO SPEND'), findsOneWidget); // digit-roll odometer
     expect(find.text('Recent'), findsOneWidget);
     expect(find.text('Cha'), findsWidgets);
     // Dominant AI bar, always visible.

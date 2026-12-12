@@ -442,6 +442,9 @@ ParsedEntry? _parsedEntryFromMap(Map<dynamic, dynamic> map) {
     note: cleanNote(rawNote ?? 'Expense'),
     date: DateTime.tryParse(map['date']?.toString() ?? '') ??
         DateTime(today.year, today.month, today.day),
+    wallet: _stringOf(map['wallet']) ?? 'Cash',
+    isIncome: map['isIncome'] == true ||
+        map['kind']?.toString().toLowerCase() == 'income',
     person: _stringOf(map['person']),
     direction: map['direction'] == 'iOwe'
         ? DebtDirection.iOwe
@@ -461,6 +464,8 @@ Map<String, dynamic> _entryToMap(ParsedEntry e) => {
       'date': e.date.toIso8601String().substring(0, 10),
       'person': e.person,
       'direction': e.direction?.name,
+      'wallet': e.wallet,
+      'isIncome': e.isIncome,
     };
 
 /// Offline fallback: regex commands first, then the local expense
@@ -726,4 +731,23 @@ String? _stringOf(dynamic value) {
   if (value == null) return null;
   final s = value.toString().trim();
   return s.isEmpty || s == 'null' ? null : s;
+}
+
+/// Entries carried by an add_entries action, so the UI can show
+/// them in the editable review card before anything is saved.
+List<ParsedEntry> entriesFromAiAction(AiAction action) {
+  if (action.type != 'add_entries') return const [];
+  final raw = action.args['entries'];
+  final maps = <Map<dynamic, dynamic>>[];
+  if (raw is List) {
+    for (final e in raw) {
+      if (e is Map) maps.add(e);
+    }
+  } else if (action.args['amount'] != null) {
+    maps.add(action.args);
+  }
+  return [
+    for (final map in maps)
+      if (_parsedEntryFromMap(map) case final entry?) entry,
+  ];
 }

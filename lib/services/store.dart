@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/expense.dart';
@@ -21,6 +22,9 @@ class Store extends ChangeNotifier {
   // v6: fresh key so everyone who never saw the landing (incl.
   // restored backups carrying the old flag) sees it once, with Skip.
   static const _onboardedKey = 'onboarded_v6_landing';
+  static const _pinHashKey = 'app_pin_hash';
+  static const _pinSaltKey = 'app_pin_salt';
+  static const _fingerprintKey = 'fingerprint_unlock';
 
   List<Expense> expenses = [];
   List<Debt> debts = [];
@@ -34,6 +38,10 @@ class Store extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
   String userName = 'Salman';
   bool onboarded = false;
+  String _pinHash = '';
+  String _pinSalt = '';
+  bool fingerprintEnabled = false;
+  bool get pinSet => _pinHash.isNotEmpty;
   bool loaded = false;
 
   Future<void> load() async {
@@ -61,7 +69,24 @@ class Store extends ChangeNotifier {
         final saved = decoded
             .map((e) => CategoryDef.fromJson(e as Map<String, dynamic>))
             .toList();
-        if (saved.isNotEmpty) categories = saved;
+        if (saved.isNotEmpty) {
+          categories = saved;
+          // Merge in built-ins added by newer versions (Salary/Gift).
+          for (final b in builtinCategories) {
+            if (!categories.any((c) => c.id == b.id)) {
+              final other = categories.indexWhere((c) => c.id == 'other');
+              if (other >= 0 && b.id != 'other') {
+                categories = [
+                  ...categories.sublist(0, other),
+                  b,
+                  ...categories.sublist(other),
+                ];
+              } else {
+                categories = [...categories, b];
+              }
+            }
+          }
+        }
       } catch (_) {}
     }
     groqApiKey = prefs.getString(_groqKey) ?? '';
@@ -71,12 +96,16 @@ class Store extends ChangeNotifier {
         ? prefs.getString(_nameKey)!.trim()
         : 'Salman';
     onboarded = prefs.getBool(_onboardedKey) ?? false;
+    _pinHash = prefs.getString(_pinHashKey) ?? '';
+    _pinSalt = prefs.getString(_pinSaltKey) ?? '';
+    fingerprintEnabled = prefs.getBool(_fingerprintKey) ?? false;
     themeMode = switch (prefs.getString(_themeKey)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
     _sortAll();
+    await _writeWidgetSummary(prefs);
     loaded = true;
     notifyListeners();
   }
@@ -106,8 +135,20 @@ class Store extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_expensesKey, Expense.encodeList(expenses));
     await prefs.setString(_debtsKey, Debt.encodeList(debts));
-    await prefs.setString(_categoriesKey,
-        jsonEncode(categories.map((c) => c.toJson()).toList()));
+    await prefs.setString(
+        _categoriesKey, jsonEncode(categories.map((c) => c.toJson()).toList()));
+    await _writeWidgetSummary(prefs);
+  }
+
+  /// Launcher widget summary (native provider reads these keys
+  /// from FlutterSharedPreferences as flutter.widget_*).
+  Future<void> _writeWidgetSummary(SharedPreferences prefs) async {
+    final left = monthlyBudget - monthTotal;
+    await prefs.setString('widget_label',
+        monthlyBudget > 0 ? 'LEFT TO SPEND' : 'SPENT THIS MONTH');
+    await prefs.setString(
+        'widget_left', taka(monthlyBudget > 0 ? left : monthSpent));
+    await prefs.setString('widget_today', taka(todayTotal));
   }
 
   Future<void> addExpense(Expense e) async {
@@ -162,8 +203,8 @@ class Store extends ChangeNotifier {
     if (categories.any((c) => c.id == id)) {
       id = '$id-${DateTime.now().millisecondsSinceEpoch % 10000}';
     }
-    final ink = categoryInkPalette[
-        categories.length % categoryInkPalette.length];
+    final ink =
+        categoryInkPalette[categories.length % categoryInkPalette.length];
     final created = CategoryDef(
       id: id,
       label: clean,
@@ -245,6 +286,8 @@ class Store extends ChangeNotifier {
           note: entry.note,
           date: entry.date,
           createdAt: now,
+          wallet: entry.wallet,
+          isIncome: entry.isIncome,
         );
         expenses = [expense, ...expenses];
         createdExpenses.add(expense);
@@ -264,9 +307,7 @@ class Store extends ChangeNotifier {
     // A different key may have different model access — forget the
     // remembered model. Saving the same key (or the first key,
     // whose model a test just discovered) keeps it.
-    if (previous.isNotEmpty &&
-        previous != groqApiKey &&
-        groqModel.isNotEmpty) {
+    if (previous.isNotEmpty && previous != groqApiKey && groqModel.isNotEmpty) {
       groqModel = '';
       await prefs.remove(_groqModelKey);
     }
@@ -317,6 +358,39 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  String _hashPin(String pin, String salt) =>
+      sha256.convert(utf8.encode('$salt:$pin:khoroch')).toString();
+
+  /// PIN is stored hashed with a salt, never plain.
+  Future<void> setPin(String pin) async {
+    _pinSalt = DateTime.now().microsecondsSinceEpoch.toString();
+    _pinHash = _hashPin(pin, _pinSalt);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pinHashKey, _pinHash);
+    await prefs.setString(_pinSaltKey, _pinSalt);
+    notifyListeners();
+  }
+
+  Future<void> removePin() async {
+    _pinHash = '';
+    _pinSalt = '';
+    fingerprintEnabled = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pinHashKey);
+    await prefs.remove(_pinSaltKey);
+    await prefs.setBool(_fingerprintKey, false);
+    notifyListeners();
+  }
+
+  bool verifyPin(String pin) => pinSet && _hashPin(pin, _pinSalt) == _pinHash;
+
+  Future<void> setFingerprintEnabled(bool v) async {
+    fingerprintEnabled = v;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_fingerprintKey, v);
+    notifyListeners();
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode = mode;
     final prefs = await SharedPreferences.getInstance();
@@ -348,8 +422,7 @@ class Store extends ChangeNotifier {
     return null;
   }
 
-  List<Debt> get unsettledDebts =>
-      debts.where((d) => !d.settled).toList();
+  List<Debt> get unsettledDebts => debts.where((d) => !d.settled).toList();
 
   /// Settles every unsettled debt for [person], matching the name
   /// case-insensitively. No-op when nothing matches.
@@ -406,15 +479,27 @@ class Store extends ChangeNotifier {
           e.date.year == day.year &&
           e.date.month == day.month &&
           e.date.day == day.day)
-      .fold(0, (sum, e) => sum + e.amount);
+      .fold(0, (sum, e) => sum + (e.isIncome ? -e.amount : e.amount));
 
   double get todayTotal => totalOn(DateTime.now());
 
   double monthTotalOf(DateTime month) => expenses
       .where((e) => e.date.year == month.year && e.date.month == month.month)
-      .fold(0, (sum, e) => sum + e.amount);
+      .fold(0, (sum, e) => sum + (e.isIncome ? -e.amount : e.amount));
 
   double get monthTotal => monthTotalOf(DateTime.now());
+
+  /// Income received this month (positive number).
+  double get monthIncome {
+    final now = DateTime.now();
+    return expenses
+        .where((e) =>
+            e.isIncome && e.date.year == now.year && e.date.month == now.month)
+        .fold(0, (sum, e) => sum + e.amount);
+  }
+
+  /// Money actually spent this month (income excluded).
+  double get monthSpent => monthTotal + monthIncome;
 
   double get lastMonthTotal {
     final now = DateTime.now();
@@ -424,12 +509,13 @@ class Store extends ChangeNotifier {
   List<MapEntry<String, double>> monthByCategoryOf(DateTime month) {
     final map = <String, double>{};
     for (final e in expenses) {
-      if (e.date.year == month.year && e.date.month == month.month) {
+      if (!e.isIncome &&
+          e.date.year == month.year &&
+          e.date.month == month.month) {
         map[e.categoryId] = (map[e.categoryId] ?? 0) + e.amount;
       }
     }
-    return map.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    return map.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   }
 
   List<MapEntry<String, double>> get monthByCategory =>
@@ -477,7 +563,7 @@ class Store extends ChangeNotifier {
     final now = DateTime.now();
     Expense? best;
     for (final e in expenses) {
-      if (e.date.year == now.year && e.date.month == now.month) {
+      if (!e.isIncome && e.date.year == now.year && e.date.month == now.month) {
         if (best == null || e.amount > best.amount) best = e;
       }
     }
@@ -519,8 +605,7 @@ class Store extends ChangeNotifier {
 
   String exportCsv() {
     final buf = StringBuffer('date,note,category,amount\n');
-    final sorted = [...expenses]
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final sorted = [...expenses]..sort((a, b) => a.date.compareTo(b.date));
     for (final e in sorted) {
       final note = e.note.replaceAll('"', '""');
       buf.writeln(

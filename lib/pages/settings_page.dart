@@ -2,13 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../models/expense.dart';
 import '../services/groq.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/kit.dart';
 import '../widgets/motion.dart';
+import 'categories_page.dart';
 
 /// Settings — calm standard register (hero screens expressive,
 /// settings calm). Name, budget, theme, AI key, categories,
@@ -69,153 +69,70 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
-  Future<void> _editCategory(CategoryDef? existing) async {
+  Future<void> _pinDialog(BuildContext context) async {
+    final pin = TextEditingController();
+    final confirm = TextEditingController();
     final ink = InkTone.of(context);
-    final theme = Theme.of(context);
-    final label = TextEditingController(text: existing?.label ?? '');
-    var iconName = existing?.iconName ?? 'food';
-    var inkValue = existing?.inkValue ?? categoryInkPalette.first;
-    final saved = await showModalBottomSheet<bool>(
+    final ok = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: ink.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(K.r32)),
-      ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            K.margin,
-            K.s24,
-            K.margin,
-            MediaQuery.of(context).viewInsets.bottom + K.s24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(existing == null ? 'New category' : 'Edit category',
-                  style: theme.textTheme.headlineMedium),
-              const SizedBox(height: 20),
-              Text('Name', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              TextField(
-                controller: label,
-                autofocus: existing == null,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(hintText: 'e.g. Cigarettes'),
-              ),
-              const SizedBox(height: 20),
-              Text('Icon', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final name in categoryIconNames)
-                    PressScale(
-                      onTap: () => setSheet(() => iconName = name),
-                      child: Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: iconName == name ? ink.forest : ink.surface2,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: AppIcon(
-                          iconForCategory(name),
-                          size: 22,
-                          color: iconName == name ? ink.lime : ink.text,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text('Colour', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                children: [
-                  for (final v in categoryInkPalette)
-                    PressScale(
-                      onTap: () => setSheet(() => inkValue = v),
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: Color(v),
-                          shape: BoxShape.circle,
-                          border: inkValue == v
-                              ? Border.all(color: ink.text, width: 3)
-                              : null,
-                        ),
-                        child: inkValue == v
-                            ? const AppIcon(Icons.check,
-                                size: 18, color: Colors.white)
-                            : null,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              PressScale(
-                onTap: () => Navigator.of(context).pop(true),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: ink.lime,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text('Save category',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(color: ink.onLime)),
-                ),
-              ),
-              if (existing != null && existing.id != 'other') ...[
-                const SizedBox(height: 12),
-                PressScale(
-                  onTap: () async {
-                    await store.deleteCategory(existing.id);
-                    if (context.mounted) Navigator.of(context).pop(false);
-                    _snack(
-                        '${existing.label} deleted — its expenses moved to Other');
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: ink.danger),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text('Delete category',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(color: ink.danger)),
-                  ),
-                ),
-              ],
-            ],
-          ),
+      builder: (context) => AlertDialog(
+        title: Text(store.pinSet ? 'Change PIN' : 'Set PIN'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('New 4-digit PIN',
+                style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            TextField(
+              controller: pin,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 4,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: '••••'),
+            ),
+            const SizedBox(height: 20),
+            Text('Confirm PIN', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            TextField(
+              controller: confirm,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 4,
+              decoration: const InputDecoration(hintText: '••••'),
+            ),
+          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: ink.lime,
+              foregroundColor: ink.onLime,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999)),
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Save PIN'),
+          ),
+        ],
       ),
     );
-    if (saved == true && label.text.trim().isNotEmpty) {
-      if (existing != null) {
-        await store.saveCategory(existing.copyWith(
-          label: label.text.trim(),
-          iconName: iconName,
-          inkValue: inkValue,
-        ));
-      } else {
-        final id = await store.ensureCategory(label.text.trim(), iconName);
-        await store
-            .saveCategory(store.categoryById(id).copyWith(inkValue: inkValue));
-      }
-      _snack('Category saved');
+    if (ok != true) return;
+    if (pin.text.length != 4 || int.tryParse(pin.text) == null) {
+      _snack('PIN 4 digit hote hobe');
+      return;
     }
+    if (pin.text != confirm.text) {
+      _snack('PIN mile nai — abar try koro');
+      return;
+    }
+    await store.setPin(pin.text);
+    _snack('PIN set — next open e lock thakbe');
   }
 
   @override
@@ -390,65 +307,30 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             FadeUp(
               index: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: _card(
+                context,
                 children: [
-                  SectionHeader(
-                    'Categories',
-                    trailing: TextButton.icon(
-                      onPressed: () => _editCategory(null),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('New'),
-                    ),
+                  Row(
+                    children: [
+                      Text('Categories', style: theme.textTheme.titleLarge),
+                      const SizedBox(width: 8),
+                      const NewBadge(),
+                    ],
                   ),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: K.margin),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: K.s16, vertical: K.s8),
-                    decoration: BoxDecoration(
-                      color: ink.surface,
-                      borderRadius: BorderRadius.circular(K.r24),
-                    ),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < store.categories.length; i++) ...[
-                          if (i > 0) Divider(height: 1, color: ink.line),
-                          PressScale(
-                            onTap: () => _editCategory(store.categories[i]),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: store.categories[i].ink
-                                          .withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(13),
-                                    ),
-                                    child: AppIcon(store.categories[i].icon,
-                                        size: 20,
-                                        color: store.categories[i].ink),
-                                  ),
-                                  const SizedBox(width: K.s12),
-                                  Expanded(
-                                    child: Text(store.categories[i].label,
-                                        style: theme.textTheme.titleMedium),
-                                  ),
-                                  Text(
-                                    '${store.categoryUseCounts[store.categories[i].id] ?? 0}',
-                                    style: theme.textTheme.labelMedium,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  AppIcon(Icons.chevron_right,
-                                      color: ink.textMuted),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                  const SizedBox(height: 8),
+                  Text(
+                    '${store.categories.length} categories, with totals, '
+                    'add / edit / delete on their own page.',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: ink.textMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  _rowButton(
+                    context,
+                    Icons.category_outlined,
+                    'Open Categories',
+                    () => Navigator.of(context).push(
+                      KPageRoute(builder: (_) => CategoriesPage(store: store)),
                     ),
                   ),
                 ],
@@ -456,6 +338,79 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             FadeUp(
               index: 4,
+              child: _card(
+                context,
+                children: [
+                  Row(
+                    children: [
+                      AppIcon(Icons.lock_outline, color: ink.text),
+                      const SizedBox(width: K.s8),
+                      Text('App lock', style: theme.textTheme.titleLarge),
+                      const SizedBox(width: 8),
+                      const NewBadge(),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    store.pinSet
+                        ? 'PIN set ache. App khulle PIN lagbe.'
+                        : '4-digit PIN set koro, app khulle lock thakbe.',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: ink.textMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  _rowButton(
+                    context,
+                    Icons.pin_outlined,
+                    store.pinSet ? 'Change PIN' : 'Set PIN',
+                    () => _pinDialog(context),
+                  ),
+                  if (store.pinSet) ...[
+                    const SizedBox(height: 12),
+                    _rowButton(
+                      context,
+                      Icons.lock_open_outlined,
+                      'Remove PIN',
+                      () async {
+                        await store.removePin();
+                        _snack('PIN removed');
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        AppIcon(Icons.fingerprint, color: ink.text),
+                        const SizedBox(width: K.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Fingerprint unlock',
+                                  style: theme.textTheme.titleMedium),
+                              Text('PIN er bodle fingerprint diye kholo',
+                                  style: theme.textTheme.bodySmall),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: store.fingerprintEnabled,
+                          activeThumbColor: ink.onLime,
+                          activeTrackColor: ink.lime,
+                          onChanged: (v) async {
+                            await store.setFingerprintEnabled(v);
+                            _snack(v
+                                ? 'Fingerprint unlock on'
+                                : 'Fingerprint unlock off');
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            FadeUp(
+              index: 5,
               child: _card(
                 context,
                 children: [
@@ -494,7 +449,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: K.s24),
             Center(
               child: Text(
-                'Khoroch v7.0 · by Salman Groovin',
+                'Khoroch v7.1 · by Naimur Rahman',
                 style: theme.textTheme.labelMedium,
               ),
             ),

@@ -220,6 +220,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text('Only for the greeting. Change it anytime in Settings.',
               style: theme.textTheme.bodySmall),
           const Spacer(flex: 3),
+          Text('Khoroch · by Naimur Rahman',
+              style: theme.textTheme.labelMedium),
+          const SizedBox(height: K.s16),
         ],
       ),
     );

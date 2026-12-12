@@ -8,6 +8,7 @@ import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/kit.dart';
 import '../widgets/motion.dart';
+import 'categories_page.dart';
 
 /// Add / edit expense — dedicated page, amount is the hero,
 /// CTA spells the amount ("Save ৳450"). Form spacing 8/20/24/4.
@@ -33,6 +34,7 @@ class _EditPageState extends State<EditPage> {
   late DateTime _date = widget.existing?.date ?? DateTime.now();
   late bool _pinned = widget.existing?.pinned ?? false;
   late String _wallet = widget.existing?.wallet ?? 'Cash';
+  late bool _isIncome = widget.existing?.isIncome ?? false;
 
   Store get store => widget.store;
   double get _amountValue =>
@@ -74,6 +76,7 @@ class _EditPageState extends State<EditPage> {
         date: _date,
         pinned: _pinned,
         wallet: _wallet,
+        isIncome: _isIncome,
       ));
     } else {
       final now = DateTime.now();
@@ -86,6 +89,7 @@ class _EditPageState extends State<EditPage> {
         createdAt: now,
         pinned: _pinned,
         wallet: _wallet,
+        isIncome: _isIncome,
       ));
     }
     if (mounted) Navigator.of(context).pop();
@@ -131,7 +135,9 @@ class _EditPageState extends State<EditPage> {
     final editing = widget.existing != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(editing ? 'Edit expense' : 'Add expense'),
+        title: Text(editing
+            ? (_isIncome ? 'Edit income' : 'Edit expense')
+            : 'Add money'),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
@@ -145,6 +151,27 @@ class _EditPageState extends State<EditPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      Text('Type', style: theme.textTheme.labelLarge),
+                      const SizedBox(width: 8),
+                      const NewBadge(),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Segmented<bool>(
+                    options: const [
+                      (value: false, label: 'Expense'),
+                      (value: true, label: 'Income'),
+                    ],
+                    selected: _isIncome,
+                    onChanged: (v) => setState(() {
+                      _isIncome = v;
+                      if (v && _categoryId == 'food') _categoryId = 'salary';
+                      if (!v && _categoryId == 'salary') _categoryId = 'food';
+                    }),
+                  ),
+                  const SizedBox(height: 20),
                   Text('Amount', style: theme.textTheme.labelLarge),
                   const SizedBox(height: 8),
                   TextField(
@@ -223,6 +250,40 @@ class _EditPageState extends State<EditPage> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      // Create a category right here, select it at once.
+                      PressScale(
+                        onTap: () async {
+                          final before =
+                              store.categories.map((c) => c.id).toSet();
+                          await editCategorySheet(context, store, null);
+                          final created = store.categories
+                              .where((c) => !before.contains(c.id))
+                              .toList();
+                          if (created.isNotEmpty && mounted) {
+                            setState(() => _categoryId = created.first.id);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: ink.limeSoft,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: ink.lime),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AppIcon(Icons.add, size: 17, color: ink.text),
+                              const SizedBox(width: 5),
+                              Text('+ New category',
+                                  style: theme.textTheme.labelLarge),
+                              const SizedBox(width: 6),
+                              const NewBadge(),
+                            ],
+                          ),
+                        ),
+                      ),
                       for (final c in store.categories)
                         PressScale(
                           onTap: () {
@@ -274,14 +335,35 @@ class _EditPageState extends State<EditPage> {
                 children: [
                   Text('Wallet', style: theme.textTheme.labelLarge),
                   const SizedBox(height: 8),
-                  Segmented<String>(
-                    options: const [
-                      (value: 'Cash', label: 'Cash'),
-                      (value: 'bKash', label: 'bKash'),
-                      (value: 'Bank', label: 'Bank'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final w in walletOptions)
+                        PressScale(
+                          onTap: () {
+                            tapHaptic();
+                            setState(() => _wallet = w);
+                          },
+                          child: AnimatedContainer(
+                            duration: K.fast,
+                            curve: K.spring,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _wallet == w ? ink.forest : ink.surface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: ink.line),
+                            ),
+                            child: Text(
+                              w,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: _wallet == w ? ink.onForest : ink.text,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
-                    selected: _wallet,
-                    onChanged: (w) => setState(() => _wallet = w),
                   ),
                 ],
               ),
@@ -380,7 +462,9 @@ class _EditPageState extends State<EditPage> {
                       alignment: Alignment.center,
                       child: Text(
                         _canSave
-                            ? 'Save ${taka(_amountValue)}'
+                            ? (_isIncome
+                                ? 'Save income ${taka(_amountValue)}'
+                                : 'Save ${taka(_amountValue)}')
                             : 'Enter an amount',
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: _canSave ? ink.onLime : ink.textMuted,
@@ -400,7 +484,8 @@ class _EditPageState extends State<EditPage> {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         alignment: Alignment.center,
-                        child: Text('Delete expense',
+                        child: Text(
+                            _isIncome ? 'Delete income' : 'Delete expense',
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(color: ink.danger)),
                       ),

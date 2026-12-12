@@ -17,6 +17,8 @@ class ParsedEntry {
   final DateTime date;
   final String? person;
   final DebtDirection? direction;
+  final String wallet;
+  final bool isIncome;
 
   const ParsedEntry({
     required this.kind,
@@ -28,7 +30,31 @@ class ParsedEntry {
     this.newCategoryIcon,
     this.person,
     this.direction,
+    this.wallet = 'Cash',
+    this.isIncome = false,
   });
+
+  ParsedEntry copyWith({
+    double? amount,
+    String? categoryId,
+    String? note,
+    DateTime? date,
+    String? wallet,
+    bool? isIncome,
+  }) =>
+      ParsedEntry(
+        kind: kind,
+        amount: amount ?? this.amount,
+        categoryId: categoryId ?? this.categoryId,
+        newCategoryLabel: newCategoryLabel,
+        newCategoryIcon: newCategoryIcon,
+        note: note ?? this.note,
+        date: date ?? this.date,
+        person: person,
+        direction: direction,
+        wallet: wallet ?? this.wallet,
+        isIncome: isIncome ?? this.isIncome,
+      );
 }
 
 const _banglaDigits = {
@@ -107,6 +133,7 @@ const _numberWords = <String, double>{
 };
 
 const _categoryKeywords = <String, List<String>>{
+  'salary': ['salary', 'beton', 'বেতন', 'bonus', 'tuition fee', 'income'],
   'transport': [
     'rickshaw', 'riksha', 'রিকশা', 'bus', 'বাস', 'cng', 'সিএনজি',
     'uber', 'pathao', 'train', 'ট্রেন', 'launch', 'ভাড়া',
@@ -271,7 +298,16 @@ const _categoryKeywords = <String, List<String>>{
     'motorcycle',
     'মোটরসাইকেল',
   ],
-  'gift': ['gift', 'upohar', 'উপহার'],
+  'gift': [
+    'gift',
+    'upohar',
+    'উপহার',
+    'dise',
+    'dilo',
+    'diyeche',
+    'abbu',
+    'ammu'
+  ],
 };
 
 String normalizeDigits(String input) {
@@ -1130,6 +1166,44 @@ String normalizeDialect(String text) {
   return out;
 }
 
+/// Which Bangladesh wallet the text names, if any:
+/// "bkash e 500 pathailam", "nagad theke cash out".
+String extractWallet(String text) {
+  final t = text.toLowerCase();
+  const map = <String, String>{
+    'bkash': 'bKash',
+    'bikash': 'bKash',
+    'বিকাশ': 'bKash',
+    'nagad': 'Nagad',
+    'নগদ': 'Nagad',
+    'rocket': 'Rocket',
+    'রকেট': 'Rocket',
+    'upay': 'Upay',
+    'উপায়': 'Upay',
+    'cellfin': 'CellFin',
+    'mcash': 'mCash',
+    'ok wallet': 'OK Wallet',
+    'surecash': 'SureCash',
+    'tap': 'Tap',
+    'bank': 'Bank',
+    'ব্যাংক': 'Bank',
+    'card': 'Card',
+    'কার্ড': 'Card',
+    'cash': 'Cash',
+  };
+  for (final e in map.entries) {
+    if (t.contains(e.key)) return e.value;
+  }
+  return 'Cash';
+}
+
+bool looksLikeIncome(String text) {
+  final t = text.toLowerCase();
+  return RegExp(
+          r'\b(income|salary|bonus|earned|received|pelam|peyechi|peye|paisi|beton|dise|dilo|diyeche|diyechen|gift|tuition fee|payment pelam|taka dise|taka dilo)\b')
+      .hasMatch(t);
+}
+
 List<ParsedEntry> parseLocallyAll(String text) {
   final corrected = applyCorrections(normalizeDialect(text.trim()));
   if (corrected.isEmpty) return const [];
@@ -1177,6 +1251,8 @@ List<ParsedEntry> parseLocallyAll(String text) {
           categoryId: extractCategoryId(part),
           note: cleanNote(part),
           date: extractDate(corrected),
+          isIncome: looksLikeIncome(part),
+          wallet: extractWallet(part),
         ));
       }
     }
@@ -1193,6 +1269,8 @@ List<ParsedEntry> parseLocallyAll(String text) {
       categoryId: extractCategoryId(corrected),
       note: cleanNote(corrected),
       date: extractDate(corrected),
+      isIncome: looksLikeIncome(corrected),
+      wallet: extractWallet(corrected),
     ),
   ];
 }

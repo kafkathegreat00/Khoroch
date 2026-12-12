@@ -2,18 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch v7 — a totally new app (Salman, 2026-12-12: "notun app
-/// bana totally", "everything", "ios bad").
-///
-/// Built fresh from the UI research round
-/// (~/workspace/ui-research-2026-12-12.md): Material 3 Expressive
-/// direction, bold fintech verdict home, typed Bangla AI as the
-/// hero product, lime discipline (lime is 5–10% of the screen,
-/// black text on lime, lime never colours an amount), money
-/// typography (tabular figures, 56pt hero, tight tracking, small
-/// ৳), premium motion (spatial spring with overshoot, effects
-/// damped, stagger capped, press 0.97, odometer total, container
-/// transform). No iOS/Cupertino look anywhere. No blue accent.
+/// Khoroch v7.1 — palette replaced after Salman's screenshot
+/// feedback ("The color palette looks trash. You pick something
+/// good."). Forest+lime was the near-black/acid-green slop cluster
+/// the research warned about. New palette: warm ivory paper,
+/// deep plum ink/hero, coral-apricot accent used sparingly
+/// (5-10%, dark text on it, never on amounts), sage for income/
+/// success. No blue accent, no iOS look. Field names forest/lime
+/// are kept as role names (hero canvas / accent) to avoid churn.
 class K {
   static const double s4 = 4, s8 = 8, s12 = 12, s16 = 16;
   static const double s20 = 20, s24 = 24, s32 = 32, s48 = 48;
@@ -34,9 +30,10 @@ class K {
   /// M3 emphasized-accelerate — things leaving, shorter/faster.
   static const Curve exit = Cubic(0.3, 0, 0.8, 0.15);
 
-  /// Expressive spatial spring — position/size/shape overshoot a
-  /// little and settle with weight. Never drive opacity with it.
-  static const Curve spring = Cubic(0.2, 1.28, 0.3, 1);
+  /// Spatial spring approximation (mild overshoot, fast settle)
+  /// for implicit animations. Entrances use real SpringSimulation
+  /// physics in motion.dart. Never drive opacity with it.
+  static const Curve spring = Cubic(0.22, 1.32, 0.36, 1);
 
   /// Tabular figures for every money number.
   static const List<FontFeature> tnum = [FontFeature.tabularFigures()];
@@ -46,11 +43,11 @@ class InkTone {
   final Color bg, surface, surface2, text, textMuted, line;
   final Color primary, onPrimary, danger, success, warning;
 
-  /// Deep forest — hero canvas, AI bar, filled dark shapes.
+  /// Deep plum — hero canvas, AI bar, filled dark shapes.
   final Color forest, onForest;
 
-  /// Vivid lime — the one accent. CTA, active state, progress.
-  /// Black text on it, never white, never on an amount.
+  /// Coral-apricot — the one accent. CTA, active state, progress.
+  /// Dark plum text on it, never white, never on an amount.
   final Color lime, onLime, limeSoft;
   final Color mint;
 
@@ -74,47 +71,47 @@ class InkTone {
     required this.mint,
   });
 
-  // Light: warm-neutral canvas (not iOS grey), white cards,
-  // forest-black ink, lime accent used sparingly.
+  // Light: warm ivory paper, soft-white cards, plum ink,
+  // coral accent used sparingly.
   static const light = InkTone(
-    bg: Color(0xFFF3F4EE),
-    surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFE7E9DE),
-    text: Color(0xFF161A14),
-    textMuted: Color(0xFF5E665A),
-    line: Color(0x1C161A14),
-    primary: Color(0xFF17251C),
-    onPrimary: Color(0xFFF3F4EE),
+    bg: Color(0xFFF7F1E8),
+    surface: Color(0xFFFFFDF9),
+    surface2: Color(0xFFEDE3D6),
+    text: Color(0xFF2A2135),
+    textMuted: Color(0xFF71667A),
+    line: Color(0x1F2A2135),
+    primary: Color(0xFF3D2A52),
+    onPrimary: Color(0xFFFFF8EE),
     danger: Color(0xFFB3261E),
-    success: Color(0xFF177A4C),
+    success: Color(0xFF2E7D5B),
     warning: Color(0xFF9A6500),
-    forest: Color(0xFF17251C),
-    onForest: Color(0xFFF3F4EE),
-    lime: Color(0xFFC8F542),
-    onLime: Color(0xFF161A14),
-    limeSoft: Color(0xFFEDF8C8),
-    mint: Color(0xFF2FBF8F),
+    forest: Color(0xFF2E1F42),
+    onForest: Color(0xFFFFF6E9),
+    lime: Color(0xFFFF7A59),
+    onLime: Color(0xFF2E1F42),
+    limeSoft: Color(0xFFFFE3D6),
+    mint: Color(0xFF5FA88A),
   );
 
-  // Dark: near-black green canvas, lifted surfaces, lime primary.
+  // Dark: plum-black canvas, lifted plum surfaces, coral primary.
   static const dark = InkTone(
-    bg: Color(0xFF0F120E),
-    surface: Color(0xFF1B1F19),
-    surface2: Color(0xFF262B23),
-    text: Color(0xFFF2F4EC),
-    textMuted: Color(0xFFA8B09F),
-    line: Color(0x1AF2F4EC),
-    primary: Color(0xFFC8F542),
-    onPrimary: Color(0xFF161A14),
+    bg: Color(0xFF17121F),
+    surface: Color(0xFF241B31),
+    surface2: Color(0xFF322645),
+    text: Color(0xFFF6EFE6),
+    textMuted: Color(0xFFB8A9C4),
+    line: Color(0x1AF6EFE6),
+    primary: Color(0xFFFF8A6B),
+    onPrimary: Color(0xFF2E1F42),
     danger: Color(0xFFF0AFA4),
-    success: Color(0xFF5FD6A4),
+    success: Color(0xFF7FC8A9),
     warning: Color(0xFFEFC25E),
-    forest: Color(0xFF1E2B21),
-    onForest: Color(0xFFF2F4EC),
-    lime: Color(0xFFC8F542),
-    onLime: Color(0xFF161A14),
-    limeSoft: Color(0xFF333D1E),
-    mint: Color(0xFF2FBF8F),
+    forest: Color(0xFF2E1F42),
+    onForest: Color(0xFFFFF6E9),
+    lime: Color(0xFFFF8A6B),
+    onLime: Color(0xFF2E1F42),
+    limeSoft: Color(0xFF4A2E3A),
+    mint: Color(0xFF7FC8A9),
   );
 
   static InkTone of(BuildContext context) =>
@@ -184,10 +181,10 @@ ThemeData khorochTheme(Brightness brightness) {
   final base = ThemeData(
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: ink.bg,
+    scaffoldBackgroundColor: Colors.transparent,
     useMaterial3: true,
     appBarTheme: AppBarTheme(
-      backgroundColor: ink.bg,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,

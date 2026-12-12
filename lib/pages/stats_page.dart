@@ -80,7 +80,7 @@ class StatsPage extends StatelessWidget {
                       ),
                       const SizedBox(height: K.s16),
                       AnimatedTaka(
-                        value: store.monthTotal,
+                        value: store.monthSpent,
                         style: theme.textTheme.displayLarge
                             ?.copyWith(color: ink.onForest),
                       ),
@@ -97,6 +97,23 @@ class StatsPage extends StatelessWidget {
                           color: ink.onForest.withValues(alpha: 0.78),
                         ),
                       ),
+                      if (store.monthIncome > 0) ...[
+                        const SizedBox(height: K.s12),
+                        Row(
+                          children: [
+                            AppIcon(Icons.arrow_downward,
+                                size: 16, color: ink.mint),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Income +${taka(store.monthIncome)} this month',
+                              style: theme.textTheme.labelLarge
+                                  ?.copyWith(color: ink.mint),
+                            ),
+                            const SizedBox(width: 8),
+                            const NewBadge(),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: K.s20),
                       ProgressTrack(
                         value: budgetPercent(

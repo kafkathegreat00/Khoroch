@@ -22,10 +22,37 @@ List<DateTime?> monthGrid(DateTime month) {
   ];
 }
 
+/// Small "NEW" label so Salman can see what is new in a build.
+class NewBadge extends StatelessWidget {
+  const NewBadge({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: ink.lime,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        'NEW',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: ink.onLime,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+            ),
+      ),
+    );
+  }
+}
+
 class SectionHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
-  const SectionHeader(this.title, {super.key, this.trailing});
+  final bool isNew;
+  const SectionHeader(this.title,
+      {super.key, this.trailing, this.isNew = false});
 
   @override
   Widget build(BuildContext context) {
@@ -33,14 +60,169 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(K.margin, K.s24, K.margin, K.s12),
       child: Row(
         children: [
-          Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-          ),
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          if (isNew) ...[const SizedBox(width: 8), const NewBadge()],
+          const Spacer(),
           if (trailing != null) trailing!,
         ],
       ),
     );
   }
+}
+
+/// Signature motion 3 — the geometric background reacts: shapes
+/// parallax slowly against scroll, and a coral ring ripples out
+/// when an expense is saved. Static otherwise (no repaint jank).
+final ValueNotifier<double> geoScroll = ValueNotifier(0);
+final ValueNotifier<int> geoPulse = ValueNotifier(0);
+void triggerGeoPulse() => geoPulse.value++;
+
+class GeometricBackground extends StatefulWidget {
+  const GeometricBackground({super.key});
+  @override
+  State<GeometricBackground> createState() => _GeometricBackgroundState();
+}
+
+class _GeometricBackgroundState extends State<GeometricBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 950));
+  int _seenPulse = geoPulse.value;
+
+  void _onPulse() {
+    if (geoPulse.value != _seenPulse) {
+      _seenPulse = geoPulse.value;
+      if (!reducedMotion(context)) _pulse.forward(from: 0);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    geoPulse.addListener(_onPulse);
+  }
+
+  @override
+  void dispose() {
+    geoPulse.removeListener(_onPulse);
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([geoScroll, _pulse]),
+          builder: (context, _) => CustomPaint(
+            painter: _GeoPainter(
+              ink,
+              parallax: (geoScroll.value * 0.08) % 68,
+              pulse: Curves.easeOutCubic.transform(_pulse.value),
+              pulsing: _pulse.isAnimating,
+            ),
+            size: Size.infinite,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GeoPainter extends CustomPainter {
+  final InkTone ink;
+  final double parallax;
+  final double pulse;
+  final bool pulsing;
+  _GeoPainter(this.ink,
+      {required this.parallax, required this.pulse, required this.pulsing});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dot = Paint()..color = ink.forest.withValues(alpha: 0.07);
+    for (double x = 18; x < size.width; x += 34) {
+      for (double y = 18 - parallax; y < size.height; y += 34) {
+        canvas.drawCircle(Offset(x, y), 1.6, dot);
+      }
+    }
+    final line = Paint()
+      ..color = ink.forest.withValues(alpha: 0.04)
+      ..strokeWidth = 1;
+    for (double i = -size.height; i < size.width; i += 72) {
+      canvas.drawLine(Offset(i, size.height), Offset(i + size.height, 0), line);
+    }
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = ink.lime.withValues(alpha: 0.28);
+    canvas.drawCircle(Offset(size.width - 34, 110 - parallax), 54, ring);
+    canvas.drawCircle(
+        Offset(size.width - 34, 110 - parallax),
+        34,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = ink.forest.withValues(alpha: 0.14));
+    final tri = Path()
+      ..moveTo(26, 230 - parallax)
+      ..lineTo(66, 298 - parallax)
+      ..lineTo(-8, 298 - parallax)
+      ..close();
+    canvas.drawPath(
+        tri,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = ink.mint.withValues(alpha: 0.30));
+    canvas.drawCircle(
+        Offset(44, size.height - 170 + parallax * 0.6),
+        26,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = ink.lime.withValues(alpha: 0.22));
+    for (final p in [
+      Offset(size.width - 92, 320 - parallax),
+      Offset(70, 490 - parallax),
+    ]) {
+      final d = Path()
+        ..moveTo(p.dx, p.dy - 7)
+        ..lineTo(p.dx + 7, p.dy)
+        ..lineTo(p.dx, p.dy + 7)
+        ..lineTo(p.dx - 7, p.dy)
+        ..close();
+      canvas.drawPath(d, Paint()..color = ink.lime.withValues(alpha: 0.35));
+    }
+    if (pulsing) {
+      // Save ripple: ring expands from bottom-centre (the AI bar).
+      final centre = Offset(size.width / 2, size.height - 70);
+      canvas.drawCircle(
+        centre,
+        30 + 320 * pulse,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 * (1 - pulse) + 0.5
+          ..color = ink.lime.withValues(alpha: 0.45 * (1 - pulse)),
+      );
+      canvas.drawCircle(
+        centre,
+        14 + 200 * pulse,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6 * (1 - pulse) + 0.4
+          ..color = ink.mint.withValues(alpha: 0.35 * (1 - pulse)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GeoPainter old) =>
+      old.parallax != parallax ||
+      old.pulse != pulse ||
+      old.pulsing != pulsing ||
+      old.ink != ink;
 }
 
 /// One expense: category tile, title + category·wallet·day,
@@ -107,8 +289,19 @@ class ExpenseRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: K.s12),
-            MoneyText(expense.amount,
-                style: theme.textTheme.headlineSmall?.copyWith(fontSize: 16)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (expense.isIncome)
+                  Text('+',
+                      style: theme.textTheme.headlineSmall
+                          ?.copyWith(fontSize: 16, color: ink.success)),
+                MoneyText(expense.amount,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                        fontSize: 16,
+                        color: expense.isIncome ? ink.success : null)),
+              ],
+            ),
           ],
         ),
       ),
@@ -116,7 +309,8 @@ class ExpenseRow extends StatelessWidget {
   }
 }
 
-/// 100% stacked bar — the home-screen donut replacement.
+/// 100% stacked bar — segments morph as category totals change
+/// (signature motion: category bar morph).
 class StackedBar extends StatelessWidget {
   final List<({Color color, double value})> segments;
   final double height;
@@ -143,8 +337,8 @@ class StackedBar extends StatelessWidget {
             Expanded(
               flex: math.max(1, (seg.value / total * 1000).round()),
               child: AnimatedContainer(
-                duration: K.med,
-                curve: K.spring,
+                duration: const Duration(milliseconds: 520),
+                curve: const Cubic(0.22, 1.18, 0.36, 1),
                 height: height,
                 color: seg.color,
               ),
@@ -155,9 +349,9 @@ class StackedBar extends StatelessWidget {
   }
 }
 
-/// Thick rounded progress with a stop dot (M3 progress language).
+/// Thick rounded progress with spring fill.
 class ProgressTrack extends StatelessWidget {
-  final double value; // 0..1
+  final double value;
   final Color fill;
   final Color track;
   final double height;
@@ -183,8 +377,8 @@ class ProgressTrack extends StatelessWidget {
             ),
           ),
           AnimatedContainer(
-            duration: K.slow,
-            curve: K.spring,
+            duration: const Duration(milliseconds: 620),
+            curve: const Cubic(0.22, 1.18, 0.36, 1),
             height: height,
             width: math.max(height, c.maxWidth * v),
             decoration: BoxDecoration(
@@ -224,8 +418,8 @@ class Donut extends StatelessWidget {
         children: [
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 700),
-            curve: K.ease,
+            duration: const Duration(milliseconds: 780),
+            curve: const Cubic(0.22, 1, 0.36, 1),
             builder: (context, t, _) => CustomPaint(
               size: Size(size, size),
               painter: _DonutPainter(slices, t, ink.surface2),
@@ -279,7 +473,7 @@ class _DonutPainter extends CustomPainter {
   bool shouldRepaint(_DonutPainter old) => old.t != t || old.slices != slices;
 }
 
-/// Last-7-days bars, zero baseline, today in lime.
+/// Last-7-days bars, zero baseline, today in coral, staggered grow.
 class WeekBars extends StatelessWidget {
   final List<({DateTime day, double total})> days;
   const WeekBars({super.key, required this.days});
@@ -300,11 +494,13 @@ class WeekBars extends StatelessWidget {
                 Text(
                   days[i].total > 0 ? '${days[i].total.round()}' : '',
                   style: theme.textTheme.labelSmall,
+                  maxLines: 1,
+                  softWrap: false,
                 ),
                 const SizedBox(height: 6),
                 AnimatedContainer(
-                  duration: K.slow,
-                  curve: K.spring,
+                  duration: Duration(milliseconds: 520 + i * 45),
+                  curve: const Cubic(0.22, 1.18, 0.36, 1),
                   width: 22,
                   height: maxV <= 0 ? 6 : 6 + 84 * (days[i].total / maxV),
                   decoration: BoxDecoration(
@@ -326,8 +522,7 @@ class WeekBars extends StatelessWidget {
   }
 }
 
-/// Month calendar with the day's total under each date
-/// (Money Manager local model). Tap a day to inspect it.
+/// Month calendar with the day's total under each date.
 class CalendarMonth extends StatelessWidget {
   final DateTime month;
   final Map<int, double> dayTotals;
@@ -424,7 +619,9 @@ class CalendarMonth extends StatelessWidget {
         tapHaptic();
         onDaySelected(day);
       },
-      child: Container(
+      child: AnimatedContainer(
+        duration: K.fast,
+        curve: K.spring,
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: isSelected
@@ -452,6 +649,8 @@ class CalendarMonth extends StatelessWidget {
                 fontSize: 9,
                 color: isSelected ? ink.lime : ink.textMuted,
               ),
+              maxLines: 1,
+              softWrap: false,
             ),
           ],
         ),
