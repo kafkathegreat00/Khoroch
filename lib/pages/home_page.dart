@@ -766,7 +766,8 @@ class _DashboardState extends State<_Dashboard> {
     if (ok == true) {
       final v = double.tryParse(controller.text.replaceAll(',', '')) ?? 0;
       await store.setBudget(v);
-      if (mounted) _snack(v > 0 ? 'Budget set: ${taka(v)}' : 'Budget cleared'.tr);
+      if (mounted)
+        _snack(v > 0 ? 'Budget set: ${taka(v)}' : 'Budget cleared'.tr);
     }
   }
 
@@ -838,10 +839,12 @@ class _DashboardState extends State<_Dashboard> {
                 child: ListView(
                   padding: const EdgeInsets.only(bottom: 156),
                   children: [
-                    // Home header: BAKSHO wordmark left (Fredoka,
-                    // v10.3.3 — tap it and the letters bounce one
-                    // by one), profile picture right, same row and
-                    // same height (46), stretched wide. No greeting.
+                    // Home header: BAKSHO wordmark left at its
+                    // NATURAL width (v10.3.4, Salman: stretched
+                    // full-screen looked unnatural — height ok,
+                    // natural letter spacing), tap bounces the
+                    // letters one by one, profile picture right.
+                    // No greeting.
                     FadeUp(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -852,25 +855,19 @@ class _DashboardState extends State<_Dashboard> {
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Expanded(
-                                  child: SizedBox(
-                                    height: 46,
-                                    child: FittedBox(
-                                      // Fill = wide stretched
-                                      // letterforms, height locked
-                                      // to the profile picture.
-                                      fit: BoxFit.fill,
-                                      alignment: Alignment.centerLeft,
-                                      child: BouncingLetters(
-                                        'BAKSHO',
-                                        key: const ValueKey('home-wordmark'),
-                                        style:
-                                            DTTypography.wordmark(ink.text),
-                                        accentColor: ink.lime,
-                                      ),
+                                SizedBox(
+                                  height: 46,
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: BouncingLetters(
+                                      'BAKSHO',
+                                      key: const ValueKey('home-wordmark'),
+                                      style: DTTypography.wordmark(ink.text),
+                                      accentColor: ink.lime,
                                     ),
                                   ),
                                 ),
+                                const Spacer(),
                                 const SizedBox(width: K.s12),
                                 DiamondDot(size: 7, color: ink.lime),
                                 const SizedBox(width: K.s12),
@@ -884,8 +881,8 @@ class _DashboardState extends State<_Dashboard> {
                                   child: PressScale(
                                     key: const ValueKey(
                                         'profile-avatar-customize'),
-                                    onTap: () =>
-                                        showProfilePicCustomizer(context, store),
+                                    onTap: () => showProfilePicCustomizer(
+                                        context, store),
                                     child: ProfileAvatar(
                                         base64: store.profilePicBase64,
                                         name: store.userName,
@@ -1125,7 +1122,8 @@ class _DashboardState extends State<_Dashboard> {
                                   tapHaptic();
                                   setState(() => _showAll = !_showAll);
                                 },
-                                child: Text(_showAll ? 'Show less'.tr : 'See all'.tr),
+                                child: Text(
+                                    _showAll ? 'Show less'.tr : 'See all'.tr),
                               )
                             : null,
                       ),
@@ -1137,7 +1135,8 @@ class _DashboardState extends State<_Dashboard> {
                               icon: Icons.receipt_long_outlined,
                               title: 'Your expenses will show up here'.tr,
                               body:
-                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Baksho organises it.'.tr,
+                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Baksho organises it.'
+                                      .tr,
                               actionLabel: 'Add manually'.tr,
                               onAction: widget.onAdd,
                             )
@@ -1212,8 +1211,8 @@ class _DashboardState extends State<_Dashboard> {
                                 setState(() => _calSelected = d);
                                 Navigator.of(context).push(
                                   KPageRoute(
-                                    builder: (_) => DayHistoryPage(
-                                        store: store, date: d),
+                                    builder: (_) =>
+                                        DayHistoryPage(store: store, date: d),
                                   ),
                                 );
                               },
@@ -1464,74 +1463,74 @@ class _AiBar extends StatelessWidget {
       // never cut by the screen edge / hero angle (v10.3).
       padding: const EdgeInsets.only(top: 8, right: 6),
       child: Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Semantics(
-          button: true,
-          label: 'Add expense or income manually'.tr,
-          child: Floaty(
-            phase: 0.5,
-            child: PressScale(
-              key: const ValueKey('plus-floating-button'),
-              onTap: state.widget.onAdd,
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  // Orange plus (v10.3.1, Salman), no shadow.
-                  color: ink.lime,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: KIcon(KIconKind.plus, size: 24, color: ink.onLime),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Semantics(
+            button: true,
+            label: 'Add expense or income manually'.tr,
+            child: Floaty(
+              phase: 0.5,
+              child: PressScale(
+                key: const ValueKey('plus-floating-button'),
+                onTap: state.widget.onAdd,
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    // Orange plus (v10.3.1, Salman), no shadow.
+                    color: ink.lime,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: KIcon(KIconKind.plus, size: 24, color: ink.onLime),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Floaty(
-          child: Semantics(
-            button: true,
-            label: 'Open Baksho AI'.tr,
-            child: Stack(
-              key: const ValueKey('ai-round-button-wrap'),
-              clipBehavior: Clip.none,
-              children: [
-                PressScale(
-                  key: const ValueKey('ai-round-button'),
-                  onTap: _open,
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: ink.forest,
-                      // Clean circle pair (v10.3): squircle-leaf
-                      // AI button looked cut at the hero angle.
-                      // No shadow.
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Pulse(
-                        child: AiMark(size: 26, color: ink.lime),
+          const SizedBox(width: 10),
+          Floaty(
+            child: Semantics(
+              button: true,
+              label: 'Open Baksho AI'.tr,
+              child: Stack(
+                key: const ValueKey('ai-round-button-wrap'),
+                clipBehavior: Clip.none,
+                children: [
+                  PressScale(
+                    key: const ValueKey('ai-round-button'),
+                    onTap: _open,
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: ink.forest,
+                        // Clean circle pair (v10.3): squircle-leaf
+                        // AI button looked cut at the hero angle.
+                        // No shadow.
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Pulse(
+                          child: AiMark(size: 26, color: ink.lime),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const Positioned(
-                    top: -7, right: -5, child: NewBadge('ai-button')),
-                if (text.isNotEmpty || hasDraft)
-                  Positioned(
-                    bottom: 1,
-                    right: 1,
-                    child: DiamondDot(size: 10, color: ink.lime),
-                  ),
-              ],
+                  const Positioned(
+                      top: -7, right: -5, child: NewBadge('ai-button')),
+                  if (text.isNotEmpty || hasDraft)
+                    Positioned(
+                      bottom: 1,
+                      right: 1,
+                      child: DiamondDot(size: 10, color: ink.lime),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
       ),
     );
   }
@@ -1612,9 +1611,8 @@ class _AiBar extends StatelessWidget {
               label: 'OK \u2014 review before saving',
               child: PressScale(
                 key: const ValueKey('ai-send-button'),
-                onTap: state._busy
-                    ? null
-                    : () => state._submit(state._typed.text),
+                onTap:
+                    state._busy ? null : () => state._submit(state._typed.text),
                 // Typing morph: quiet cream circle while empty,
                 // springs to a bigger orange circle with text;
                 // keystroke tick gives a tiny spongy pop.
@@ -1642,9 +1640,8 @@ class _AiBar extends StatelessWidget {
                             curve: Curves.easeOutCubic,
                             child: AppIcon(Icons.arrow_upward,
                                 size: 25,
-                                color: text.isEmpty
-                                    ? ink.textFaint
-                                    : ink.onLime),
+                                color:
+                                    text.isEmpty ? ink.textFaint : ink.onLime),
                           ),
                   ),
                 ),
@@ -1709,7 +1706,8 @@ class _AiBar extends StatelessWidget {
             ),
             const SizedBox(height: DTSpacing.sm),
             Text(
-                'Nothing is saved until you tap Save. Back returns to your writing.'.tr,
+                'Nothing is saved until you tap Save. Back returns to your writing.'
+                    .tr,
                 style: theme.textTheme.bodySmall),
             for (var i = 0; i < drafts.length; i++)
               FadeUp(

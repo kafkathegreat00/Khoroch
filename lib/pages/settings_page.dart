@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../services/groq.dart';
+import 'privacy_page.dart';
+import 'terms_page.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
@@ -133,11 +135,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: question,
-                    decoration: InputDecoration(
-                        hintText: 'e.g. My first school name?'),
+                    decoration:
+                        InputDecoration(hintText: 'e.g. My first school name?'),
                   ),
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Answer'.tr, style: Theme.of(context).textTheme.labelLarge),
+                  Text('Answer'.tr,
+                      style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: answer,
@@ -290,21 +293,22 @@ class _SettingsPageState extends State<SettingsPage> {
               Text('Used on the lock screen if you forget your PIN.'.tr,
                   style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: DTSpacing.md),
-              Text('Question'.tr, style: Theme.of(context).textTheme.labelLarge),
+              Text('Question'.tr,
+                  style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: DTSpacing.sm),
               TextField(
                 controller: question,
                 autofocus: true,
-                decoration: InputDecoration(
-                    hintText: 'e.g. My first school name?'),
+                decoration:
+                    InputDecoration(hintText: 'e.g. My first school name?'),
               ),
               const SizedBox(height: DTSpacing.xl),
               Text('Answer'.tr, style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: DTSpacing.sm),
               TextField(
                 controller: answer,
-                decoration: InputDecoration(
-                    hintText: 'Only you should know this'.tr),
+                decoration:
+                    InputDecoration(hintText: 'Only you should know this'.tr),
               ),
               if (error != null) ...[
                 const SizedBox(height: DTSpacing.md),
@@ -331,7 +335,8 @@ class _SettingsPageState extends State<SettingsPage> {
               onPressed: () {
                 if (question.text.trim().isEmpty ||
                     answer.text.trim().isEmpty) {
-                  setLocal(() => error = 'Add a security question and answer.'.tr);
+                  setLocal(
+                      () => error = 'Add a security question and answer.'.tr);
                 } else {
                   Navigator.of(context).pop(true);
                 }
@@ -384,7 +389,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             right: -6,
                             bottom: -6,
                             child: PressScale(
-                              onTap: () => showProfilePicCustomizer(context, store),
+                              onTap: () =>
+                                  showProfilePicCustomizer(context, store),
                               child: Container(
                                 key: const ValueKey('profile-pencil'),
                                 width: 30,
@@ -488,7 +494,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: DTSpacing.sm),
                   Text(
-                    'Type messy Bangla on Home and the AI organises it. Works offline without a key; a free Groq key makes it smarter. The key stays on this phone only.'.tr,
+                    'Type messy Bangla on Home and the AI organises it. Works offline without a key; a free Groq key makes it smarter. The key stays on this phone only.'
+                        .tr,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
@@ -590,8 +597,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: DTSpacing.sm),
                   Text(
                     store.pinSet
-                        ? 'PIN is on. It locks when you open the app, and again after the app stays in the background for the time below. While you are using the app, it stays unlocked.'.tr
-                        : 'Set a 4-digit PIN. It will lock when you open the app, and again after the app stays in the background for the time below.'.tr,
+                        ? 'PIN is on. It locks when you open the app, and again after the app stays in the background for the time below. While you are using the app, it stays unlocked.'
+                            .tr
+                        : 'Set a 4-digit PIN. It will lock when you open the app, and again after the app stays in the background for the time below.'
+                            .tr,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
@@ -644,7 +653,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   Text('Your data'.tr, style: theme.textTheme.titleLarge),
                   const SizedBox(height: DTSpacing.sm),
                   Text(
-                    '${store.expenses.length} expenses · ${store.debts.length} debts. Everything lives on this phone.',
+                    '${store.expenses.length} expenses · ${store.debts.length} debts. Everything lives on this phone.'
+                        .tr,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
@@ -658,6 +668,22 @@ class _SettingsPageState extends State<SettingsPage> {
                           ClipboardData(text: store.exportCsv()));
                       _snack('CSV copied — paste it anywhere'.tr);
                     },
+                  ),
+                  const SizedBox(height: DTSpacing.md),
+                  _rowButton(
+                    context,
+                    Icons.privacy_tip_outlined,
+                    'Privacy Policy'.tr,
+                    () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PrivacyPage())),
+                  ),
+                  const SizedBox(height: DTSpacing.md),
+                  _rowButton(
+                    context,
+                    Icons.description_outlined,
+                    'Terms & Conditions'.tr,
+                    () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const TermsPage())),
                   ),
                   const SizedBox(height: DTSpacing.md),
                   _rowButton(
@@ -688,47 +714,50 @@ class _SettingsPageState extends State<SettingsPage> {
                         style: theme.textTheme.titleMedium
                             ?.copyWith(color: ink.textMuted)),
                   ),
-                  Container(
+                  PressScale(
                     key: const ValueKey('credit-card'),
-                    margin:
-                        const EdgeInsets.fromLTRB(K.margin, 0, K.margin, 0),
-                    padding: const EdgeInsets.all(K.s20),
-                    decoration: BoxDecoration(
-                      color: ink.forest,
-                      borderRadius:
-                          BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
-                      boxShadow: DTElevation.hero,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        ClipRRect(
-                          key: const ValueKey('credit-photo'),
-                          borderRadius: BorderRadius.circular(DTRadius.lg),
-                          child: Image.memory(
-                            base64Decode(creditPhotoBase64),
-                            width: 92,
-                            height: 92,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        const SizedBox(width: K.s16),
-                        Expanded(
-                          child: SizedBox(
-                            key: const ValueKey('credit-name'),
-                            height: 92,
-                            child: FittedBox(
-                              // Name fills the photo's height —
-                              // two stacked lines, nothing else.
-                              fit: BoxFit.fill,
-                              alignment: Alignment.centerLeft,
-                              child: Text('Naimur\nRahman',
-                                  style: DTTypography.display(ink.onForest,
-                                      size: 44)),
+                    onTap: () => openExternalUrl(context, creatorFacebookUrl),
+                    child: Container(
+                      margin:
+                          const EdgeInsets.fromLTRB(K.margin, 0, K.margin, 0),
+                      padding: const EdgeInsets.all(K.s20),
+                      decoration: BoxDecoration(
+                        color: ink.forest,
+                        borderRadius:
+                            BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
+                        boxShadow: DTElevation.hero,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          ClipRRect(
+                            key: const ValueKey('credit-photo'),
+                            borderRadius: BorderRadius.circular(DTRadius.lg),
+                            child: Image.memory(
+                              base64Decode(creditPhotoBase64),
+                              width: 92,
+                              height: 92,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: K.s16),
+                          Expanded(
+                            child: SizedBox(
+                              key: const ValueKey('credit-name'),
+                              height: 92,
+                              child: FittedBox(
+                                // Name fills the photo's height —
+                                // two stacked lines, nothing else.
+                                fit: BoxFit.fill,
+                                alignment: Alignment.centerLeft,
+                                child: Text('Naimur\nRahman',
+                                    style: DTTypography.display(ink.onForest,
+                                        size: 44)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

@@ -226,7 +226,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('home header: BAKSHO wide, avatar-aligned, no greeting',
+  testWidgets('home header: BAKSHO natural width, avatar-aligned, no greeting',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -244,9 +244,12 @@ void main() {
     final word = tester.getRect(find.byKey(const ValueKey('home-wordmark')));
     final avatar =
         tester.getRect(find.byKey(const ValueKey('profile-avatar-customize')));
-    expect(word.height, closeTo(avatar.height, 1));
-    expect(word.top, closeTo(avatar.top, 1));
-    expect(word.width, greaterThan(200));
+    // v10.3.4: natural width/letter spacing, not stretched
+    // across the screen; height stays in the avatar row.
+    expect(word.height, closeTo(avatar.height, 6));
+    expect(word.width, greaterThan(100));
+    expect(word.width, lessThan(280));
+    expect(word.right, lessThan(avatar.left - 40));
     expect(word.left, lessThan(avatar.left));
     // Greeting removed (v10.3.1).
     expect(find.byKey(const ValueKey('home-greeting')), findsNothing);

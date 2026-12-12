@@ -13,6 +13,27 @@ import '../theme/tokens.dart';
 import 'app_icons.dart';
 import 'motion.dart';
 
+/// Creator contact (v10.3.4, Salman): credit card tap and
+/// Privacy Policy contact open this Facebook link.
+const creatorFacebookUrl = 'https://www.facebook.com/share/1CbeVWmmL9/';
+
+/// Opens [url] in the browser/Facebook app via a native
+/// ACTION_VIEW intent — no url_launcher plugin (plugin lint
+/// broke CI before, see image_picker #153).
+Future<void> openExternalUrl(BuildContext context, String url) async {
+  const channel = MethodChannel('khoroch/open_url');
+  try {
+    final ok = await channel.invokeMethod<bool>('open', {'url': url});
+    if (ok != true && context.mounted) {
+      showBakshoToast(context, 'Could not open the link'.tr);
+    }
+  } catch (_) {
+    if (context.mounted) {
+      showBakshoToast(context, 'Could not open the link'.tr);
+    }
+  }
+}
+
 /// In-app toast (v10.3.1, Salman): NEVER stuck. Root cause of
 /// stuck banners was SnackBar actions defaulting to persistent.
 /// Every toast here: persist:false, auto-dismisses in a few
@@ -281,7 +302,9 @@ class ExpenseRow extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          expense.note.isEmpty ? category.label.tr : expense.note,
+                          expense.note.isEmpty
+                              ? category.label.tr
+                              : expense.note,
                           style: theme.textTheme.titleMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -577,7 +600,8 @@ class CalendarMonth extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('${months[month.month - 1].tr} ${L10n.digits('${month.year}')}',
+              child: Text(
+                  '${months[month.month - 1].tr} ${L10n.digits('${month.year}')}',
                   style: theme.textTheme.titleLarge),
             ),
             IconButton(
@@ -597,8 +621,8 @@ class CalendarMonth extends StatelessWidget {
           children: [
             for (final d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
               Expanded(
-                child:
-                    Center(child: Text(d.tr, style: theme.textTheme.labelMedium)),
+                child: Center(
+                    child: Text(d.tr, style: theme.textTheme.labelMedium)),
               ),
           ],
         ),
@@ -644,42 +668,42 @@ class CalendarMonth extends StatelessWidget {
         duration: K.fast,
         curve: Curves.easeOutCubic,
         child: AnimatedContainer(
-        duration: K.fast,
-        curve: Curves.easeOutCubic,
-        margin: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? ink.forest
-              : total > 0
-                  ? ink.surface2
-                  : DTColorTokens.transparent,
-          borderRadius: BorderRadius.circular(DTRadius.sm),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '${day.day}',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: isSelected
-                    ? ink.onForest
-                    : isToday
-                        ? ink.lime
-                        : ink.text,
-                fontWeight: isToday ? FontWeight.w900 : null,
+          duration: K.fast,
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? ink.forest
+                : total > 0
+                    ? ink.surface2
+                    : DTColorTokens.transparent,
+            borderRadius: BorderRadius.circular(DTRadius.sm),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${day.day}',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: isSelected
+                      ? ink.onForest
+                      : isToday
+                          ? ink.lime
+                          : ink.text,
+                  fontWeight: isToday ? FontWeight.w900 : null,
+                ),
               ),
-            ),
-            Text(
-              total > 0 ? '${total.round()}' : '',
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: DTFontSize.micro,
-                color: isSelected ? ink.lime : ink.textMuted,
+              Text(
+                total > 0 ? '${total.round()}' : '',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: DTFontSize.micro,
+                  color: isSelected ? ink.lime : ink.textMuted,
+                ),
+                maxLines: 1,
+                softWrap: false,
               ),
-              maxLines: 1,
-              softWrap: false,
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );

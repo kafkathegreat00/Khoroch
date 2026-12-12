@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   test('version + wordmark font token', () {
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 10.3.3+30'));
+        contains('version: 10.3.4+31'));
     final tokens = File('lib/theme/design_tokens.dart').readAsStringSync();
     expect(tokens.contains('GoogleFonts.baloo2'), isTrue);
     expect(tokens.contains('static TextStyle wordmark'), isTrue);
@@ -31,7 +31,8 @@ void main() {
     expect(settings.contains('Where every taka'), isFalse);
   });
 
-  testWidgets('credit card: Created by above, photo + name only, '
+  testWidgets(
+      'credit card: Created by above, photo + name only, '
       'name matches photo height', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -127,7 +128,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('splash orange clean, no credit/tagline; icon files; no app pattern', () {
+  test('splash orange clean, no credit/tagline; icon files; no app pattern',
+      () {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main.contains('backgroundColor: ink.lime'), isTrue);
     expect(main.contains("'BAK\\nSHO'"), isTrue);

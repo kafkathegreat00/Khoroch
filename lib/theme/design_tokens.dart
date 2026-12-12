@@ -425,10 +425,11 @@ TextStyle _fb(TextStyle s) => L10n.bn
     ? GoogleFonts.hindSiliguri(
         color: s.color,
         fontSize: s.fontSize,
-        fontWeight:
-            (s.fontSize ?? 0) >= 28 ? FontWeight.w700 : s.fontWeight,
+        fontWeight: (s.fontSize ?? 0) >= 28 ? FontWeight.w700 : s.fontWeight,
         letterSpacing: s.letterSpacing,
-        height: s.height,
+        // Bangla glyphs (matra/diacritics) clip at the tight
+        // display heights (1.02-1.08) — floor the line height.
+        height: s.height == null ? null : (s.height! < 1.32 ? 1.32 : s.height),
         fontFeatures: s.fontFeatures,
         fontStyle: s.fontStyle,
       )

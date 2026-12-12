@@ -77,7 +77,10 @@ class L10n {
       RegExp(r'^Type an expense on Home and file it under (.+)\.$'),
       (m) => 'হোমে একটি খরচ লিখুন এবং ${m[1]}-এ রাখুন।'
     ),
-    (RegExp(r'^Budget set: (.+)$'), (m) => 'বাজেট নির্ধারণ করা হয়েছে: ${m[1]}'),
+    (
+      RegExp(r'^Budget set: (.+)$'),
+      (m) => 'বাজেট নির্ধারণ করা হয়েছে: ${m[1]}'
+    ),
     (RegExp(r'^Limit set: (.+)$'), (m) => 'সীমা নির্ধারণ করা হয়েছে: ${m[1]}'),
     (
       RegExp(r'^Remaining after this: (.+)$'),
@@ -87,8 +90,14 @@ class L10n {
       RegExp(r'^Enter an amount up to (.+)\.$'),
       (m) => '${m[1]} পর্যন্ত একটি পরিমাণ লিখুন।'
     ),
-    (RegExp(r'^(.+) owes you (.+)$'), (m) => '${m[1]}-এর কাছে আপনার পাওনা ${m[2]}'),
-    (RegExp(r'^You owe (.+) (.+)$'), (m) => '${m[1]}-এর কাছে আপনার দেনা ${m[2]}'),
+    (
+      RegExp(r'^(.+) owes you (.+)$'),
+      (m) => '${m[1]}-এর কাছে আপনার পাওনা ${m[2]}'
+    ),
+    (
+      RegExp(r'^You owe (.+) (.+)$'),
+      (m) => '${m[1]}-এর কাছে আপনার দেনা ${m[2]}'
+    ),
     (RegExp(r'^Settled with (.+)$'), (m) => '${m[1]}-এর সঙ্গে হিসাব মিটেছে'),
     (RegExp(r'^Income \+(.+) this month$'), (m) => 'এই মাসে আয় +${m[1]}'),
     (RegExp(r'^(.+) left of budget$'), (m) => 'বাজেটের ${m[1]} বাকি'),
@@ -111,8 +120,10 @@ class L10n {
       (m) => '${m[1]} সেকেন্ডের জন্য লক করা হয়েছে — অনেকবার ভুল চেষ্টা হয়েছে।'
     ),
     (
-      RegExp(r'^Over by (.+) — keep the next (\d+) days light and you are back on track\.$'),
-      (m) => '${m[1]} বেশি খরচ হয়েছে — আগামী ${m[2]} দিন হালকা রাখুন, তাহলেই আবার ঠিক পথে ফিরবেন।'
+      RegExp(
+          r'^Over by (.+) — keep the next (\d+) days light and you are back on track\.$'),
+      (m) =>
+          '${m[1]} বেশি খরচ হয়েছে — আগামী ${m[2]} দিন হালকা রাখুন, তাহলেই আবার ঠিক পথে ফিরবেন।'
     ),
     (
       RegExp(r'^Over by (.+)\. Essentials only for (\d+) days\.$'),
@@ -126,21 +137,16 @@ class L10n {
       RegExp(r'^Transfer (.+) → (.+) · not counted as spending$'),
       (m) => 'স্থানান্তর ${m[1]} → ${m[2]} · খরচ হিসেবে ধরা হয় না'
     ),
-    (
-      RegExp(r'^\+(\d+)% vs last month$'),
-      (m) => 'গত মাসের তুলনায় +${m[1]}%'
-    ),
-    (
-      RegExp(r'^−(\d+)% vs last month$'),
-      (m) => 'গত মাসের তুলনায় −${m[1]}%'
-    ),
+    (RegExp(r'^\+(\d+)% vs last month$'), (m) => 'গত মাসের তুলনায় +${m[1]}%'),
+    (RegExp(r'^−(\d+)% vs last month$'), (m) => 'গত মাসের তুলনায় −${m[1]}%'),
     (
       RegExp(r'^Move (.+) aside first\. Six months: (.+)\.$'),
       (m) => 'প্রথমে ${m[1]} আলাদা করে রাখুন। ছয় মাসে: ${m[2]}।'
     ),
     (
       RegExp(r'^(\d+) times, about (.+) each\. Cutting it saves (.+)/month\.$'),
-      (m) => '${m[1]}বার, প্রতিবার প্রায় ${m[2]}। কমালে মাসে ${m[3]} সাশ্রয় হবে।'
+      (m) =>
+          '${m[1]}বার, প্রতিবার প্রায় ${m[2]}। কমালে মাসে ${m[3]} সাশ্রয় হবে।'
     ),
     (
       RegExp(r'^(.+) — plan big purchases ahead\.$'),
@@ -167,17 +173,33 @@ class L10n {
       (m) => 'মাসের চেয়ে দ্রুত খরচ হচ্ছে — ${m[1]} বাকি।'
     ),
     (RegExp(r'^Saved: (.+)$'), (m) => 'সংরক্ষিত: ${m[1]}'),
-    (RegExp(r'^(\d+) expenses · (\d+) debts\. Everything lives on this phone\.$'),
-        (m) => '${m[1]}টি খরচ · ${m[2]}টি ঋণ। সবকিছু এই ফোনেই থাকে।'),
-    (RegExp(r'^(Received|Paid) (.+) · (.+) left with (.+)$'),
-        (m) => '${m[1] == 'Received' ? 'গৃহীত' : 'পরিশোধিত'} ${m[2]} · ${m[4]}-এর কাছে ${m[3]} বাকি'),
-    (RegExp(r'^(.+) owes you (.+)\. Enter how much you received — full or a part:$'),
-        (m) => '${m[1]}-এর কাছে আপনার পাওনা ${m[2]}। কত পেয়েছেন লিখুন — সম্পূর্ণ বা আংশিক:'),
-    (RegExp(r'^You owe (.+) (.+)\. Enter how much you paid — full or a part:$'),
-        (m) => '${m[1]}-এর কাছে আপনার দেনা ${m[2]}। কত পরিশোধ করেছেন লিখুন — সম্পূর্ণ বা আংশিক:'),
+    (
+      RegExp(
+          r'^(\d+) expenses · (\d+) debts\. Everything lives on this phone\.$'),
+      (m) => '${m[1]}টি খরচ · ${m[2]}টি ঋণ। সবকিছু এই ফোনেই থাকে।'
+    ),
+    (
+      RegExp(r'^(Received|Paid) (.+) · (.+) left with (.+)$'),
+      (m) =>
+          '${m[1] == 'Received' ? 'গৃহীত' : 'পরিশোধিত'} ${m[2]} · ${m[4]}-এর কাছে ${m[3]} বাকি'
+    ),
+    (
+      RegExp(
+          r'^(.+) owes you (.+)\. Enter how much you received — full or a part:$'),
+      (m) =>
+          '${m[1]}-এর কাছে আপনার পাওনা ${m[2]}। কত পেয়েছেন লিখুন — সম্পূর্ণ বা আংশিক:'
+    ),
+    (
+      RegExp(
+          r'^You owe (.+) (.+)\. Enter how much you paid — full or a part:$'),
+      (m) =>
+          '${m[1]}-এর কাছে আপনার দেনা ${m[2]}। কত পরিশোধ করেছেন লিখুন — সম্পূর্ণ বা আংশিক:'
+    ),
     (RegExp(r'^Works · (.+)$'), (m) => 'কাজ করছে · ${m[1]}'),
-    (RegExp(r'^Month (\d+)/(\d+) · (\d+) expenses total$'),
-        (m) => 'মাস ${m[1]}/${m[2]} · মোট ${m[3]}টি খরচ'),
+    (
+      RegExp(r'^Month (\d+)/(\d+) · (\d+) expenses total$'),
+      (m) => 'মাস ${m[1]}/${m[2]} · মোট ${m[3]}টি খরচ'
+    ),
   ];
 
   static const _bn = <String, String>{
@@ -296,6 +318,13 @@ class L10n {
     'Type "Rahim 500 taka dhar nilo" on Home, or add one here.':
         'হোমে লিখুন "রহিম ৫০০ টাকা ধার নিল", অথবা এখানে যোগ করুন।',
     'Settled': 'পরিশোধিত',
+    'Open debts': 'বকেয়া ঋণ',
+    'owes you': 'আপনার কাছে ঋণী',
+    'you owe': 'আপনার দেনা',
+    'Received (৳)': 'গৃহীত (৳)',
+    'Paid (৳)': 'পরিশোধিত (৳)',
+    'e.g. Rahim': 'যেমন: রহিম',
+    'e.g. Lunch money': 'যেমন: দুপুরের খাবারের টাকা',
     'Partial settlement': 'আংশিক পরিশোধ',
     'Pay part': 'আংশিক পরিশোধ করুন',
     'Receive part': 'আংশিক গ্রহণ করুন',
@@ -397,6 +426,44 @@ class L10n {
     'Replay the intro': 'ভূমিকা আবার দেখুন',
     'Intro will show on next open': 'পরেরবার খুললে ভূমিকা দেখা যাবে',
     'Created by': 'তৈরি করেছেন',
+    'Privacy Policy': 'গোপনীয়তা নীতি',
+    'Terms & Conditions': 'শর্তাবলি',
+    'Using Baksho': 'বাকশো ব্যবহার',
+    'Baksho is a personal expense and debt tracker. By using it, you agree to these terms. It is made for your own money records, not for banking or business accounting.':
+        'বাকশো একটি ব্যক্তিগত খরচ ও ঋণ হিসাব রাখার অ্যাপ। এটি ব্যবহার করে আপনি এই শর্তাবলিতে সম্মত হচ্ছেন। এটি আপনার নিজের অর্থের হিসাবের জন্য তৈরি, ব্যাংকিং বা ব্যবসায়িক হিসাবের জন্য নয়।',
+    'Your records, your responsibility': 'আপনার হিসাব, আপনার দায়িত্ব',
+    'Your data lives only on this phone. Please check entries before saving, keep your PIN and security answer safe, and export a CSV copy if you want a backup. Deleting the app deletes its data.':
+        'আপনার তথ্য শুধু এই ফোনেই থাকে। সংরক্ষণের আগে এন্ট্রি যাচাই করুন, পিন ও নিরাপত্তা প্রশ্নের উত্তর নিরাপদে রাখুন, এবং ব্যাকআপ চাইলে CSV অনুলিপি রপ্তানি করুন। অ্যাপ মুছে ফেললে এর তথ্যও মুছে যাবে।',
+    'AI entries and suggestions can make mistakes and are not financial advice. Always review amounts, categories and dates before you save or act on them.':
+        'এআই এন্ট্রি ও পরামর্শে ভুল হতে পারে এবং এগুলো আর্থিক পরামর্শ নয়। সংরক্ষণ বা পদক্ষেপ নেওয়ার আগে সবসময় পরিমাণ, বিভাগ ও তারিখ যাচাই করুন।',
+    'Third-party AI service': 'তৃতীয় পক্ষের এআই সেবা',
+    'If you add your own Groq API key, your use of that service is also under Groq\'s own terms. Your key stays on this phone; keep it private.':
+        'আপনি নিজের Groq API কী যোগ করলে, ওই সেবা ব্যবহারে Groq-এর নিজস্ব শর্তও প্রযোজ্য হবে। আপনার কী এই ফোনেই থাকে; এটি গোপন রাখুন।',
+    'No warranty': 'কোনো ওয়ারেন্টি নেই',
+    'Baksho is provided as it is, without warranty. The creator is not liable for lost data or decisions made from the app\'s records or suggestions.':
+        'বাকশো যেমন আছে তেমনই দেওয়া হচ্ছে, কোনো ওয়ারেন্টি ছাড়া। হারানো তথ্য বা অ্যাপের হিসাব ও পরামর্শ থেকে নেওয়া সিদ্ধান্তের জন্য নির্মাতা দায়ী নন।',
+    'Changes': 'পরিবর্তন',
+    'These terms and the app may change in future updates. Continuing to use Baksho after an update means you accept the updated terms.':
+        'ভবিষ্যৎ আপডেটে এই শর্তাবলি ও অ্যাপ পরিবর্তিত হতে পারে। আপডেটের পর বাকশো ব্যবহার চালিয়ে গেলে আপনি হালনাগাদ শর্ত মেনে নিয়েছেন বলে ধরা হবে।',
+    'Questions about these terms? Message the creator on Facebook.':
+        'এই শর্তাবলি নিয়ে প্রশ্ন আছে? ফেসবুকে নির্মাতাকে বার্তা পাঠান।',
+    'Contact on Facebook': 'ফেসবুকে যোগাযোগ করুন',
+    'Could not open the link': 'লিংকটি খোলা যায়নি',
+    'Your data stays on your phone': 'আপনার তথ্য আপনার ফোনেই থাকে',
+    'Expenses, debts, budget, categories and settings are stored only on this device. Baksho has no account and no server, so your money data is never uploaded to us. Deleting the app deletes its data from the phone.':
+        'খরচ, ঋণ, বাজেট, বিভাগ ও সেটিংস শুধু এই ডিভাইসেই সংরক্ষিত থাকে। বাকশোর কোনো অ্যাকাউন্ট বা সার্ভার নেই, তাই আপনার অর্থের তথ্য কখনো আমাদের কাছে আপলোড হয় না। অ্যাপ মুছে ফেললে ফোন থেকে এর তথ্যও মুছে যাবে।',
+    'AI features and your Groq key': 'এআই ফিচার ও আপনার Groq কী',
+    'If you add a Groq API key, the text you type for the AI is sent to Groq only to organise it into entries and suggestions. Your key is stored only on this phone and is never shared with us. Without a key, Baksho uses its offline parser and sends nothing.':
+        'আপনি Groq API কী যোগ করলে, এআইয়ের জন্য লেখা আপনার লেখা শুধু এন্ট্রি ও পরামর্শে সাজানোর জন্য Groq-এর কাছে পাঠানো হয়। আপনার কী শুধু এই ফোনেই সংরক্ষিত থাকে এবং কখনো আমাদের সঙ্গে ভাগ করা হয় না। কী ছাড়া বাকশো অফলাইন পার্সার ব্যবহার করে এবং কিছুই পাঠায় না।',
+    'No tracking': 'কোনো ট্র্যাকিং নেই',
+    'Baksho has no ads, no analytics and no tracking, and your data is never sold or shared for marketing.':
+        'বাকশোতে কোনো বিজ্ঞাপন, অ্যানালিটিক্স বা ট্র্যাকিং নেই, এবং আপনার তথ্য কখনো বিক্রি বা বিপণনের জন্য ভাগ করা হয় না।',
+    'Photos and widget': 'ছবি ও উইজেট',
+    'A profile photo is read only when you choose one, and it stays on this phone. The launcher widget only shows your totals on your own home screen.':
+        'প্রোফাইল ছবি শুধু আপনি বেছে নিলেই পড়া হয়, এবং তা এই ফোনেই থাকে। লঞ্চার উইজেট শুধু আপনার নিজের হোম স্ক্রিনে আপনার মোট হিসাব দেখায়।',
+    'Contact': 'যোগাযোগ',
+    'Questions about privacy? Message the creator on Facebook.':
+        'গোপনীয়তা নিয়ে প্রশ্ন আছে? ফেসবুকে নির্মাতাকে বার্তা পাঠান।',
     // PIN / lock
     'Baksho locked': 'বাকশো লক করা আছে',
     'Enter PIN to unlock': 'খুলতে পিন দিন',
@@ -421,8 +488,7 @@ class L10n {
     'PIN removed — the app will not lock.':
         'পিন সরানো হয়েছে — অ্যাপ আর লক হবে না।',
     'Security question': 'নিরাপত্তা প্রশ্ন',
-    'Security question (for forgot PIN)':
-        'নিরাপত্তা প্রশ্ন (পিন ভুলে গেলে)',
+    'Security question (for forgot PIN)': 'নিরাপত্তা প্রশ্ন (পিন ভুলে গেলে)',
     'Question': 'প্রশ্ন',
     'Answer': 'উত্তর',
     'Your answer': 'আপনার উত্তর',
@@ -447,8 +513,7 @@ class L10n {
     'Baksho · by Naimur Rahman': 'বাকশো · নাইমুর রহমান',
     'Shown in Settings. Change it anytime.':
         'সেটিংসে দেখা যাবে। যেকোনো সময় পরিবর্তন করুন।',
-    'Monthly income / limit (৳, optional)':
-        'মাসিক আয় / সীমা (৳, ঐচ্ছিক)',
+    'Monthly income / limit (৳, optional)': 'মাসিক আয় / সীমা (৳, ঐচ্ছিক)',
     'Wallets: Cash, bKash, Nagad and more are ready in the app.':
         'ওয়ালেট: নগদ, বিকাশ, নগদসহ আরও অনেক কিছু অ্যাপে প্রস্তুত আছে।',
     'Do it': 'করুন',

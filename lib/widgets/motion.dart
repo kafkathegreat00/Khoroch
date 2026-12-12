@@ -7,6 +7,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
+import '../services/l10n.dart';
 import '../theme/tokens.dart';
 
 bool reducedMotion(BuildContext context) =>
@@ -248,14 +249,16 @@ class AnimatedTaka extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           for (var i = 0; i < text.length; i++)
-            if (RegExp(r'[0-9]').hasMatch(text[i]))
+            if (RegExp(r'[0-9০-৯]').hasMatch(text[i]))
               _RollingDigit(
                 // Key by position from the right so units stay units
                 // when the number grows a digit.
                 key: ValueKey('digit-${text.length - i}'),
                 digit: text[i],
                 style: s,
-                height: size * 1.08,
+                // Bangla digits need a taller slot or the
+                // top of the glyph clips (v10.3.4).
+                height: size * (L10n.bn ? 1.38 : 1.08),
               )
             else
               Text(text[i], style: s, maxLines: 1, softWrap: false),

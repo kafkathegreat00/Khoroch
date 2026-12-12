@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
@@ -95,6 +96,22 @@ class MainActivity : FlutterActivity() {
                         pendingResult = result
                         val intent = Intent(Intent.ACTION_PICK).apply { type = "image/*" }
                         startActivityForResult(intent, PICK_REQUEST)
+                    }
+                } else {
+                    result.notImplemented()
+                }
+            }
+        // Credit card / privacy contact: open a web link in
+        // the browser or Facebook app, no url_launcher plugin.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "khoroch/open_url")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "open") {
+                    val url = call.argument<String>("url")
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
                     }
                 } else {
                     result.notImplemented()

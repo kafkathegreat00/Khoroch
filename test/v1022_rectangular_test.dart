@@ -64,9 +64,9 @@ void main() {
 
   test('v10.3.3 version in pubspec, no version in credit card', () {
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 10.3.3+30'));
+        contains('version: 10.3.4+31'));
     final s = File('lib/pages/settings_page.dart').readAsStringSync();
-    expect(s.contains("Text('v10.3.3'"), isFalse);
+    expect(s.contains("Text('v10.3.4'"), isFalse);
     expect(s.contains("Text('v10.3.2'"), isFalse);
   });
 

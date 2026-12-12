@@ -83,14 +83,16 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
         'Daily limit'.tr,
         left > 0
             ? '${taka(left)} left, $daysLeft days. Weekly limit ${taka(left / daysLeft * 7)}.'
-            : 'Over by ${taka(-left)}. Essentials only for $daysLeft days.',
-        left > 0 ? '${taka(left / daysLeft)}/day' : taka(left),
+                .tr
+            : 'Over by ${taka(-left)}. Essentials only for $daysLeft days.'.tr,
+        left > 0 ? '${taka(left / daysLeft)}/day'.tr : taka(left),
       ));
     } else {
       out.add(_Suggestion(
         Icons.flag_outlined,
         'Set a monthly budget first'.tr,
-        'Spent ${taka(spent)} so far. Start around ${taka(spent / now.day * daysInMonth)}.',
+        'Spent ${taka(spent)} so far. Start around ${taka(spent / now.day * daysInMonth)}.'
+            .tr,
       ));
     }
 
@@ -99,7 +101,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       out.add(_Suggestion(
         Icons.savings_outlined,
         'Save 20% of income'.tr,
-        'Move ${taka(save)} aside first. Six months: ${taka(save * 6)}.',
+        'Move ${taka(save)} aside first. Six months: ${taka(save * 6)}.'.tr,
         taka(save),
       ));
     }
@@ -109,8 +111,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final r = recurring.first;
       out.add(_Suggestion(
         Icons.repeat,
-        'Repeating: ${r.note}',
-        '${r.count} times, about ${taka(r.typical)} each. Cutting it saves ${taka(r.typical * 4)}/month.',
+        'Repeating: ${r.note}'.tr,
+        '${r.count} times, about ${taka(r.typical)} each. Cutting it saves ${taka(r.typical * 4)}/month.'
+            .tr,
       ));
     }
 
@@ -118,8 +121,8 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
     if (biggest != null && biggest.amount > spent * 0.25) {
       out.add(_Suggestion(
         Icons.warning_amber_outlined,
-        'One big expense: ${biggest.note}',
-        '${taka(biggest.amount)} — plan big purchases ahead.',
+        'One big expense: ${biggest.note}'.tr,
+        '${taka(biggest.amount)} — plan big purchases ahead.'.tr,
         taka(biggest.amount),
       ));
     }
@@ -141,7 +144,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       preferredModel: store.groqModel.isEmpty ? null : store.groqModel,
       onModelUsed: (m) => store.setGroqModel(m),
     ).chatJson(
-      'You are a practical money coach for a Bangladeshi student. Reply ONLY JSON {"suggestions": "text"} with concrete suggestions in simple English only: where spending is high, what to cut and by how many taka, daily limit, saving plan. Max 5 short lines, specific taka amounts, no generic lecture.',
+      L10n.bn
+          ? 'You are a practical money coach for a Bangladeshi student. Reply ONLY JSON {"suggestions": "text"} with concrete suggestions in professional Bangla script (বাংলা) only, using Bangla digits (০-৯) for every number and taka amount: where spending is high, what to cut and by how many taka, daily limit, saving plan. Max 5 short lines, specific taka amounts, no English sentences, no generic lecture.'
+          : 'You are a practical money coach for a Bangladeshi student. Reply ONLY JSON {"suggestions": "text"} with concrete suggestions in simple English only: where spending is high, what to cut and by how many taka, daily limit, saving plan. Max 5 short lines, specific taka amounts, no generic lecture.',
       'This month spent ${store.monthSpent.round()} BDT, income ${store.monthIncome.round()} BDT, budget ${store.monthlyBudget.round()} BDT. Categories: $byCat. Today spent ${store.todayTotal.round()} BDT.',
     );
     if (!mounted) return;
@@ -170,9 +175,8 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                   body: 'Suggestions appear here from your real spending.'.tr,
                 )
               : ListView(
-                  padding:
-                      const EdgeInsets.fromLTRB(
-                          K.margin, K.s8, K.margin, DTSpacing.floatingClearance),
+                  padding: const EdgeInsets.fromLTRB(
+                      K.margin, K.s8, K.margin, DTSpacing.floatingClearance),
                   children: [
                     // Super minimal (v10.3.1): one clean list,
                     // no hero card, no badges, no icon tiles,
@@ -261,7 +265,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                     if (_aiText != null) ...[
                       const SizedBox(height: K.s16),
                       FadeUp(
-                        child: Text(_aiText!,
+                        child: Text(L10n.digits(_aiText!),
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(color: ink.textMuted)),
                       ),
