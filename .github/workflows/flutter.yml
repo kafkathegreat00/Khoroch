@@ -36,6 +36,17 @@ jobs:
           mv /tmp/khoroch-lib lib
           mv /tmp/khoroch-pubspec.yaml pubspec.yaml
           mv /tmp/khoroch-test test
+          # Launcher widget: copy native provider + resources into
+          # the scaffold (android/ is generated here, not in repo).
+          if [ -d widget/android ]; then
+            cp -r widget/android/app/src/main/* android/app/src/main/
+            # Icon PNGs are stored as .png.b64 text in the repo
+            # (snapshot push is UTF-8 only) — decode them here.
+            for f in $(find android/app/src/main -name '*.png.b64'); do
+              base64 -d "$f" > "${f%.b64}"
+              rm "$f"
+            done
+          fi
           python3 - <<'PY'
           import pathlib
           p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
@@ -44,12 +55,35 @@ jobs:
           # recogniser query. Internet only (Groq chat for typed AI).
           perms = (
               '    <uses-permission android:name="android.permission.INTERNET"/>\n'
+              '    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n'
           )
           if 'RECORD_AUDIO' not in s:
               s = s.replace('<application', perms + '    <application', 1)
           s = s.replace('android:label="khoroch"', 'android:label="Khoroch"')
+          receiver = (
+              '        <receiver android:name=".KhorochWidgetProvider"'
+              ' android:exported="true" android:label="Khoroch">\n'
+              '            <intent-filter>\n'
+              '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+              '            </intent-filter>\n'
+              '            <meta-data android:name="android.appwidget.provider"'
+              ' android:resource="@xml/khoroch_widget_info" />\n'
+              '        </receiver>\n'
+          )
+          if 'KhorochWidgetProvider' not in s:
+              s = s.replace('</application>', receiver + '    </application>', 1)
           p.write_text(s)
           print(p.read_text())
+          # local_auth needs FragmentActivity, not FlutterActivity.
+          import glob
+          for kt in glob.glob('android/app/src/main/kotlin/**/MainActivity.kt', recursive=True):
+              t = pathlib.Path(kt).read_text()
+              t = t.replace(
+                  'import io.flutter.embedding.android.FlutterActivity',
+                  'import io.flutter.embedding.android.FlutterFragmentActivity')
+              t = t.replace(': FlutterActivity()', ': FlutterFragmentActivity()')
+              pathlib.Path(kt).write_text(t)
+              print(kt, t)
           PY
 
       # Stable signing: same debug keystore every build, so a new
