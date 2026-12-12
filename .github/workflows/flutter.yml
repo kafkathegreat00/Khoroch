@@ -59,10 +59,10 @@ jobs:
           )
           if 'RECORD_AUDIO' not in s:
               s = s.replace('<application', perms + '    <application', 1)
-          s = s.replace('android:label="khoroch"', 'android:label="Khoroch"')
+          s = s.replace('android:label="khoroch"', 'android:label="Baksho"')
           receiver = (
               '        <receiver android:name=".KhorochWidgetProvider"'
-              ' android:exported="true" android:label="Khoroch">\n'
+              ' android:exported="true" android:label="Baksho">\n'
               '            <intent-filter>\n'
               '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
               '            </intent-filter>\n'
