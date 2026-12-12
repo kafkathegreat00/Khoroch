@@ -62,12 +62,12 @@ void main() {
     }
   });
 
-  test('v10.3.2 version in pubspec + settings label', () {
+  test('v10.3.3 version in pubspec, no version in credit card', () {
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 10.3.2+29'));
+        contains('version: 10.3.3+30'));
     final s = File('lib/pages/settings_page.dart').readAsStringSync();
-    expect(s.contains("Text('v10.3.2'"), isTrue);
-    expect(s.contains("Text('v10.3.1'"), isFalse);
+    expect(s.contains("Text('v10.3.3'"), isFalse);
+    expect(s.contains("Text('v10.3.2'"), isFalse);
   });
 
   testWidgets('EmptyState icon box is rectangular rounded, no border',

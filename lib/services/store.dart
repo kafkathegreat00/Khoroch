@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/expense.dart';
+import 'l10n.dart';
 import 'parser.dart';
 
 /// Everything lives on the phone. No account, no bank login —
@@ -18,6 +19,7 @@ class Store extends ChangeNotifier {
   static const _groqModelKey = 'groq_model';
   static const _budgetKey = 'monthly_budget';
   static const _themeKey = 'theme_mode';
+  static const _languageKey = 'app_language';
   static const _nameKey = 'user_name';
   static const _profilePicKey = 'profile_pic_b64';
   static const _profilePicCropKey = 'profile_pic_crop';
@@ -41,6 +43,7 @@ class Store extends ChangeNotifier {
   String groqModel = '';
   double monthlyBudget = 0;
   ThemeMode themeMode = ThemeMode.system;
+  AppLanguage language = AppLanguage.english;
   String userName = 'Salman';
   String profilePicBase64 = '';
   double profilePicScale = 1;
@@ -140,6 +143,10 @@ class Store extends ChangeNotifier {
     securityQuestion = prefs.getString(_secQuestionKey) ?? '';
     _secAnswerHash = prefs.getString(_secAnswerHashKey) ?? '';
     _secAnswerSalt = prefs.getString(_secAnswerSaltKey) ?? '';
+    language = prefs.getString(_languageKey) == 'bangla'
+        ? AppLanguage.bangla
+        : AppLanguage.english;
+    L10n.current = language;
     themeMode = switch (prefs.getString(_themeKey)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -186,7 +193,7 @@ class Store extends ChangeNotifier {
   Future<void> _writeWidgetSummary(SharedPreferences prefs) async {
     final left = monthlyBudget - monthTotal;
     await prefs.setString('widget_label',
-        monthlyBudget > 0 ? 'LEFT TO SPEND' : 'SPENT THIS MONTH');
+        (monthlyBudget > 0 ? 'LEFT TO SPEND' : 'SPENT THIS MONTH').tr);
     await prefs.setString(
         'widget_left', taka(monthlyBudget > 0 ? left : monthSpent));
     await prefs.setString('widget_today', taka(todayTotal));
@@ -479,6 +486,15 @@ class Store extends ChangeNotifier {
   bool verifySecurityAnswer(String answer) =>
       hasSecurityQuestion &&
       _hashPin(normalizeAnswer(answer), _secAnswerSalt) == _secAnswerHash;
+
+  Future<void> setLanguage(AppLanguage lang) async {
+    language = lang;
+    L10n.current = lang;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, lang.name);
+    await _writeWidgetSummary(prefs);
+    notifyListeners();
+  }
 
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode = mode;

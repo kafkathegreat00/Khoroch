@@ -33,7 +33,7 @@ void main() {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main.contains("title: 'Baksho'"), isTrue);
     final pub = File('pubspec.yaml').readAsStringSync();
-    expect(pub.contains('version: 10.3.2+29'), isTrue);
+    expect(pub.contains('version: 10.3.3+30'), isTrue);
     expect(pub.contains('name: khoroch'), isTrue); // installs over
   });
 
@@ -75,7 +75,7 @@ void main() {
     expect(plus.left, greaterThan(0));
     expect(ai.left - plus.right, greaterThanOrEqualTo(8));
     expect(nav.top - ai.bottom, greaterThanOrEqualTo(10));
-    expect(find.text('BAKSHO'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-wordmark')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

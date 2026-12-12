@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 import 'package:printing/printing.dart';
 
 import '../models/expense.dart';
@@ -36,7 +37,7 @@ class StatsPage extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Insights'),
+            title: Text('Insights'.tr),
             actions: [
               // PDF report download/share (Salman).
               PressScale(
@@ -50,7 +51,7 @@ class StatsPage extends StatelessWidget {
                   } catch (_) {
                     if (context.mounted) {
                       showBakshoToast(
-                          context, 'Could not make the PDF — try again');
+                          context, 'Could not make the PDF — try again'.tr);
                     }
                   }
                 },
@@ -103,7 +104,7 @@ class StatsPage extends StatelessWidget {
                               borderRadius: DTShape.badge,
                             ),
                             child: Text(
-                              'THIS MONTH',
+                              'THIS MONTH'.tr,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: ink.onLime,
                                 fontWeight: FontWeight.w800,
@@ -175,10 +176,10 @@ class StatsPage extends StatelessWidget {
                   index: 1,
                   child: EmptyState(
                     icon: Icons.bar_chart_outlined,
-                    title: 'Nothing to chart yet',
+                    title: 'Nothing to chart yet'.tr,
                     body:
-                        'Add a few expenses and your month will draw itself here.',
-                    actionLabel: 'Add an expense',
+                        'Add a few expenses and your month will draw itself here.'.tr,
+                    actionLabel: 'Add an expense'.tr,
                     onAction: onAdd,
                   ),
                 )
@@ -187,7 +188,7 @@ class StatsPage extends StatelessWidget {
                   index: 1,
                   child: Column(
                     children: [
-                      const SectionHeader('Where it went'),
+                      SectionHeader('Where it went'.tr),
                       Container(
                         margin:
                             const EdgeInsets.symmetric(horizontal: K.margin),
@@ -208,7 +209,7 @@ class StatsPage extends StatelessWidget {
                                 if (otherTotal > 0)
                                   (color: ink.surface2, value: otherTotal),
                               ],
-                              centreLabel: 'Total',
+                              centreLabel: 'Total'.tr,
                               centreValue: store.monthTotal,
                             ),
                             const SizedBox(height: K.s20),
@@ -234,7 +235,7 @@ class StatsPage extends StatelessWidget {
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
-                                            store.categoryById(e.key).label,
+                                            store.categoryById(e.key).label.tr,
                                             style: theme.textTheme.titleMedium,
                                           ),
                                         ),
@@ -294,7 +295,7 @@ class StatsPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SectionHeader('Answers'),
+                      SectionHeader('Answers'),
                       Container(
                         margin:
                             const EdgeInsets.symmetric(horizontal: K.margin),
@@ -309,13 +310,13 @@ class StatsPage extends StatelessWidget {
                             _answer(
                               context,
                               Icons.today_outlined,
-                              'Today',
+                              'Today'.tr,
                               taka(store.todayTotal),
                             ),
                             _answer(
                               context,
                               Icons.calendar_month_outlined,
-                              'Daily average',
+                              'Daily average'.tr,
                               taka(store.dailyAverageThisMonth),
                             ),
                             if (store.biggestThisMonth != null)
@@ -328,7 +329,7 @@ class StatsPage extends StatelessWidget {
                             _answer(
                               context,
                               Icons.history_outlined,
-                              'Last month',
+                              'Last month'.tr,
                               taka(store.lastMonthTotal),
                               last: store.recurring.isEmpty,
                             ),

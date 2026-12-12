@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'dart:convert';
+import '../services/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -53,7 +54,7 @@ void showBakshoToast(BuildContext context, String message,
       ),
       action: onUndo == null
           ? null
-          : SnackBarAction(label: 'Undo', onPressed: onUndo),
+          : SnackBarAction(label: 'Undo'.tr, onPressed: onUndo),
     ),
   );
 }
@@ -139,7 +140,7 @@ class _NewBadgeState extends State<NewBadge> {
                 ? const SizedBox.shrink()
                 : Semantics(
                     button: true,
-                    label: 'New feature — tap to dismiss',
+                    label: 'New feature — tap to dismiss'.tr,
                     child: GestureDetector(
                       key: ValueKey('new-badge-${widget.id}'),
                       behavior: HitTestBehavior.opaque,
@@ -163,7 +164,7 @@ class _NewBadgeState extends State<NewBadge> {
                               DiamondDot(size: 5, color: ink.onLime),
                               const SizedBox(width: 4),
                               Text(
-                                'NEW',
+                                'NEW'.tr,
                                 style: Theme.of(context)
                                     .textTheme
                                     .labelSmall
@@ -226,7 +227,7 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(K.margin, K.s24, K.margin, K.s12),
       child: Row(
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          Text(title.tr, style: Theme.of(context).textTheme.titleLarge),
           if (isNew) ...[
             const SizedBox(width: DTSpacing.sm),
             NewBadge(newId ?? 'section-$title'),
@@ -280,7 +281,7 @@ class ExpenseRow extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          expense.note.isEmpty ? category.label : expense.note,
+                          expense.note.isEmpty ? category.label.tr : expense.note,
                           style: theme.textTheme.titleMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -294,7 +295,7 @@ class ExpenseRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${category.label} · ${expense.wallet} · ${dayLabel(expense.date)}',
+                    '${category.label.tr} · ${expense.wallet.tr} · ${dayLabel(expense.date)}',
                     style: theme.textTheme.bodySmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -576,7 +577,7 @@ class CalendarMonth extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('${months[month.month - 1]} ${month.year}',
+              child: Text('${months[month.month - 1].tr} ${L10n.digits('${month.year}')}',
                   style: theme.textTheme.titleLarge),
             ),
             IconButton(
@@ -597,7 +598,7 @@ class CalendarMonth extends StatelessWidget {
             for (final d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
               Expanded(
                 child:
-                    Center(child: Text(d, style: theme.textTheme.labelMedium)),
+                    Center(child: Text(d.tr, style: theme.textTheme.labelMedium)),
               ),
           ],
         ),
@@ -720,9 +721,9 @@ class EmptyState extends StatelessWidget {
             child: AppIcon(icon, size: DTIcon.xl, color: ink.forest),
           ),
           const SizedBox(height: K.s16),
-          Text(title, style: theme.textTheme.headlineMedium),
+          Text(title.tr, style: theme.textTheme.headlineMedium),
           const SizedBox(height: K.s4),
-          Text(body,
+          Text(body.tr,
               style:
                   theme.textTheme.bodyMedium?.copyWith(color: ink.textMuted)),
           if (actionLabel != null && onAction != null) ...[
@@ -737,7 +738,7 @@ class EmptyState extends StatelessWidget {
                     horizontal: DTSpacing.xl, vertical: 14),
               ),
               onPressed: onAction,
-              child: Text(actionLabel!),
+              child: Text(actionLabel!.tr),
             ),
           ],
         ],
@@ -791,11 +792,11 @@ class Segmented<T> extends StatelessWidget {
                   alignment: Alignment.center,
                   // Equal-width segments (Expanded above); label is
                   // ALWAYS one line — FittedBox shrinks long labels
-                  // ('Immediately') instead of wrapping/breaking.
+                  // ('Immediately'.tr) instead of wrapping/breaking.
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      o.label,
+                      o.label.tr,
                       maxLines: 1,
                       softWrap: false,
                       style: theme.textTheme.labelLarge?.copyWith(
@@ -905,7 +906,7 @@ Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
             setLocal(() {});
           } catch (_) {
             if (context.mounted) {
-              showBakshoToast(context, 'Upload failed — try again');
+              showBakshoToast(context, 'Upload failed — try again'.tr);
             }
           }
         }
@@ -918,7 +919,7 @@ Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Profile picture', style: theme.textTheme.titleLarge),
+                Text('Profile picture'.tr, style: theme.textTheme.titleLarge),
                 const SizedBox(height: DTSpacing.lg),
                 Center(
                   child: GestureDetector(
@@ -941,7 +942,7 @@ Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
                   const SizedBox(height: DTSpacing.md),
                   Row(
                     children: [
-                      Text('Zoom', style: theme.textTheme.labelLarge),
+                      Text('Zoom'.tr, style: theme.textTheme.labelLarge),
                       Expanded(
                         child: Slider(
                           key: const ValueKey('profile-crop-zoom'),
@@ -954,7 +955,7 @@ Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
                       ),
                     ],
                   ),
-                  Text('Drag the photo to position it.',
+                  Text('Drag the photo to position it.'.tr,
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: ink.textMuted)),
                 ],
@@ -968,8 +969,8 @@ Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
                     alignment: Alignment.center,
                     child: Text(
                         store.profilePicBase64.isEmpty
-                            ? 'Choose photo'
-                            : 'Change photo',
+                            ? 'Choose photo'.tr
+                            : 'Change photo'.tr,
                         style: theme.textTheme.titleMedium
                             ?.copyWith(color: ink.onLime)),
                   ),
@@ -991,7 +992,7 @@ Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
                                 color: ink.surface2,
                                 borderRadius: DTShape.button),
                             alignment: Alignment.center,
-                            child: Text('Remove',
+                            child: Text('Remove'.tr,
                                 style: theme.textTheme.titleMedium
                                     ?.copyWith(color: ink.danger)),
                           ),
@@ -1011,7 +1012,7 @@ Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
                           decoration: BoxDecoration(
                               color: ink.forest, borderRadius: DTShape.button),
                           alignment: Alignment.center,
-                          child: Text('Save',
+                          child: Text('Save'.tr,
                               style: theme.textTheme.titleMedium
                                   ?.copyWith(color: ink.onForest)),
                         ),

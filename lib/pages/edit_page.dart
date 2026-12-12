@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
@@ -102,12 +103,12 @@ class _EditPageState extends State<EditPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this expense?'),
+        title: Text('Delete this expense?'.tr),
         content: Text('${e.note} · ${taka(e.amount)} · ${dayLabel(e.date)}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+            child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -116,7 +117,7 @@ class _EditPageState extends State<EditPage> {
               shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
+            child: Text('Delete'.tr),
           ),
         ],
       ),
@@ -135,8 +136,8 @@ class _EditPageState extends State<EditPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(editing
-            ? (_isIncome ? 'Edit income' : 'Edit expense')
-            : 'Add money'),
+            ? (_isIncome ? 'Edit income'.tr : 'Edit expense'.tr)
+            : 'Add money'.tr),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
@@ -152,16 +153,16 @@ class _EditPageState extends State<EditPage> {
                 children: [
                   Row(
                     children: [
-                      Text('Type', style: theme.textTheme.labelLarge),
+                      Text('Type'.tr, style: theme.textTheme.labelLarge),
                       const SizedBox(width: DTSpacing.sm),
                       NewBadge('edit-type'),
                     ],
                   ),
                   const SizedBox(height: DTSpacing.sm),
                   Segmented<bool>(
-                    options: const [
-                      (value: false, label: 'Expense'),
-                      (value: true, label: 'Income'),
+                    options: [
+                      (value: false, label: 'Expense'.tr),
+                      (value: true, label: 'Income'.tr),
                     ],
                     selected: _isIncome,
                     onChanged: (v) => setState(() {
@@ -171,7 +172,7 @@ class _EditPageState extends State<EditPage> {
                     }),
                   ),
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Amount', style: theme.textTheme.labelLarge),
+                  Text('Amount'.tr, style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _amount,
@@ -191,7 +192,7 @@ class _EditPageState extends State<EditPage> {
                   Text(
                     store.monthlyBudget > 0
                         ? '${taka(store.monthlyBudget - store.monthTotal)} left of budget'
-                        : 'No budget set yet',
+                        : 'No budget set yet'.tr,
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: DTSpacing.md),
@@ -226,12 +227,12 @@ class _EditPageState extends State<EditPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Title', style: theme.textTheme.labelLarge),
+                  Text('Title'.tr, style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _note,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                         hintText: 'e.g. Cha, Rickshaw, Shirt'),
                   ),
                 ],
@@ -243,7 +244,7 @@ class _EditPageState extends State<EditPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Category', style: theme.textTheme.labelLarge),
+                  Text('Category'.tr, style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   Wrap(
                     spacing: 8,
@@ -274,7 +275,7 @@ class _EditPageState extends State<EditPage> {
                             children: [
                               AppIcon(Icons.add, size: 17, color: ink.text),
                               const SizedBox(width: 5),
-                              Text('+ New category',
+                              Text('+ New category'.tr,
                                   style: theme.textTheme.labelLarge),
                               const SizedBox(width: 6),
                               NewBadge('edit-new-category'),
@@ -308,7 +309,7 @@ class _EditPageState extends State<EditPage> {
                                         _categoryId == c.id ? ink.lime : c.ink),
                                 const SizedBox(width: 7),
                                 Text(
-                                  c.label,
+                                  c.label.tr,
                                   style: theme.textTheme.labelLarge?.copyWith(
                                     color: _categoryId == c.id
                                         ? ink.onForest
@@ -330,7 +331,7 @@ class _EditPageState extends State<EditPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Wallet', style: theme.textTheme.labelLarge),
+                  Text('Wallet'.tr, style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   Wrap(
                     spacing: 8,
@@ -385,7 +386,7 @@ class _EditPageState extends State<EditPage> {
                               color: ink.textMuted),
                           const SizedBox(width: K.s12),
                           Expanded(
-                            child: Text('Date',
+                            child: Text('Date'.tr,
                                 style: theme.textTheme.titleMedium),
                           ),
                           Text(dayLabel(_date),
@@ -421,9 +422,9 @@ class _EditPageState extends State<EditPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Bookmark',
+                                Text('Bookmark'.tr,
                                     style: theme.textTheme.titleMedium),
-                                Text('Keeps it pinned at the top',
+                                Text('Keeps it pinned at the top'.tr,
                                     style: theme.textTheme.bodySmall),
                               ],
                             ),
@@ -463,7 +464,7 @@ class _EditPageState extends State<EditPage> {
                             ? (_isIncome
                                 ? 'Save income ${taka(_amountValue)}'
                                 : 'Save ${taka(_amountValue)}')
-                            : 'Enter an amount',
+                            : 'Enter an amount'.tr,
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: _canSave ? ink.onLime : ink.textMuted,
                         ),
@@ -483,7 +484,7 @@ class _EditPageState extends State<EditPage> {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                            _isIncome ? 'Delete income' : 'Delete expense',
+                            _isIncome ? 'Delete income'.tr : 'Delete expense'.tr,
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(color: ink.danger)),
                       ),

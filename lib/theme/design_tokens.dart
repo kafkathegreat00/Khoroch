@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/l10n.dart';
+
 /// Khoroch design tokens — v10.2 orange / cream / espresso palette — NO blue at all (Salman) (2026-12-12).
 ///
 /// Salman asked for a real token system BEFORE building screens:
@@ -417,8 +419,20 @@ class DTFontSize {
 /// Typography tokens: Anton (tall condensed bold, Forever
 /// Freedom type) for display/verdict/headlines, Inter for body
 /// and tabular amounts so columns align perfectly.
-TextStyle _fb(TextStyle s) =>
-    s.copyWith(fontFamilyFallback: DTTypography.banglaFallback);
+TextStyle _fb(TextStyle s) => L10n.bn
+    // Bangla script: Hind Siliguri carries the whole UI
+    // (Anton/Inter have no Bangla glyphs); weights preserved.
+    ? GoogleFonts.hindSiliguri(
+        color: s.color,
+        fontSize: s.fontSize,
+        fontWeight:
+            (s.fontSize ?? 0) >= 28 ? FontWeight.w700 : s.fontWeight,
+        letterSpacing: s.letterSpacing,
+        height: s.height,
+        fontFeatures: s.fontFeatures,
+        fontStyle: s.fontStyle,
+      )
+    : s.copyWith(fontFamilyFallback: DTTypography.banglaFallback);
 
 class DTTypography {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
@@ -435,6 +449,19 @@ class DTTypography {
         letterSpacing: 0.2,
         height: 1.05,
       ));
+
+  /// Home wordmark (v10.3.3, Salman): Baloo 2 ExtraBold —
+  /// chunky rounded letters like his BAKSHO logo reference
+  /// (espresso letters, orange O), not Anton's tall poster
+  /// look. Letters bounce one by one on tap.
+  static TextStyle wordmark(Color color, {double size = 42}) =>
+      GoogleFonts.baloo2(
+        color: color,
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.5,
+        height: 1.0,
+      );
 
   static TextStyle headline(Color color, {double size = DTFontSize.headline}) =>
       _fb(GoogleFonts.anton(

@@ -487,3 +487,97 @@ class _FloatyState extends State<Floaty> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+/// Playful wordmark (v10.3.3, Salman): tapping bounces the
+/// letters one by one, left to right — each letter hops up
+/// with a spongy squash-stretch and a tiny alternating tilt,
+/// staggered so the bounce travels across the word. Layout
+/// never moves (transform-only), reduced motion = no bounce.
+class BouncingLetters extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+
+  /// Colour for the LAST letter (the orange O in BAKSHO,
+  /// like Salman's logo reference). Null = all one colour.
+  final Color? accentColor;
+  const BouncingLetters(this.text,
+      {super.key, required this.style, this.accentColor});
+
+  @override
+  State<BouncingLetters> createState() => _BouncingLettersState();
+}
+
+class _BouncingLettersState extends State<BouncingLetters>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 780),
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _bounce() {
+    tapHaptic();
+    if (reducedMotion(context)) return;
+    _c.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final letters = widget.text.split('');
+    return Semantics(
+      button: true,
+      label: widget.text,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _bounce,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              for (var i = 0; i < letters.length; i++)
+                _letter(letters[i], i, letters.length),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _letter(String letter, int i, int count) {
+    // Each letter gets its own slice of the timeline:
+    // starts staggered, hops on a sine arc (up, then land).
+    final start = count <= 1 ? 0.0 : i * 0.62 / (count - 1) * 0.62;
+    final t = ((_c.value - start) / 0.38).clamp(0.0, 1.0);
+    final hop = math.sin(t * math.pi); // 0 -> 1 -> 0
+    final size = widget.style.fontSize ?? 42;
+    return Transform.translate(
+      offset: Offset(0, -size * 0.30 * hop),
+      child: Transform.rotate(
+        angle: (i.isEven ? -1 : 1) * 0.05 * hop,
+        child: Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.diagonal3Values(
+            1 - 0.06 * hop,
+            1 + 0.14 * hop,
+            1,
+          ),
+          child: Text(letter,
+              key: ValueKey('wordmark-letter-$i'),
+              style: i == count - 1 && widget.accentColor != null
+                  ? widget.style.copyWith(color: widget.accentColor)
+                  : widget.style,
+              maxLines: 1,
+              softWrap: false),
+        ),
+      ),
+    );
+  }
+}

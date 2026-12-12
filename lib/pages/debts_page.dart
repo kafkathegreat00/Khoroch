@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
@@ -45,7 +46,7 @@ class _DebtsPageState extends State<DebtsPage> {
     final person = _person.text.trim();
     final amount = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
     if (person.isEmpty || amount <= 0) {
-      _snack('Name and amount are both required.');
+      _snack('Name and amount are both required.'.tr);
       return;
     }
     final now = DateTime.now();
@@ -140,7 +141,7 @@ class _DebtsPageState extends State<DebtsPage> {
                             color: ink.surface2,
                             borderRadius: DTShape.chip,
                           ),
-                          child: const Text('Full amount'),
+                          child: Text('Full amount'.tr),
                         ),
                       ),
                     ],
@@ -153,7 +154,7 @@ class _DebtsPageState extends State<DebtsPage> {
                           ? 'Enter an amount up to ${taka(total)}.'
                           : remaining > 0
                               ? 'Remaining after this: ${taka(remaining)}'
-                              : 'This settles it fully.',
+                              : 'This settles it fully.'.tr,
                       key: ValueKey('$valid-${remaining.round()}'),
                       style: TextStyle(color: ink.textMuted),
                     ),
@@ -162,7 +163,7 @@ class _DebtsPageState extends State<DebtsPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+                child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -174,7 +175,7 @@ class _DebtsPageState extends State<DebtsPage> {
                 onPressed: valid
                     ? () => Navigator.of(context).pop(true)
                     : null,
-                child: Text(owedToMe ? 'Receive' : 'Pay'),
+                child: Text(owedToMe ? 'Receive'.tr : 'Pay'.tr),
               ),
             ],
           );
@@ -201,7 +202,7 @@ class _DebtsPageState extends State<DebtsPage> {
     final remaining = total - applied;
     _snack(
         remaining > 0
-            ? '${owedToMe ? 'Received' : 'Paid'} ${taka(applied)} · ${taka(remaining)} left with $person'
+            ? '${owedToMe ? 'Received'.tr : 'Paid'} ${taka(applied)} · ${taka(remaining)} left with $person'
             : 'Settled with $person',
         onUndo: () async {
           for (final d in store.debts
@@ -234,7 +235,7 @@ class _DebtsPageState extends State<DebtsPage> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Debts'),
+            title: Text('Debts'.tr),
             actions: [
               PressScale(
                 onTap: () {
@@ -281,7 +282,7 @@ class _DebtsPageState extends State<DebtsPage> {
                           borderRadius: DTShape.badge,
                         ),
                         child: Text(
-                          net >= 0 ? 'PEOPLE OWE YOU, NET' : 'YOU OWE, NET',
+                          net >= 0 ? 'PEOPLE OWE YOU, NET'.tr : 'YOU OWE, NET'.tr,
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: ink.onLime,
                             fontWeight: FontWeight.w800,
@@ -302,7 +303,7 @@ class _DebtsPageState extends State<DebtsPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Owed to you',
+                                Text('Owed to you'.tr,
                                     style: theme.textTheme.labelMedium
                                         ?.copyWith(
                                             color: ink.onForest
@@ -317,7 +318,7 @@ class _DebtsPageState extends State<DebtsPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('You owe',
+                                Text('You owe'.tr,
                                     style: theme.textTheme.labelMedium
                                         ?.copyWith(
                                             color: ink.onForest
@@ -350,50 +351,50 @@ class _DebtsPageState extends State<DebtsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Add a debt',
+                            Text('Add a debt'.tr,
                                 style: theme.textTheme.titleLarge),
                             const SizedBox(height: DTSpacing.xl),
                             Segmented<DebtDirection>(
-                              options: const [
+                              options: [
                                 (
                                   value: DebtDirection.owedToMe,
-                                  label: 'They owe me'
+                                  label: 'They owe me'.tr
                                 ),
                                 (
                                   value: DebtDirection.iOwe,
-                                  label: 'I owe them'
+                                  label: 'I owe them'.tr
                                 ),
                               ],
                               selected: _direction,
                               onChanged: (d) => setState(() => _direction = d),
                             ),
                             const SizedBox(height: DTSpacing.xl),
-                            Text('Person', style: theme.textTheme.labelLarge),
+                            Text('Person'.tr, style: theme.textTheme.labelLarge),
                             const SizedBox(height: DTSpacing.sm),
                             TextField(
                               controller: _person,
                               textCapitalization: TextCapitalization.words,
                               decoration:
-                                  const InputDecoration(hintText: 'e.g. Rahim'),
+                                  InputDecoration(hintText: 'e.g. Rahim'),
                             ),
                             const SizedBox(height: DTSpacing.xl),
-                            Text('Amount', style: theme.textTheme.labelLarge),
+                            Text('Amount'.tr, style: theme.textTheme.labelLarge),
                             const SizedBox(height: DTSpacing.sm),
                             TextField(
                               controller: _amount,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                       decimal: true),
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                   prefixText: '৳ ', hintText: '0'),
                             ),
                             const SizedBox(height: DTSpacing.xl),
-                            Text('Note (optional)',
+                            Text('Note (optional)'.tr,
                                 style: theme.textTheme.labelLarge),
                             const SizedBox(height: DTSpacing.sm),
                             TextField(
                               controller: _note,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                   hintText: 'e.g. Lunch money'),
                             ),
                             const SizedBox(height: DTSpacing.xl),
@@ -432,7 +433,7 @@ class _DebtsPageState extends State<DebtsPage> {
                                   borderRadius: DTShape.button,
                                 ),
                                 alignment: Alignment.center,
-                                child: Text('Add debt',
+                                child: Text('Add debt'.tr,
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(color: ink.onLime)),
                               ),
@@ -447,15 +448,15 @@ class _DebtsPageState extends State<DebtsPage> {
                   index: 1,
                   child: EmptyState(
                     icon: Icons.people_outline,
-                    title: 'No open debts',
+                    title: 'No open debts'.tr,
                     body:
-                        'Type "Rahim 500 taka dhar nilo" on Home, or add one here.',
-                    actionLabel: 'Add a debt',
+                        'Type "Rahim 500 taka dhar nilo" on Home, or add one here.'.tr,
+                    actionLabel: 'Add a debt'.tr,
                     onAction: () => setState(() => _showForm = true),
                   ),
                 )
               else ...[
-                const SectionHeader('Open'),
+                SectionHeader('Open'.tr),
                 for (var i = 0; i < groups.entries.length; i++)
                   FadeUp(
                     index: i + 1,
@@ -463,7 +464,7 @@ class _DebtsPageState extends State<DebtsPage> {
                   ),
               ],
               if (settled.isNotEmpty) ...[
-                const SectionHeader('Settled'),
+                SectionHeader('Settled'.tr),
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: K.margin),
                   padding: const EdgeInsets.symmetric(
@@ -567,7 +568,7 @@ class _DebtsPageState extends State<DebtsPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${d.note.isEmpty ? 'Debt' : d.note} · ${dayLabel(d.date)}',
+                      '${d.note.isEmpty ? 'Debt'.tr : d.note} · ${dayLabel(d.date)}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -576,7 +577,7 @@ class _DebtsPageState extends State<DebtsPage> {
                   PressScale(
                     onTap: () async {
                       await store.removeDebt(d.id);
-                      _snack('Removed', onUndo: () => store.addDebt(d));
+                      _snack('Removed'.tr, onUndo: () => store.addDebt(d));
                     },
                     child: AppIcon(Icons.delete_outline,
                         size: 19, color: ink.textMuted),
@@ -601,7 +602,7 @@ class _DebtsPageState extends State<DebtsPage> {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                        owedToMe ? 'Receive part' : 'Pay part',
+                        owedToMe ? 'Receive part'.tr : 'Pay part'.tr,
                         style: theme.textTheme.titleMedium
                             ?.copyWith(color: ink.text)),
                   ),

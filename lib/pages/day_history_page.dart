@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 
 import '../models/expense.dart';
 import '../services/store.dart';
@@ -30,7 +31,7 @@ class DayHistoryPage extends StatelessWidget {
                 e.date.day == date.day)
             .toList();
         return Scaffold(
-          appBar: AppBar(title: const Text('History')),
+          appBar: AppBar(title: Text('History'.tr)),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, 96),
             children: [
@@ -46,7 +47,7 @@ class DayHistoryPage extends StatelessWidget {
                     const SizedBox(height: DTSpacing.xs),
                     Text(
                       entries.isEmpty
-                          ? 'No entries on this day.'
+                          ? 'No entries on this day.'.tr
                           : '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'}',
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: ink.textMuted),

@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 
 import '../models/expense.dart';
 import '../services/store.dart';
@@ -32,7 +33,7 @@ class CategoriesPage extends StatelessWidget {
           appBar: AppBar(
             title: Row(
               children: [
-                const Text('Categories'),
+                Text('Categories'.tr),
                 const SizedBox(width: DTSpacing.sm),
                 NewBadge('categories-title'),
               ],
@@ -40,7 +41,7 @@ class CategoriesPage extends StatelessWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.add),
-                tooltip: 'New category',
+                tooltip: 'New category'.tr,
                 onPressed: () => editCategorySheet(context, store, null),
               ),
             ],
@@ -53,8 +54,7 @@ class CategoriesPage extends StatelessWidget {
                 children: [
                   FadeUp(
                     child: Text(
-                      'Tap a category to see its expenses. '
-                      'Bars show this month.',
+                      'Tap a category to see its expenses. Bars show this month.'.tr,
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: ink.textMuted),
                     ),
@@ -104,7 +104,7 @@ class CategoriesPage extends StatelessWidget {
                             AppIcon(Icons.add,
                                 size: DTIcon.md, color: ink.onLime),
                             const SizedBox(width: 6),
-                            Text('New category',
+                            Text('New category'.tr,
                                 style: theme.textTheme.titleMedium
                                     ?.copyWith(color: ink.onLime)),
                             const SizedBox(width: DTSpacing.sm),
@@ -174,12 +174,12 @@ class _CategoryTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(category.label,
+                      Text(category.label.tr,
                           style: theme.textTheme.titleMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
                       Text(
-                        count == 1 ? '1 entry' : '$count entries',
+                        count == 1 ? '1 entry'.tr : '$count entries',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -233,11 +233,11 @@ class CategoryDetailPage extends StatelessWidget {
             .fold<double>(0, (s, e) => s + e.value);
         return Scaffold(
           appBar: AppBar(
-            title: Text(category.label),
+            title: Text(category.label.tr),
             actions: [
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Edit category',
+                tooltip: 'Edit category'.tr,
                 onPressed: () => editCategorySheet(context, store, category),
               ),
             ],
@@ -272,7 +272,7 @@ class CategoryDetailPage extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('THIS MONTH',
+                                Text('THIS MONTH'.tr,
                                     style:
                                         theme.textTheme.labelMedium?.copyWith(
                                       color:
@@ -291,7 +291,7 @@ class CategoryDetailPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SectionHeader('Expenses'),
+                  SectionHeader('Expenses'.tr),
                   if (items.isEmpty)
                     EmptyState(
                       icon: category.icon,
@@ -367,23 +367,23 @@ Future<void> editCategorySheet(
           children: [
             Row(
               children: [
-                Text(existing == null ? 'New category' : 'Edit category',
+                Text(existing == null ? 'New category'.tr : 'Edit category'.tr,
                     style: theme.textTheme.headlineMedium),
                 const SizedBox(width: DTSpacing.sm),
                 NewBadge('category-edit'),
               ],
             ),
             const SizedBox(height: DTSpacing.xl),
-            Text('Name', style: theme.textTheme.labelLarge),
+            Text('Name'.tr, style: theme.textTheme.labelLarge),
             const SizedBox(height: DTSpacing.sm),
             TextField(
               controller: label,
               autofocus: existing == null,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(hintText: 'e.g. Cigarettes'),
+              decoration: InputDecoration(hintText: 'e.g. Cigarettes'),
             ),
             const SizedBox(height: DTSpacing.xl),
-            Text('Icon', style: theme.textTheme.labelLarge),
+            Text('Icon'.tr, style: theme.textTheme.labelLarge),
             const SizedBox(height: DTSpacing.sm),
             Wrap(
               spacing: 8,
@@ -411,7 +411,7 @@ Future<void> editCategorySheet(
               ],
             ),
             const SizedBox(height: DTSpacing.xl),
-            Text('Colour', style: theme.textTheme.labelLarge),
+            Text('Colour'.tr, style: theme.textTheme.labelLarge),
             const SizedBox(height: DTSpacing.sm),
             Wrap(
               spacing: 10,
@@ -447,7 +447,7 @@ Future<void> editCategorySheet(
                   borderRadius: DTShape.button,
                 ),
                 alignment: Alignment.center,
-                child: Text('Save category',
+                child: Text('Save category'.tr,
                     style: theme.textTheme.titleMedium
                         ?.copyWith(color: ink.onLime)),
               ),
@@ -471,7 +471,7 @@ Future<void> editCategorySheet(
                     borderRadius: DTShape.button,
                   ),
                   alignment: Alignment.center,
-                  child: Text('Delete category',
+                  child: Text('Delete category'.tr,
                       style: theme.textTheme.titleMedium
                           ?.copyWith(color: ink.danger)),
                 ),

@@ -240,7 +240,7 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const ValueKey('credit-photo')), findsOneWidget);
-    expect(find.text('Naimur Rahman'), findsOneWidget);
+    expect(find.text('Naimur\nRahman'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

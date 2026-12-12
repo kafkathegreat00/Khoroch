@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 
 import '../services/store.dart';
 import '../theme/tokens.dart';
@@ -43,21 +44,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final pages = <({IconData icon, String title, String body})>[
       (
         icon: Icons.auto_awesome,
-        title: 'Type it in\nBangla.',
-        body: '"cha 50, rickshaw 80, shirt 599" — messy, mixed, '
-            'self-corrected. Baksho splits it, titles it, dates it.',
+        title: 'Type it in\nBangla.'.tr,
+        body: '"cha 50, rickshaw 80, shirt 599" — messy, mixed, self-corrected. Baksho splits it, titles it, dates it.'.tr,
       ),
       (
         icon: Icons.people_outline,
-        title: 'Debts,\nwithout the\ndrama.',
-        body: 'Who borrowed, who you owe, settle in one tap. '
-            'Type "Rahim 500 taka dhar nilo" and it is recorded.',
+        title: 'Debts,\nwithout the\ndrama.'.tr,
+        body: 'Who borrowed, who you owe, settle in one tap. Type "Rahim 500 taka dhar nilo" and it is recorded.'.tr,
       ),
       (
         icon: Icons.bar_chart_outlined,
-        title: 'One number\ntells the\ntruth.',
-        body: 'Left to spend, safe per day, where it went — '
-            'no chart wall, just the answer.',
+        title: 'One number\ntells the\ntruth.'.tr,
+        body: 'Left to spend, safe per day, where it went — no chart wall, just the answer.'.tr,
       ),
     ];
 
@@ -84,7 +82,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   const Spacer(),
                   TextButton(
                     onPressed: _finish,
-                    child: Text('Skip', style: TextStyle(color: ink.textMuted)),
+                    child: Text('Skip'.tr, style: TextStyle(color: ink.textMuted)),
                   ),
                 ],
               ),
@@ -176,7 +174,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        _page < pages.length ? 'Next' : 'Start using Baksho',
+                        _page < pages.length ? 'Next'.tr : 'Start using Baksho'.tr,
                         style: theme.textTheme.titleMedium
                             ?.copyWith(color: ink.onLime),
                       ),
@@ -211,34 +209,32 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 size: DTIcon.touch, color: ink.lime),
           ),
           const SizedBox(height: K.s32),
-          Text('What should\nwe call you?',
+          Text('What should\nwe call you?'.tr,
               style: theme.textTheme.displayMedium),
           const SizedBox(height: K.s24),
-          Text('Name', style: theme.textTheme.labelLarge),
+          Text('Name'.tr, style: theme.textTheme.labelLarge),
           const SizedBox(height: DTSpacing.sm),
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(hintText: 'Salman'),
+            decoration: InputDecoration(hintText: 'Salman'),
           ),
           const SizedBox(height: DTSpacing.xs),
-          Text('Shown in Settings. Change it anytime.',
+          Text('Shown in Settings. Change it anytime.'.tr,
               style: theme.textTheme.bodySmall),
           const SizedBox(height: DTSpacing.xl),
-          Text('Monthly income / limit (৳, optional)',
+          Text('Monthly income / limit (৳, optional)'.tr,
               style: theme.textTheme.labelLarge),
           const SizedBox(height: DTSpacing.sm),
           TextField(
             controller: _limit,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(hintText: 'e.g. 15000'),
+            decoration: InputDecoration(hintText: 'e.g. 15000'),
           ),
           const SizedBox(height: DTSpacing.xs),
-          Text('Wallets: Cash, bKash, Nagad and more are ready in the app.',
+          Text('Wallets: Cash, bKash, Nagad and more are ready in the app.'.tr,
               style: theme.textTheme.bodySmall),
           const Spacer(flex: 3),
-          Text('Baksho · by Naimur Rahman',
-              style: theme.textTheme.labelMedium),
           const SizedBox(height: K.s16),
         ],
       ),

@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 
 import '../models/expense.dart';
 import '../services/groq.dart';
@@ -67,8 +68,8 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final cut = top.value * 0.2;
       out.add(_Suggestion(
         Icons.content_cut,
-        'Cut $label',
-        '${_alternatives[top.key] ?? 'Keep it within ${taka(top.value - cut)}.'} Saves ${taka(cut)}/month.',
+        'Cut ${label.tr}'.tr,
+        '${(_alternatives[top.key] ?? 'Keep it within ${taka(top.value - cut)}.').tr} ${'Saves ${taka(cut)}/month.'.tr}',
         '-${taka(cut)}',
         top.key,
         top.value - cut,
@@ -79,7 +80,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final left = budget - store.monthTotal;
       out.add(_Suggestion(
         Icons.calendar_month_outlined,
-        'Daily limit',
+        'Daily limit'.tr,
         left > 0
             ? '${taka(left)} left, $daysLeft days. Weekly limit ${taka(left / daysLeft * 7)}.'
             : 'Over by ${taka(-left)}. Essentials only for $daysLeft days.',
@@ -88,7 +89,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
     } else {
       out.add(_Suggestion(
         Icons.flag_outlined,
-        'Set a monthly budget first',
+        'Set a monthly budget first'.tr,
         'Spent ${taka(spent)} so far. Start around ${taka(spent / now.day * daysInMonth)}.',
       ));
     }
@@ -97,7 +98,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final save = income * 0.2;
       out.add(_Suggestion(
         Icons.savings_outlined,
-        'Save 20% of income',
+        'Save 20% of income'.tr,
         'Move ${taka(save)} aside first. Six months: ${taka(save * 6)}.',
         taka(save),
       ));
@@ -140,14 +141,8 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       preferredModel: store.groqModel.isEmpty ? null : store.groqModel,
       onModelUsed: (m) => store.setGroqModel(m),
     ).chatJson(
-      'You are a practical money coach for a Bangladeshi student. '
-          'Reply ONLY JSON {"suggestions": "text"} with concrete suggestions '
-          'in simple English only: where spending is high, '
-          'what to cut and by how many taka, daily limit, saving plan. Max 5 short lines, '
-          'specific taka amounts, no generic lecture.',
-      'This month spent ${store.monthSpent.round()} BDT, income '
-          '${store.monthIncome.round()} BDT, budget ${store.monthlyBudget.round()} BDT. '
-          'Categories: $byCat. Today spent ${store.todayTotal.round()} BDT.',
+      'You are a practical money coach for a Bangladeshi student. Reply ONLY JSON {"suggestions": "text"} with concrete suggestions in simple English only: where spending is high, what to cut and by how many taka, daily limit, saving plan. Max 5 short lines, specific taka amounts, no generic lecture.',
+      'This month spent ${store.monthSpent.round()} BDT, income ${store.monthIncome.round()} BDT, budget ${store.monthlyBudget.round()} BDT. Categories: $byCat. Today spent ${store.todayTotal.round()} BDT.',
     );
     if (!mounted) return;
     setState(() {
@@ -167,12 +162,12 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
         final hasData = store.expenses.isNotEmpty;
         final suggestions = hasData ? _local() : const <_Suggestion>[];
         return Scaffold(
-          appBar: AppBar(title: const Text('AI Suggestions')),
+          appBar: AppBar(title: Text('AI Suggestions'.tr)),
           body: !hasData
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.auto_awesome_outlined,
-                  title: 'Add some expenses first',
-                  body: 'Suggestions appear here from your real spending.',
+                  title: 'Add some expenses first'.tr,
+                  body: 'Suggestions appear here from your real spending.'.tr,
                 )
               : ListView(
                   padding:
@@ -256,7 +251,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                             alignment: Alignment.center,
                             child: _busy
                                 ? const ThinkingDots()
-                                : Text('Ask the AI',
+                                : Text('Ask the AI'.tr,
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(color: ink.text)),
                           ),
@@ -273,7 +268,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                     ],
                     if (_aiError != null) ...[
                       const SizedBox(height: K.s12),
-                      Text('AI is not responding right now.',
+                      Text('AI is not responding right now.'.tr,
                           style: theme.textTheme.bodySmall),
                     ],
                   ],
@@ -335,7 +330,7 @@ class _ApplyLimitChipState extends State<_ApplyLimitChip> {
             ),
           ),
           child: Text(
-            _applied ? 'Limit set \u2713' : 'Apply as limit',
+            _applied ? 'Limit set \u2713' : 'Apply as limit'.tr,
             key: ValueKey(_applied),
             style: theme.textTheme.labelMedium?.copyWith(color: ink.onLime),
           ),

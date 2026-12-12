@@ -7,9 +7,9 @@ import 'package:flutter/services.dart';
 import 'pages/home_page.dart';
 import 'pages/lock_page.dart';
 import 'pages/onboarding_page.dart';
+import 'services/l10n.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
-import 'widgets/app_icons.dart';
 import 'widgets/motion.dart';
 
 void main() {
@@ -49,6 +49,9 @@ class _BakshoAppState extends State<BakshoApp> {
         theme: khorochTheme(Brightness.light),
         darkTheme: khorochTheme(Brightness.dark),
         themeMode: _store.themeMode,
+        locale: _store.language == AppLanguage.bangla
+            ? const Locale('bn')
+            : const Locale('en'),
         builder: (context, child) {
           final ink = InkTone.of(context);
           final dark = Theme.of(context).brightness == Brightness.dark;
@@ -75,7 +78,7 @@ class _BakshoAppState extends State<BakshoApp> {
   }
 }
 
-/// Splash: espresso canvas, orange AI mark, wordmark. One beat, then app.
+/// Splash: orange canvas, stacked BAK/SHO wordmark. One beat, then app.
 class _SplashGate extends StatefulWidget {
   final Store store;
   const _SplashGate({required this.store});
@@ -131,7 +134,6 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
-    final theme = Theme.of(context);
     return AnimatedSwitcher(
       duration: DTMotion.opening,
       switchInCurve: DTMotion.pageCurve,
@@ -139,81 +141,31 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
       child: _done && widget.store.loaded
           ? (widget.store.pinSet && !_unlocked
               ? LockPage(
-                  key: const ValueKey('lock'),
+                  key: ValueKey('lock-${widget.store.language.name}'),
                   store: widget.store,
                   onUnlocked: () => setState(() => _unlocked = true),
                 )
               : (widget.store.onboarded
-                  ? HomePage(key: const ValueKey('home'), store: widget.store)
+                  ? HomePage(
+                      key: ValueKey('home-${widget.store.language.name}'),
+                      store: widget.store)
                   : OnboardingPage(
-                      key: const ValueKey('onboarding'), store: widget.store)))
+                      key: ValueKey(
+                          'onboarding-${widget.store.language.name}'),
+                      store: widget.store)))
           : Scaffold(
               key: const ValueKey('splash'),
-              backgroundColor: ink.forest,
-              body: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: K.margin),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Spacer(flex: 3),
-                      FadeUp(
-                        child: Container(
-                          width: 84,
-                          height: 84,
-                          decoration: BoxDecoration(
-                            color: ink.lime,
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(
-                                  DTRadius.xl + DTSpacing.md - DTSpacing.xxs),
-                              topRight: Radius.circular(
-                                  DTRadius.xl + DTSpacing.md - DTSpacing.xxs),
-                              bottomLeft: Radius.circular(
-                                  DTRadius.xl + DTSpacing.md - DTSpacing.xxs),
-                              bottomRight: Radius.circular(DTRadius.sm),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: AiMark(size: 52, color: ink.onLime),
-                        ),
-                      ),
-                      const SizedBox(height: K.s24),
-                      FadeUp(
-                        index: 1,
-                        child: Text.rich(
-                          TextSpan(children: [
-                            TextSpan(
-                              text: 'Baksho',
-                              style: theme.textTheme.displayMedium
-                                  ?.copyWith(color: ink.onForest),
-                            ),
-                            TextSpan(
-                              text: '.',
-                              style: theme.textTheme.displayMedium
-                                  ?.copyWith(color: ink.lime),
-                            ),
-                          ]),
-                        ),
-                      ),
-                      const SizedBox(height: K.s8),
-                      FadeUp(
-                        index: 2,
-                        child: Text(
-                          'Type it like you say it. Know what\'s left.',
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: ink.onForest.withValues(alpha: 0.75),
-                          ),
-                        ),
-                      ),
-                      const Spacer(flex: 4),
-                      Text(
-                        'by Naimur Rahman',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: ink.onForest.withValues(alpha: 0.55),
-                        ),
-                      ),
-                      const SizedBox(height: K.s32),
-                    ],
+              // v10.3.3 (Salman): orange opening, clean stacked
+              // BAK/SHO wordmark only — no credit, no tagline.
+              backgroundColor: ink.lime,
+              body: Center(
+                child: FadeUp(
+                  child: Text(
+                    'BAK\nSHO',
+                    key: const ValueKey('splash-wordmark'),
+                    textAlign: TextAlign.center,
+                    style: DTTypography.wordmark(ink.onLime, size: 88)
+                        .copyWith(height: 0.95),
                   ),
                 ),
               ),

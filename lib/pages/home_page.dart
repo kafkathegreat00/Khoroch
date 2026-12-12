@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'dart:async';
+import '../services/l10n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -126,7 +127,7 @@ class _HomePageState extends State<HomePage> {
                       for (var i = 0; i < tabs.length; i++)
                         Semantics(
                           button: true,
-                          label: tabs[i].label,
+                          label: tabs[i].label.tr,
                           selected: _tab == i,
                           child: PressScale(
                             onTap: () {
@@ -326,7 +327,7 @@ class _DashboardState extends State<_Dashboard> {
       newCategoryIcon: d.newCategoryIcon,
       note: d.kind == EntryKind.debt
           ? d.title.text.trim()
-          : (d.title.text.trim().isEmpty ? 'Expense' : d.title.text.trim()),
+          : (d.title.text.trim().isEmpty ? 'Expense'.tr : d.title.text.trim()),
       date: d.date,
       person: d.kind == EntryKind.debt ? d.title.text.trim() : d.person,
       direction: d.direction,
@@ -343,7 +344,7 @@ class _DashboardState extends State<_Dashboard> {
     for (final d in _drafts) {
       final e = _entryFromDraft(d);
       if (e == null) {
-        _snack('Enter a valid amount above 0');
+        _snack('Enter a valid amount above 0'.tr);
         return;
       }
       entries.add(e);
@@ -359,7 +360,7 @@ class _DashboardState extends State<_Dashboard> {
     if (index < 0 || index >= _drafts.length) return;
     final entry = _entryFromDraft(_drafts[index]);
     if (entry == null) {
-      _snack('Enter a valid amount above 0');
+      _snack('Enter a valid amount above 0'.tr);
       return;
     }
     final draft = _drafts.removeAt(index);
@@ -458,7 +459,7 @@ class _DashboardState extends State<_Dashboard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Do this?', style: theme.textTheme.headlineMedium),
+        title: Text('Do this?'.tr, style: theme.textTheme.headlineMedium),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -488,7 +489,7 @@ class _DashboardState extends State<_Dashboard> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+            child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -497,7 +498,7 @@ class _DashboardState extends State<_Dashboard> {
               shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Do it'),
+            child: Text('Do it'.tr),
           ),
         ],
       ),
@@ -511,7 +512,7 @@ class _DashboardState extends State<_Dashboard> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Baksho AI', style: theme.textTheme.headlineMedium),
+        title: Text('Baksho AI'.tr, style: theme.textTheme.headlineMedium),
         content: Text(reply, style: theme.textTheme.bodyMedium),
         actions: [
           FilledButton(
@@ -521,7 +522,7 @@ class _DashboardState extends State<_Dashboard> {
               shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
+            child: Text('Done'.tr),
           ),
         ],
       ),
@@ -621,7 +622,7 @@ class _DashboardState extends State<_Dashboard> {
 
     setState(() {
       _busy = true;
-      _busyLabel = isCommand ? 'Thinking…' : 'Understanding…';
+      _busyLabel = isCommand ? 'Thinking…'.tr : 'Understanding…';
     });
     AiCommandResult result;
     try {
@@ -710,7 +711,7 @@ class _DashboardState extends State<_Dashboard> {
         if (message.trim().isNotEmpty) message.trim(),
         if (hasReply) reply.trim(),
       ].join('\n');
-      _snack(combined.isEmpty ? 'Done' : combined, onUndo: undo);
+      _snack(combined.isEmpty ? 'Done'.tr : combined, onUndo: undo);
     }
   }
 
@@ -735,20 +736,20 @@ class _DashboardState extends State<_Dashboard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Monthly budget'),
+        title: Text('Monthly budget'.tr),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Budget (৳)',
+          decoration: InputDecoration(
+            labelText: 'Budget (৳)'.tr,
             hintText: 'e.g. 15000',
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+            child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -757,7 +758,7 @@ class _DashboardState extends State<_Dashboard> {
               shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save budget'),
+            child: Text('Save budget'.tr),
           ),
         ],
       ),
@@ -765,7 +766,7 @@ class _DashboardState extends State<_Dashboard> {
     if (ok == true) {
       final v = double.tryParse(controller.text.replaceAll(',', '')) ?? 0;
       await store.setBudget(v);
-      if (mounted) _snack(v > 0 ? 'Budget set: ${taka(v)}' : 'Budget cleared');
+      if (mounted) _snack(v > 0 ? 'Budget set: ${taka(v)}' : 'Budget cleared'.tr);
     }
   }
 
@@ -837,11 +838,10 @@ class _DashboardState extends State<_Dashboard> {
                 child: ListView(
                   padding: const EdgeInsets.only(bottom: 156),
                   children: [
-                    // Home header (Salman v10.2.2): BAKSHO
-                    // wordmark left, profile picture right, same
-                    // row and same height (46) — wordmark
-                    // letterforms stretched wide so it spans much
-                    // of the screen. No greeting (v10.3.1).
+                    // Home header: BAKSHO wordmark left (Fredoka,
+                    // v10.3.3 — tap it and the letters bounce one
+                    // by one), profile picture right, same row and
+                    // same height (46), stretched wide. No greeting.
                     FadeUp(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -861,12 +861,12 @@ class _DashboardState extends State<_Dashboard> {
                                       // to the profile picture.
                                       fit: BoxFit.fill,
                                       alignment: Alignment.centerLeft,
-                                      child: Text(
+                                      child: BouncingLetters(
                                         'BAKSHO',
                                         key: const ValueKey('home-wordmark'),
-                                        style: DTTypography.display(ink.text,
-                                                size: 46)
-                                            .copyWith(letterSpacing: 4),
+                                        style:
+                                            DTTypography.wordmark(ink.text),
+                                        accentColor: ink.lime,
                                       ),
                                     ),
                                   ),
@@ -880,7 +880,7 @@ class _DashboardState extends State<_Dashboard> {
                                 // is in the floating menu.
                                 Semantics(
                                   button: true,
-                                  label: 'Customize profile picture',
+                                  label: 'Customize profile picture'.tr,
                                   child: PressScale(
                                     key: const ValueKey(
                                         'profile-avatar-customize'),
@@ -926,8 +926,8 @@ class _DashboardState extends State<_Dashboard> {
                                         alignment: Alignment.centerLeft,
                                         child: Text(
                                           budget > 0
-                                              ? 'LEFT TO SPEND'
-                                              : 'SPENT THIS MONTH',
+                                              ? 'LEFT TO SPEND'.tr
+                                              : 'SPENT THIS MONTH'.tr,
                                           style: theme.textTheme.labelMedium
                                               ?.copyWith(
                                             color: ink.lime,
@@ -969,10 +969,10 @@ class _DashboardState extends State<_Dashboard> {
                                 Row(
                                   children: [
                                     _HeroStat(
-                                        label: 'Today',
+                                        label: 'Today'.tr,
                                         value: taka(store.todayTotal)),
                                     _HeroStat(
-                                      label: 'Safe to use',
+                                      label: 'Safe to use'.tr,
                                       value: safe == null ? '—' : taka(safe),
                                     ),
                                   ],
@@ -1045,7 +1045,7 @@ class _DashboardState extends State<_Dashboard> {
                                   child: Row(
                                     children: [
                                       Flexible(
-                                        child: Text('AI Suggestions',
+                                        child: Text('AI Suggestions'.tr,
                                             style: theme.textTheme.titleMedium
                                                 ?.copyWith(color: ink.text),
                                             maxLines: 1,
@@ -1097,8 +1097,8 @@ class _DashboardState extends State<_Dashboard> {
                                       ),
                                       child: Text(
                                         w == 'All'
-                                            ? 'All wallets'
-                                            : '$w · ${taka(walletTotals[w] ?? 0)}',
+                                            ? 'All wallets'.tr
+                                            : '${w.tr} · ${taka(walletTotals[w] ?? 0)}',
                                         style: theme.textTheme.labelLarge
                                             ?.copyWith(
                                           color: _wallet == w
@@ -1118,14 +1118,14 @@ class _DashboardState extends State<_Dashboard> {
                     FadeUp(
                       index: 4,
                       child: SectionHeader(
-                        'Recent',
+                        'Recent'.tr,
                         trailing: feedAll.length > 8
                             ? TextButton(
                                 onPressed: () {
                                   tapHaptic();
                                   setState(() => _showAll = !_showAll);
                                 },
-                                child: Text(_showAll ? 'Show less' : 'See all'),
+                                child: Text(_showAll ? 'Show less'.tr : 'See all'.tr),
                               )
                             : null,
                       ),
@@ -1135,10 +1135,10 @@ class _DashboardState extends State<_Dashboard> {
                       child: feed.isEmpty
                           ? EmptyState(
                               icon: Icons.receipt_long_outlined,
-                              title: 'Your expenses will show up here',
+                              title: 'Your expenses will show up here'.tr,
                               body:
-                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Baksho organises it.',
-                              actionLabel: 'Add manually',
+                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Baksho organises it.'.tr,
+                              actionLabel: 'Add manually'.tr,
                               onAction: widget.onAdd,
                             )
                           : Container(
@@ -1192,7 +1192,7 @@ class _DashboardState extends State<_Dashboard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SectionHeader('Calendar',
+                          SectionHeader('Calendar'.tr,
                               isNew: true, newId: 'calendar'),
                           Container(
                             margin: const EdgeInsets.symmetric(
@@ -1395,7 +1395,7 @@ class _AiBar extends StatelessWidget {
                     color: ink.lime,
                     borderRadius: DTShape.badge,
                   ),
-                  child: Text('Saved ✓',
+                  child: Text('Saved ✓'.tr,
                       style: theme.textTheme.labelLarge
                           ?.copyWith(color: ink.onLime)),
                 ),
@@ -1469,7 +1469,7 @@ class _AiBar extends StatelessWidget {
       children: [
         Semantics(
           button: true,
-          label: 'Add expense or income manually',
+          label: 'Add expense or income manually'.tr,
           child: Floaty(
             phase: 0.5,
             child: PressScale(
@@ -1494,7 +1494,7 @@ class _AiBar extends StatelessWidget {
         Floaty(
           child: Semantics(
             button: true,
-            label: 'Open Baksho AI',
+            label: 'Open Baksho AI'.tr,
             child: Stack(
               key: const ValueKey('ai-round-button-wrap'),
               clipBehavior: Clip.none,
@@ -1680,7 +1680,7 @@ class _AiBar extends StatelessWidget {
                   // Back: AI box returns exactly as it was.
                   Semantics(
                     button: true,
-                    label: 'Back to AI writing',
+                    label: 'Back to AI writing'.tr,
                     child: PressScale(
                       key: const ValueKey('ai-review-back'),
                       onTap: state.backToAiBox,
@@ -1699,7 +1699,7 @@ class _AiBar extends StatelessWidget {
                   const SizedBox(width: K.s12),
                   Expanded(
                     child: Text(
-                      'AI understood — edit, then Save',
+                      'AI understood — edit, then Save'.tr,
                       style: theme.textTheme.labelLarge,
                     ),
                   ),
@@ -1709,7 +1709,7 @@ class _AiBar extends StatelessWidget {
             ),
             const SizedBox(height: DTSpacing.sm),
             Text(
-                'Nothing is saved until you tap Save. Back returns to your writing.',
+                'Nothing is saved until you tap Save. Back returns to your writing.'.tr,
                 style: theme.textTheme.bodySmall),
             for (var i = 0; i < drafts.length; i++)
               FadeUp(
@@ -1764,7 +1764,7 @@ class _AiBar extends StatelessWidget {
                       boxShadow: DTElevation.card,
                       borderRadius: DTShape.button,
                     ),
-                    child: Text('Cancel',
+                    child: Text('Cancel'.tr,
                         style: theme.textTheme.labelLarge
                             ?.copyWith(color: ink.textMuted)),
                   ),
@@ -1815,7 +1815,7 @@ class _AiBar extends StatelessWidget {
               child: Text(
                 d.isTransfer
                     ? 'Transfer ${d.wallet} → ${d.counterWallet ?? 'Cash'} · not counted as spending'
-                    : 'Check this one — AI is not fully sure',
+                    : 'Check this one — AI is not fully sure'.tr,
                 style:
                     theme.textTheme.labelMedium?.copyWith(color: ink.warning),
               ),
@@ -1828,13 +1828,13 @@ class _AiBar extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isDebt ? 'Person' : 'Title',
+                    Text(isDebt ? 'Person'.tr : 'Title'.tr,
                         style: theme.textTheme.labelLarge),
                     const SizedBox(height: DTSpacing.sm),
                     TextField(
                       controller: d.title,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(hintText: 'e.g. Cha'),
+                      decoration: InputDecoration(hintText: 'e.g. Cha'),
                     ),
                   ],
                 ),
@@ -1845,7 +1845,7 @@ class _AiBar extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Amount (৳)', style: theme.textTheme.labelLarge),
+                    Text('Amount (৳)'.tr, style: theme.textTheme.labelLarge),
                     const SizedBox(height: DTSpacing.sm),
                     TextField(
                       controller: d.amount,
@@ -1854,7 +1854,7 @@ class _AiBar extends StatelessWidget {
                       onChanged: (_) => state.refresh(),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontFeatures: K.tnum),
-                      decoration: const InputDecoration(hintText: '50'),
+                      decoration: InputDecoration(hintText: '50'),
                     ),
                   ],
                 ),
@@ -1864,15 +1864,15 @@ class _AiBar extends StatelessWidget {
           if (!isDebt) ...[
             const SizedBox(height: DTSpacing.xl),
             Segmented<bool>(
-              options: const [
-                (value: false, label: 'Expense'),
-                (value: true, label: 'Income'),
+              options: [
+                (value: false, label: 'Expense'.tr),
+                (value: true, label: 'Income'.tr),
               ],
               selected: d.isIncome,
               onChanged: (v) => state.update(() => d.isIncome = v),
             ),
             const SizedBox(height: DTSpacing.xl),
-            Text('Category', style: theme.textTheme.labelLarge),
+            Text('Category'.tr, style: theme.textTheme.labelLarge),
             const SizedBox(height: DTSpacing.sm),
             SizedBox(
               height: 42,
@@ -1911,7 +1911,7 @@ class _AiBar extends StatelessWidget {
               ),
             ),
             const SizedBox(height: DTSpacing.xl),
-            Text('Wallet', style: theme.textTheme.labelLarge),
+            Text('Wallet'.tr, style: theme.textTheme.labelLarge),
             const SizedBox(height: DTSpacing.sm),
             SizedBox(
               height: 42,
@@ -1972,7 +1972,7 @@ class _AiBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(dayLabel(d.date), style: theme.textTheme.labelLarge),
                   const SizedBox(width: 6),
-                  Text('Edit date', style: theme.textTheme.labelMedium),
+                  Text('Edit date'.tr, style: theme.textTheme.labelMedium),
                 ],
               ),
             ),

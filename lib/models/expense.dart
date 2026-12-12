@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/app_icons.dart';
 
@@ -390,7 +391,7 @@ String taka(double amount) {
     }
     buf.write(s[i]);
   }
-  return '${whole < 0 ? '-' : ''}৳$buf';
+  return L10n.digits('${whole < 0 ? '-' : ''}৳$buf');
 }
 
 String dayLabel(DateTime d) {
@@ -398,9 +399,9 @@ String dayLabel(DateTime d) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(d.year, d.month, d.day);
   final diff = today.difference(day).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  if (diff == -1) return 'Tomorrow';
+  if (diff == 0) return 'Today'.tr;
+  if (diff == 1) return 'Yesterday'.tr;
+  if (diff == -1) return 'Tomorrow'.tr;
   const months = [
     'Jan',
     'Feb',
@@ -416,5 +417,5 @@ String dayLabel(DateTime d) {
     'Dec',
   ];
   final year = d.year == now.year ? '' : ' ${d.year}';
-  return '${d.day} ${months[d.month - 1]}$year';
+  return L10n.digits('${d.day} ${months[d.month - 1].tr}$year');
 }

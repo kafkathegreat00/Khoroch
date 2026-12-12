@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import '../services/l10n.dart';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -83,14 +84,14 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
-          title: Text(store.pinSet ? 'Change PIN' : 'Set PIN'),
+          title: Text(store.pinSet ? 'Change PIN'.tr : 'Set PIN'.tr),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (store.pinSet) ...[
-                  Text('Current PIN',
+                  Text('Current PIN'.tr,
                       style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
@@ -99,11 +100,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     obscureText: true,
                     maxLength: 4,
                     autofocus: true,
-                    decoration: const InputDecoration(hintText: '••••'),
+                    decoration: InputDecoration(hintText: '••••'),
                   ),
                   const SizedBox(height: DTSpacing.xl),
                 ],
-                Text('New 4-digit PIN',
+                Text('New 4-digit PIN'.tr,
                     style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: DTSpacing.sm),
                 TextField(
@@ -112,10 +113,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   obscureText: true,
                   maxLength: 4,
                   autofocus: !store.pinSet,
-                  decoration: const InputDecoration(hintText: '••••'),
+                  decoration: InputDecoration(hintText: '••••'),
                 ),
                 const SizedBox(height: DTSpacing.xl),
-                Text('Confirm PIN',
+                Text('Confirm PIN'.tr,
                     style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: DTSpacing.sm),
                 TextField(
@@ -123,25 +124,25 @@ class _SettingsPageState extends State<SettingsPage> {
                   keyboardType: TextInputType.number,
                   obscureText: true,
                   maxLength: 4,
-                  decoration: const InputDecoration(hintText: '••••'),
+                  decoration: InputDecoration(hintText: '••••'),
                 ),
                 if (needQuestion) ...[
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Security question (for forgot PIN)',
+                  Text('Security question (for forgot PIN)'.tr,
                       style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: question,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                         hintText: 'e.g. My first school name?'),
                   ),
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Answer', style: Theme.of(context).textTheme.labelLarge),
+                  Text('Answer'.tr, style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: answer,
-                    decoration: const InputDecoration(
-                        hintText: 'Only you should know this'),
+                    decoration: InputDecoration(
+                        hintText: 'Only you should know this'.tr),
                   ),
                 ],
                 if (error != null) ...[
@@ -158,7 +159,7 @@ class _SettingsPageState extends State<SettingsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+              child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -187,7 +188,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   Navigator.of(context).pop(true);
                 }
               },
-              child: const Text('Save PIN'),
+              child: Text('Save PIN'.tr),
             ),
           ],
         ),
@@ -198,7 +199,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (needQuestion) {
       await store.setSecurityQuestion(question.text, answer.text);
     }
-    _snack('PIN saved — it locks when you open the app.');
+    _snack('PIN saved — it locks when you open the app.'.tr);
   }
 
   /// Ask for the current PIN; returns true when correct.
@@ -215,7 +216,7 @@ class _SettingsPageState extends State<SettingsPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Enter your current PIN to continue.',
+              Text('Enter your current PIN to continue.'.tr,
                   style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: DTSpacing.md),
               TextField(
@@ -224,7 +225,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 obscureText: true,
                 maxLength: 4,
                 autofocus: true,
-                decoration: const InputDecoration(hintText: '••••'),
+                decoration: InputDecoration(hintText: '••••'),
               ),
               if (error != null) ...[
                 const SizedBox(height: DTSpacing.md),
@@ -239,7 +240,7 @@ class _SettingsPageState extends State<SettingsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+              child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -252,10 +253,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (store.verifyPin(current.text)) {
                   Navigator.of(context).pop(true);
                 } else {
-                  setLocal(() => error = 'Wrong PIN.');
+                  setLocal(() => error = 'Wrong PIN.'.tr);
                 }
               },
-              child: const Text('Continue'),
+              child: Text('Continue'.tr),
             ),
           ],
         ),
@@ -265,13 +266,13 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _removePin() async {
-    if (!await _confirmCurrentPin('Remove PIN')) return;
+    if (!await _confirmCurrentPin('Remove PIN'.tr)) return;
     await store.removePin();
-    _snack('PIN removed — the app will not lock.');
+    _snack('PIN removed — the app will not lock.'.tr);
   }
 
   Future<void> _changeSecurityQuestion() async {
-    if (!await _confirmCurrentPin('Security question')) return;
+    if (!await _confirmCurrentPin('Security question'.tr)) return;
     if (!mounted) return;
     final question = TextEditingController(text: store.securityQuestion);
     final answer = TextEditingController();
@@ -281,29 +282,29 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
-          title: const Text('Security question'),
+          title: Text('Security question'.tr),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Used on the lock screen if you forget your PIN.',
+              Text('Used on the lock screen if you forget your PIN.'.tr,
                   style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: DTSpacing.md),
-              Text('Question', style: Theme.of(context).textTheme.labelLarge),
+              Text('Question'.tr, style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: DTSpacing.sm),
               TextField(
                 controller: question,
                 autofocus: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                     hintText: 'e.g. My first school name?'),
               ),
               const SizedBox(height: DTSpacing.xl),
-              Text('Answer', style: Theme.of(context).textTheme.labelLarge),
+              Text('Answer'.tr, style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: DTSpacing.sm),
               TextField(
                 controller: answer,
-                decoration: const InputDecoration(
-                    hintText: 'Only you should know this'),
+                decoration: InputDecoration(
+                    hintText: 'Only you should know this'.tr),
               ),
               if (error != null) ...[
                 const SizedBox(height: DTSpacing.md),
@@ -318,7 +319,7 @@ class _SettingsPageState extends State<SettingsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+              child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -330,12 +331,12 @@ class _SettingsPageState extends State<SettingsPage> {
               onPressed: () {
                 if (question.text.trim().isEmpty ||
                     answer.text.trim().isEmpty) {
-                  setLocal(() => error = 'Add a security question and answer.');
+                  setLocal(() => error = 'Add a security question and answer.'.tr);
                 } else {
                   Navigator.of(context).pop(true);
                 }
               },
-              child: const Text('Save'),
+              child: Text('Save'.tr),
             ),
           ],
         ),
@@ -343,7 +344,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (ok == true) {
       await store.setSecurityQuestion(question.text, answer.text);
-      _snack('Security question saved.');
+      _snack('Security question saved.'.tr);
     }
   }
 
@@ -354,7 +355,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
+        appBar: AppBar(title: Text('Settings'.tr)),
         body: ListView(
           padding: const EdgeInsets.only(bottom: DTSpacing.floatingClearance),
           children: [
@@ -362,7 +363,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: _card(
                 context,
                 children: [
-                  Text('You', style: theme.textTheme.titleLarge),
+                  Text('You'.tr, style: theme.textTheme.titleLarge),
                   const SizedBox(height: DTSpacing.xl),
                   Row(
                     children: [
@@ -409,19 +410,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Name', style: theme.textTheme.labelLarge),
+                  Text('Name'.tr, style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
                     onSubmitted: (v) async {
                       await store.setUserName(v);
-                      _snack('Name saved');
+                      _snack('Name saved'.tr);
                     },
-                    decoration: const InputDecoration(hintText: 'Salman'),
+                    decoration: InputDecoration(hintText: 'Salman'),
                   ),
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Monthly budget', style: theme.textTheme.labelLarge),
+                  Text('Monthly budget'.tr, style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _budget,
@@ -429,15 +430,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     onSubmitted: (v) async {
                       await store.setBudget(
                           double.tryParse(v.replaceAll(',', '')) ?? 0);
-                      _snack('Budget saved');
+                      _snack('Budget saved'.tr);
                     },
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       prefixText: '৳ ',
                       hintText: 'e.g. 15000 — blank for none',
                     ),
                   ),
                   const SizedBox(height: DTSpacing.xs),
-                  Text('Press done on the keyboard to save.',
+                  Text('Press done on the keyboard to save.'.tr,
                       style: theme.textTheme.bodySmall),
                 ],
               ),
@@ -447,16 +448,28 @@ class _SettingsPageState extends State<SettingsPage> {
               child: _card(
                 context,
                 children: [
-                  Text('Appearance', style: theme.textTheme.titleLarge),
+                  Text('Appearance'.tr, style: theme.textTheme.titleLarge),
                   const SizedBox(height: DTSpacing.xl),
                   Segmented<ThemeMode>(
-                    options: const [
-                      (value: ThemeMode.system, label: 'System'),
-                      (value: ThemeMode.light, label: 'Light'),
-                      (value: ThemeMode.dark, label: 'Dark'),
+                    options: [
+                      (value: ThemeMode.system, label: 'System'.tr),
+                      (value: ThemeMode.light, label: 'Light'.tr),
+                      (value: ThemeMode.dark, label: 'Dark'.tr),
                     ],
                     selected: store.themeMode,
                     onChanged: (m) => store.setThemeMode(m),
+                  ),
+                  const SizedBox(height: DTSpacing.xl),
+                  Text('Language'.tr, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: DTSpacing.xl),
+                  Segmented<AppLanguage>(
+                    key: const ValueKey('language-toggle'),
+                    options: [
+                      (value: AppLanguage.english, label: 'English'.tr),
+                      (value: AppLanguage.bangla, label: 'Bangla'.tr),
+                    ],
+                    selected: store.language,
+                    onChanged: (l) => store.setLanguage(l),
                   ),
                 ],
               ),
@@ -470,28 +483,26 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       AppIcon(Icons.auto_awesome, color: ink.text),
                       const SizedBox(width: K.s8),
-                      Text('Baksho AI', style: theme.textTheme.titleLarge),
+                      Text('Baksho AI'.tr, style: theme.textTheme.titleLarge),
                     ],
                   ),
                   const SizedBox(height: DTSpacing.sm),
                   Text(
-                    'Type messy Bangla on Home and the AI organises it. '
-                    'Works offline without a key; a free Groq key makes it smarter. '
-                    'The key stays on this phone only.',
+                    'Type messy Bangla on Home and the AI organises it. Works offline without a key; a free Groq key makes it smarter. The key stays on this phone only.'.tr,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Groq API key', style: theme.textTheme.labelLarge),
+                  Text('Groq API key'.tr, style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   TextField(
                     controller: _key,
                     obscureText: true,
                     autocorrect: false,
-                    decoration: const InputDecoration(hintText: 'gsk_…'),
+                    decoration: InputDecoration(hintText: 'gsk_…'),
                   ),
                   const SizedBox(height: DTSpacing.xs),
-                  Text('Get one free at console.groq.com',
+                  Text('Get one free at console.groq.com'.tr,
                       style: theme.textTheme.bodySmall),
                   const SizedBox(height: DTSpacing.xl),
                   Row(
@@ -501,8 +512,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           onTap: () async {
                             await store.setGroqKey(_key.text);
                             _snack(store.groqApiKey.isEmpty
-                                ? 'Key cleared — offline parser only'
-                                : 'Key saved on this phone');
+                                ? 'Key cleared — offline parser only'.tr
+                                : 'Key saved on this phone'.tr);
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 14),
@@ -511,7 +522,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               borderRadius: DTShape.button,
                             ),
                             alignment: Alignment.center,
-                            child: Text('Save key',
+                            child: Text('Save key'.tr,
                                 style: theme.textTheme.titleMedium
                                     ?.copyWith(color: ink.onForest)),
                           ),
@@ -530,7 +541,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             alignment: Alignment.center,
                             child: _testing
                                 ? const ThinkingDots()
-                                : Text('Test key',
+                                : Text('Test key'.tr,
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(color: ink.onLime)),
                           ),
@@ -571,7 +582,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       AppIcon(Icons.lock_outline, color: ink.text),
                       const SizedBox(width: K.s8),
-                      Text('App lock', style: theme.textTheme.titleLarge),
+                      Text('App lock'.tr, style: theme.textTheme.titleLarge),
                       const SizedBox(width: DTSpacing.sm),
                       NewBadge('settings-lock'),
                     ],
@@ -579,25 +590,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: DTSpacing.sm),
                   Text(
                     store.pinSet
-                        ? 'PIN is on. It locks when you open the app, '
-                            'and again after the app stays in the '
-                            'background for the time below. While you '
-                            'are using the app, it stays unlocked.'
-                        : 'Set a 4-digit PIN. It will lock when you '
-                            'open the app, and again after the app '
-                            'stays in the background for the time below.',
+                        ? 'PIN is on. It locks when you open the app, and again after the app stays in the background for the time below. While you are using the app, it stays unlocked.'.tr
+                        : 'Set a 4-digit PIN. It will lock when you open the app, and again after the app stays in the background for the time below.'.tr,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
                   const SizedBox(height: DTSpacing.xl),
-                  Text('Lock again after background',
+                  Text('Lock again after background'.tr,
                       style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
                   Segmented<int>(
-                    options: const [
-                      (value: 0, label: 'Immediately'),
-                      (value: 1, label: '1 minute'),
-                      (value: 5, label: '5 minutes'),
+                    options: [
+                      (value: 0, label: 'Immediately'.tr),
+                      (value: 1, label: '1 minute'.tr),
+                      (value: 5, label: '5 minutes'.tr),
                     ],
                     selected: store.lockTimeoutMinutes,
                     onChanged: (m) => store.setLockTimeoutMinutes(m),
@@ -606,7 +612,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   _rowButton(
                     context,
                     Icons.pin_outlined,
-                    store.pinSet ? 'Change PIN' : 'Set PIN',
+                    store.pinSet ? 'Change PIN'.tr : 'Set PIN'.tr,
                     () => _pinDialog(context),
                   ),
                   if (store.pinSet) ...[
@@ -615,15 +621,15 @@ class _SettingsPageState extends State<SettingsPage> {
                       context,
                       Icons.help_outline,
                       store.hasSecurityQuestion
-                          ? 'Change security question'
-                          : 'Set security question',
+                          ? 'Change security question'.tr
+                          : 'Set security question'.tr,
                       _changeSecurityQuestion,
                     ),
                     const SizedBox(height: DTSpacing.md),
                     _rowButton(
                       context,
                       Icons.lock_open_outlined,
-                      'Remove PIN',
+                      'Remove PIN'.tr,
                       _removePin,
                     ),
                   ],
@@ -635,11 +641,10 @@ class _SettingsPageState extends State<SettingsPage> {
               child: _card(
                 context,
                 children: [
-                  Text('Your data', style: theme.textTheme.titleLarge),
+                  Text('Your data'.tr, style: theme.textTheme.titleLarge),
                   const SizedBox(height: DTSpacing.sm),
                   Text(
-                    '${store.expenses.length} expenses · ${store.debts.length} debts. '
-                    'Everything lives on this phone.',
+                    '${store.expenses.length} expenses · ${store.debts.length} debts. Everything lives on this phone.',
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
@@ -647,76 +652,54 @@ class _SettingsPageState extends State<SettingsPage> {
                   _rowButton(
                     context,
                     Icons.ios_share_outlined,
-                    'Copy CSV export',
+                    'Copy CSV export'.tr,
                     () async {
                       await Clipboard.setData(
                           ClipboardData(text: store.exportCsv()));
-                      _snack('CSV copied — paste it anywhere');
+                      _snack('CSV copied — paste it anywhere'.tr);
                     },
                   ),
                   const SizedBox(height: DTSpacing.md),
                   _rowButton(
                     context,
                     Icons.replay_outlined,
-                    'Replay the intro',
+                    'Replay the intro'.tr,
                     () async {
                       await store.replayOnboarding();
-                      _snack('Intro will show on next open');
+                      _snack('Intro will show on next open'.tr);
                     },
                   ),
                 ],
               ),
             ),
-            // Credit card (Salman v10.2.2): elegant, unique —
-            // no generic tagline, no plain "made by" line.
+            // Credit (v10.3.3, Salman): "Created by" ABOVE the
+            // card; inside the card ONLY his photo and his name,
+            // the name block exactly as tall as the photo. No
+            // app name, no icon, no version, no bottom text.
             FadeUp(
               index: 6,
-              child: Container(
-                key: const ValueKey('credit-card'),
-                margin: const EdgeInsets.fromLTRB(K.margin, K.s24, K.margin, 0),
-                padding: const EdgeInsets.all(K.s24),
-                decoration: BoxDecoration(
-                  color: ink.forest,
-                  borderRadius:
-                      BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
-                  boxShadow: DTElevation.hero,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: ink.lime,
-                            borderRadius: DTShape.squircle(44),
-                          ),
-                          child: AiMark(size: 27, color: ink.onLime),
-                        ),
-                        const SizedBox(width: K.s12),
-                        Text('BAKSHO',
-                            style: theme.textTheme.headlineSmall
-                                ?.copyWith(color: ink.onForest)),
-                        const SizedBox(width: DTSpacing.sm),
-                        DiamondDot(size: 6, color: ink.lime),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: ink.onForest.withValues(alpha: 0.12),
-                            borderRadius: DTShape.badge,
-                          ),
-                          child: Text('v10.3.2',
-                              style: theme.textTheme.labelLarge
-                                  ?.copyWith(color: ink.lime)),
-                        ),
-                      ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        K.margin, K.s24, K.margin, K.s8),
+                    child: Text('Created by'.tr,
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: ink.textMuted)),
+                  ),
+                  Container(
+                    key: const ValueKey('credit-card'),
+                    margin:
+                        const EdgeInsets.fromLTRB(K.margin, 0, K.margin, 0),
+                    padding: const EdgeInsets.all(K.s20),
+                    decoration: BoxDecoration(
+                      color: ink.forest,
+                      borderRadius:
+                          BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
+                      boxShadow: DTElevation.hero,
                     ),
-                    const SizedBox(height: K.s24),
-                    Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         ClipRRect(
@@ -731,52 +714,24 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         const SizedBox(width: K.s16),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Dreamed, designed & built by',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: ink.onForestMuted,
-                                      fontStyle: FontStyle.italic)),
-                              const SizedBox(height: DTSpacing.xs),
-                              Text('Naimur Rahman',
-                                  style: theme.textTheme.headlineLarge
-                                      ?.copyWith(color: ink.onForest)),
-                            ],
+                          child: SizedBox(
+                            key: const ValueKey('credit-name'),
+                            height: 92,
+                            child: FittedBox(
+                              // Name fills the photo's height —
+                              // two stacked lines, nothing else.
+                              fit: BoxFit.fill,
+                              alignment: Alignment.centerLeft,
+                              child: Text('Naimur\nRahman',
+                                  style: DTTypography.display(ink.onForest,
+                                      size: 44)),
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: K.s16),
-                    Row(
-                      children: [
-                        Container(
-                          height: 4,
-                          width: 64,
-                          decoration: BoxDecoration(
-                            color: ink.lime,
-                            borderRadius: DTShape.badge,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        DiamondDot(size: 7, color: ink.lime),
-                        const SizedBox(width: 10),
-                        Container(
-                          height: 4,
-                          width: 18,
-                          decoration: BoxDecoration(
-                            color: ink.onForest.withValues(alpha: 0.35),
-                            borderRadius: DTShape.badge,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: K.s16),
-                    Text('Where every taka finds its place.',
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: ink.onForestMuted)),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

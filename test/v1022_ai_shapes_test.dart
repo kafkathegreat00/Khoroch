@@ -103,12 +103,13 @@ void main() {
         find.byKey(const ValueKey('credit-card')), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Dreamed, designed & built by'), findsOneWidget);
-    expect(find.text('Naimur Rahman'), findsOneWidget);
-    expect(find.text('Where every taka finds its place.'), findsOneWidget);
-    expect(find.text('MADE BY'), findsNothing);
-    expect(find.textContaining('Type it like you say it'), findsNothing);
-    expect(find.byType(DiamondDot), findsWidgets);
+    // v10.3.3: Created by above card; inside only photo + name.
+    expect(find.text('Created by'), findsOneWidget);
+    expect(find.text('Naimur\nRahman'), findsOneWidget);
+    expect(find.text('Dreamed, designed & built by'), findsNothing);
+    expect(find.text('Where every taka finds its place.'), findsNothing);
+    expect(find.text('BAKSHO'), findsNothing);
+    expect(find.textContaining('v10.'), findsNothing);
   });
 
   testWidgets('AI window big + typing animates; OK cards only; back restores',

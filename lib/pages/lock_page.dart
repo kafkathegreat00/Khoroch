@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'dart:async';
+import '../services/l10n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -61,7 +62,7 @@ class _LockPageState extends State<LockPage>
     final ink = InkTone.of(context);
     if (!store.hasSecurityQuestion) {
       setState(() => _error =
-          'No security question set — set one in Settings after unlocking.');
+          'No security question set — set one in Settings after unlocking.'.tr);
       return;
     }
     final answer = TextEditingController();
@@ -73,7 +74,7 @@ class _LockPageState extends State<LockPage>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
-          title: Text(stage == 0 ? 'Forgot PIN?' : 'Set a new PIN'),
+          title: Text(stage == 0 ? 'Forgot PIN?'.tr : 'Set a new PIN'.tr),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,10 +86,10 @@ class _LockPageState extends State<LockPage>
                 TextField(
                   controller: answer,
                   autofocus: true,
-                  decoration: const InputDecoration(hintText: 'Your answer'),
+                  decoration: InputDecoration(hintText: 'Your answer'.tr),
                 ),
               ] else ...[
-                Text('New 4-digit PIN',
+                Text('New 4-digit PIN'.tr,
                     style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: DTSpacing.sm),
                 TextField(
@@ -97,10 +98,10 @@ class _LockPageState extends State<LockPage>
                   obscureText: true,
                   maxLength: 4,
                   autofocus: true,
-                  decoration: const InputDecoration(hintText: '••••'),
+                  decoration: InputDecoration(hintText: '••••'),
                 ),
                 const SizedBox(height: DTSpacing.xl),
-                Text('Confirm PIN',
+                Text('Confirm PIN'.tr,
                     style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: DTSpacing.sm),
                 TextField(
@@ -108,7 +109,7 @@ class _LockPageState extends State<LockPage>
                   keyboardType: TextInputType.number,
                   obscureText: true,
                   maxLength: 4,
-                  decoration: const InputDecoration(hintText: '••••'),
+                  decoration: InputDecoration(hintText: '••••'),
                 ),
               ],
               if (dialogError != null) ...[
@@ -124,7 +125,7 @@ class _LockPageState extends State<LockPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+              child: Text('Cancel'.tr, style: TextStyle(color: ink.textMuted)),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -142,18 +143,18 @@ class _LockPageState extends State<LockPage>
                     });
                   } else {
                     setLocal(() => dialogError =
-                        'Wrong answer — check spelling and try again.');
+                        'Wrong answer — check spelling and try again.'.tr);
                   }
                 } else if (newPin.text.length != 4 ||
                     int.tryParse(newPin.text) == null) {
-                  setLocal(() => dialogError = 'PIN must be 4 digits.');
+                  setLocal(() => dialogError = 'PIN must be 4 digits.'.tr);
                 } else if (newPin.text != confirm.text) {
-                  setLocal(() => dialogError = 'PINs do not match.');
+                  setLocal(() => dialogError = 'PINs do not match.'.tr);
                 } else {
                   Navigator.of(context).pop(true);
                 }
               },
-              child: Text(stage == 0 ? 'Check answer' : 'Save new PIN'),
+              child: Text(stage == 0 ? 'Check answer'.tr : 'Save new PIN'.tr),
             ),
           ],
         ),
@@ -184,7 +185,7 @@ class _LockPageState extends State<LockPage>
         setState(() {
           _pin = '';
           _error = _wrong >= 5
-              ? 'Too many wrong tries — wait 30 seconds.'
+              ? 'Too many wrong tries — wait 30 seconds.'.tr
               : 'Wrong PIN — ${5 - _wrong} tries left.';
         });
         if (_wrong >= 5) _startCooldown();
@@ -215,12 +216,12 @@ class _LockPageState extends State<LockPage>
                 ),
               ),
               const SizedBox(height: K.s20),
-              Text('Baksho locked', style: theme.textTheme.headlineLarge),
+              Text('Baksho locked'.tr, style: theme.textTheme.headlineLarge),
               const SizedBox(height: DTSpacing.xs),
               Text(
                   _cooldown > 0
                       ? 'Locked for $_cooldown seconds — too many wrong tries.'
-                      : 'Enter PIN to unlock',
+                      : 'Enter PIN to unlock'.tr,
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: ink.textMuted)),
               const SizedBox(height: K.s24),
@@ -305,13 +306,12 @@ class _LockPageState extends State<LockPage>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                       horizontal: K.s16, vertical: K.s8),
-                  child: Text('Forgot PIN?',
+                  child: Text('Forgot PIN?'.tr,
                       style: theme.textTheme.titleMedium
                           ?.copyWith(color: ink.lime)),
                 ),
               ),
               const SizedBox(height: K.s8),
-              Text('by Naimur Rahman', style: theme.textTheme.labelMedium),
               const SizedBox(height: K.s16),
             ],
           ),
