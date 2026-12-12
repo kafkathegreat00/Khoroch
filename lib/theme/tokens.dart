@@ -5,13 +5,13 @@ import 'design_tokens.dart';
 
 export 'design_tokens.dart';
 
-/// Khoroch v10.1 — orange / cream / dark navy palette (2026-12-12).
+/// Khoroch v10.2 — orange / cream / deep espresso palette (2026-12-12).
 ///
 /// The single source of truth is design_tokens.dart, created
 /// BEFORE the screens were touched: semantic colour, typography,
 /// spacing, radius, elevation, icon and motion tokens in a
-/// Salman's palette (cream canvas, dark navy hero/nav,
-/// orange accent/expense, steel-navy income) with Anton display + Inter body.
+/// Salman's palette (cream canvas, deep espresso hero/nav,
+/// orange accent/expense, olive income) with Anton display + Inter body.
 ///
 /// This file is only a compatibility layer: older page code reads
 /// `K.*` scale constants and `InkTone` role colours, and every one
@@ -47,7 +47,7 @@ class K {
 }
 
 /// Role colours, backed 1:1 by [DTColorTokens].
-/// Legacy role names: forest = dark navy hero, lime = orange accent.
+/// Legacy role names: forest = deep espresso hero, lime = orange accent.
 class InkTone {
   final DTColorTokens c;
   final bool isDark;
@@ -63,7 +63,7 @@ class InkTone {
   Color get line => c.border;
   Color get borderStrong => c.borderStrong;
 
-  /// Primary action = dark navy in light, orange in dark.
+  /// Primary action = espresso in light, orange in dark.
   Color get primary => isDark ? c.accent : c.ink;
   Color get onPrimary => isDark ? c.onAccent : c.onHero;
 

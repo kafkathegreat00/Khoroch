@@ -13,15 +13,15 @@ void main() {
     const l = DTColorTokens.light;
     expect(l.bg, const Color(0xFFFAF3E7));
     expect(l.surface, const Color(0xFFFFFFFF)); // white card
-    expect(l.ink, const Color(0xFF0E2242)); // dark navy
-    expect(l.hero, const Color(0xFF0E2242));
+    expect(l.ink, const Color(0xFF2A1D16)); // deep espresso
+    expect(l.hero, const Color(0xFF2A1D16));
     expect(l.accent, const Color(0xFFD96C27)); // orange
     const d = DTColorTokens.dark;
-    expect(d.bg, const Color(0xFF0A1930));
+    expect(d.bg, const Color(0xFF1E150F));
     expect(d.ink, const Color(0xFFFAF3E7));
     expect(d.accent, const Color(0xFFF08A3C));
     // Category inks are the chart palette.
-    expect(DTCategoryInk.palette, contains(0xFF16345E)); // navy
+    expect(DTCategoryInk.palette, contains(0xFF4A3220)); // espresso
     expect(DTCategoryInk.palette, contains(0xFFD96C27)); // orange
   });
 

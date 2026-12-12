@@ -238,10 +238,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                           children: [
                             Row(
                               children: [
-                                Pulse(
-                                  child: AppIcon(Icons.auto_awesome,
-                                      color: ink.lime),
-                                ),
+                                AiMark(size: 26, color: ink.lime),
                                 const SizedBox(width: DTSpacing.sm),
                                 Text('This month at a glance',
                                     style: theme.textTheme.titleLarge
@@ -311,7 +308,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                         isNew: true, newId: 'suggestions-list'),
                     for (var i = 0; i < suggestions.length; i++)
                       ScaleIn(
-                        index: i,
+                        index: i > 5 ? 5 : i,
                         child: Container(
                           margin: const EdgeInsets.only(bottom: K.s12),
                           padding: const EdgeInsets.all(K.s16),
@@ -364,33 +361,11 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                                       Padding(
                                         padding: const EdgeInsets.only(
                                             top: DTSpacing.sm),
-                                        child: PressScale(
-                                          onTap: () async {
-                                            await store.setCategoryLimit(
-                                                suggestions[i].categoryId!,
-                                                suggestions[i].limitValue ?? 0);
-                                            if (context.mounted) {
-                                              ScaffoldMessenger.of(context)
-                                                  .showSnackBar(SnackBar(
-                                                      content: Text(
-                                                          'Limit set: ${taka(suggestions[i].limitValue ?? 0)}')));
-                                            }
-                                          },
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: DTSpacing.md,
-                                                vertical: DTSpacing.sm),
-                                            decoration: BoxDecoration(
-                                                color: ink.lime,
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        DTRadius.pill)),
-                                            child: Text('Apply as limit',
-                                                style: theme
-                                                    .textTheme.labelMedium
-                                                    ?.copyWith(
-                                                        color: ink.onLime)),
-                                          ),
+                                        child: _ApplyLimitChip(
+                                          store: store,
+                                          categoryId:
+                                              suggestions[i].categoryId!,
+                                          limit: suggestions[i].limitValue ?? 0,
                                         ),
                                       ),
                                   ],
@@ -404,6 +379,68 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                 ),
         );
       },
+    );
+  }
+}
+
+/// Apply-as-limit label chip (v10.2): smooth spongy press,
+/// colour morphs orange -> olive with a check once applied,
+/// no jumpy rebuild animation.
+class _ApplyLimitChip extends StatefulWidget {
+  final Store store;
+  final String categoryId;
+  final double limit;
+  const _ApplyLimitChip(
+      {required this.store, required this.categoryId, required this.limit});
+  @override
+  State<_ApplyLimitChip> createState() => _ApplyLimitChipState();
+}
+
+class _ApplyLimitChipState extends State<_ApplyLimitChip> {
+  bool _applied = false;
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    final theme = Theme.of(context);
+    return PressScale(
+      onTap: _applied
+          ? null
+          : () async {
+              tapHaptic();
+              await widget.store
+                  .setCategoryLimit(widget.categoryId, widget.limit);
+              if (!mounted) return;
+              setState(() => _applied = true);
+              ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Limit set: ${taka(widget.limit)}')));
+            },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(
+            horizontal: DTSpacing.md, vertical: DTSpacing.sm),
+        decoration: BoxDecoration(
+          color: _applied ? ink.success : ink.lime,
+          borderRadius: BorderRadius.circular(DTRadius.pill),
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween(begin: 0.92, end: 1.0).animate(animation),
+              child: child,
+            ),
+          ),
+          child: Text(
+            _applied ? 'Limit set \u2713' : 'Apply as limit',
+            key: ValueKey(_applied),
+            style: theme.textTheme.labelMedium?.copyWith(color: ink.onLime),
+          ),
+        ),
+      ),
     );
   }
 }

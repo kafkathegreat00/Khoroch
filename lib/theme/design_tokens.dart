@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch design tokens — v10.1 orange / cream / dark navy palette (2026-12-12).
+/// Khoroch design tokens — v10.2 orange / cream / espresso palette — NO blue at all (Salman) (2026-12-12).
 ///
 /// Salman asked for a real token system BEFORE building screens:
 /// "design token add kore ... Muse AI er design token niye
@@ -11,13 +11,13 @@ import 'package:google_fonts/google_fonts.dart';
 /// or via the compatibility layer in tokens.dart) — no hard-coded
 /// colours, font sizes, radii or spacing scattered in pages.
 ///
-/// Salman's v10.1 colours: orange, cream, dark navy and white.
+/// Salman's v10.2 colours: orange, cream, white and deep espresso brown.
 /// Cream #FAF3E7 canvas (soft warm, never pure white), dark
-/// navy #0E2242 hero/header/nav/ink, professional orange
+/// espresso #2A1D16 hero/header/nav/ink, professional orange
 /// #D96C27 accent/expense. Income, status and chart colours
-/// are navy/orange weights and muted variants of the same
+/// are espresso/orange/olive weights and muted variants of the same
 /// three hues — nothing outside the family. Dark mode is a
-/// deep-navy derivation with cream ink.
+/// deep-espresso derivation with cream ink.
 /// Display/verdict/headlines use Anton (tall, skinny, bold
 /// condensed — the Forever Freedom type Salman picked); body and
 /// amounts use Inter with tabular figures. No geometric
@@ -43,7 +43,7 @@ class DTColorTokens {
   /// Quiet fill (chips, tracks, grouped rows).
   final Color surfaceMuted;
 
-  /// Primary text/icon ink — dark navy.
+  /// Primary text/icon ink — deep espresso.
   final Color ink;
 
   /// Secondary text.
@@ -114,112 +114,112 @@ class DTColorTokens {
 
   static const transparent = Color(0x00000000);
 
-  /// Light — cream canvas, dark navy, orange (v10.1).
+  /// Light — cream canvas, deep espresso, orange (v10.1).
   static const light = DTColorTokens(
     bg: Color(0xFFFAF3E7), // cream
     surface: Color(0xFFFFFFFF), // white card on cream
     surfaceRaised: Color(0xFFFFFFFF), // white
     surfaceMuted: Color(0xFFF3E9D7),
-    ink: Color(0xFF0E2242), // dark navy
-    inkMuted: Color(0xFF5B6B82), // muted navy
-    inkFaint: Color(0xFF93A0B3),
+    ink: Color(0xFF2A1D16), // deep espresso
+    inkMuted: Color(0xFF7D6B5D), // muted espresso
+    inkFaint: Color(0xFFB3A08F),
     accent: Color(0xFFD96C27), // professional orange
     onAccent: Color(0xFFFFF7EA), // cream on orange
     accentSoft: Color(0xFFFBE3CC),
-    hero: Color(0xFF0E2242), // dark navy hero/nav
+    hero: Color(0xFF2A1D16), // deep espresso hero/nav
     onHero: Color(0xFFFAF3E7), // cream
-    onHeroMuted: Color(0xFFC7D2E3),
-    success: Color(0xFF2F5D7A), // steel-navy income
-    successSoft: Color(0xFFDCE7EF),
+    onHeroMuted: Color(0xFFD8C6B4),
+    success: Color(0xFF66713B), // olive income
+    successSoft: Color(0xFFE7E8D2),
     danger: Color(0xFFC2410C), // burnt orange
     dangerSoft: Color(0xFFFDE8D7),
     warning: Color(0xFFD97706), // amber-orange
     warningSoft: Color(0xFFFEF0D5),
     border: Color(0xFFE8DCC8),
     borderStrong: Color(0xFFD8C7A8),
-    scrim: Color(0x660E2242),
+    scrim: Color(0x662A1D16),
   );
 
-  /// Dark — deep navy surfaces, cream ink, orange accent.
+  /// Dark — deep espresso surfaces, cream ink, orange accent.
   static const dark = DTColorTokens(
-    bg: Color(0xFF0A1930), // deep navy
-    surface: Color(0xFF12294B),
-    surfaceRaised: Color(0xFF18335C),
-    surfaceMuted: Color(0xFF1D3A66),
+    bg: Color(0xFF1E150F), // deep espresso
+    surface: Color(0xFF2A1F17),
+    surfaceRaised: Color(0xFF35271D),
+    surfaceMuted: Color(0xFF403023),
     ink: Color(0xFFFAF3E7), // cream
-    inkMuted: Color(0xFFC7D2E3),
-    inkFaint: Color(0xFF8FA3BE),
-    accent: Color(0xFFF08A3C), // lighter orange on navy
-    onAccent: Color(0xFF0E2242),
+    inkMuted: Color(0xFFD8C6B4),
+    inkFaint: Color(0xFFB8A48F),
+    accent: Color(0xFFF08A3C), // lighter orange on espresso
+    onAccent: Color(0xFF2A1D16),
     accentSoft: Color(0xFF4A2E17),
-    hero: Color(0xFF081830),
+    hero: Color(0xFF241811),
     onHero: Color(0xFFFAF3E7),
-    onHeroMuted: Color(0xFFC7D2E3),
-    success: Color(0xFF7FB3D5), // pale steel-navy
-    successSoft: Color(0xFF1D3A55),
+    onHeroMuted: Color(0xFFD8C6B4),
+    success: Color(0xFFA8B06A), // pale olive
+    successSoft: Color(0xFF33331F),
     danger: Color(0xFFE85D26),
     dangerSoft: Color(0xFF4A2410),
     warning: Color(0xFFF5B04C),
     warningSoft: Color(0xFF45300F),
-    border: Color(0xFF27436E),
-    borderStrong: Color(0xFF365A8A),
-    scrim: Color(0x990A1930),
+    border: Color(0xFF4A3828),
+    borderStrong: Color(0xFF5D4834),
+    scrim: Color(0x991E150F),
   );
 }
 
 /// Category ink primitives (ARGB ints, persisted in saved data).
-/// Navy/orange weights only.
+/// Espresso/orange weights only.
 class DTCategoryInk {
-  // Navy/orange weights only (v10.1).
-  static const navy = 0xFF16345E;
+  // Espresso/orange weights only (v10.1).
+  static const espresso = 0xFF4A3220;
   static const orange = 0xFFD96C27;
-  static const steelNavy = 0xFF4A7396;
+  static const olive = 0xFF8A6A4A;
   static const burntOrange = 0xFFB45309;
-  static const slateNavy = 0xFF5B6B82;
+  static const taupe = 0xFF7D6B5D;
   static const amberOrange = 0xFFD97706;
   static const lightOrange = 0xFFF0A35E;
-  static const deepNavy = 0xFF0E2242;
+  static const deepEspresso = 0xFF2A1D16;
 
-  static const transport = navy;
+  static const transport = espresso;
   static const food = orange;
-  static const groceries = steelNavy;
+  static const groceries = olive;
   static const home = amberOrange;
-  static const mobile = steelNavy;
-  static const study = deepNavy;
-  static const health = steelNavy;
+  static const mobile = olive;
+  static const study = deepEspresso;
+  static const health = olive;
   static const gaming = burntOrange;
   static const hangout = lightOrange;
-  static const salary = steelNavy;
+  static const salary = olive;
   static const gift = amberOrange;
-  static const other = slateNavy;
+  static const other = taupe;
 
   /// Handed out to AI/user-created categories, in order.
   static const palette = <int>[
-    navy,
+    espresso,
     orange,
-    steelNavy,
+    olive,
     burntOrange,
-    slateNavy,
+    taupe,
     amberOrange,
     lightOrange,
   ];
 }
 
-/// Brand primitives: orange, cream, dark navy, white (v10.1).
+/// Brand primitives: orange, cream, deep espresso, white (v10.1).
 class DTBrand {
   static const cream = Color(0xFFFAF3E7);
   static const white = Color(0xFFFFFFFF);
-  static const darkNavy = Color(0xFF0E2242);
+  static const espresso = Color(0xFF2A1D16);
   static const orange = Color(0xFFD96C27);
-  static const steelNavy = Color(0xFF2F5D7A);
+  static const olive = Color(0xFF66713B);
   static const burntOrange = Color(0xFFC2410C);
   static const amberOrange = Color(0xFFD97706);
   static const chart = <Color>[
-    Color(0xFF16345E),
+    Color(0xFF4A3220),
     Color(0xFFD96C27),
-    Color(0xFF4A7396),
+    Color(0xFF8A6A4A),
     Color(0xFFB45309),
-    Color(0xFF5B6B82),
+    Color(0xFF7D6B5D),
     Color(0xFFF0A35E),
   ];
 }
@@ -238,7 +238,7 @@ class DTSpacing {
   static const double huge = 48;
 
   /// Screen side margin.
-  static const double margin = 20;
+  static const double margin = 28; // v10.2: generous side spacing, modern
 
   /// Gap between sibling cards/rows.
   static const double gutter = 12;
@@ -272,18 +272,18 @@ class DTIcon {
   static const double touch = 44;
 }
 
-/// Halka soft shadows (Salman): gentle navy depth, low alpha,
-/// navy — big soft shadows are expensive on Helio 150.
+/// Halka soft shadows (Salman): gentle espresso depth, low alpha,
+/// espresso — big soft shadows are expensive on Helio 150.
 class DTElevation {
   static const List<BoxShadow> none = [];
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x120E2242), blurRadius: 14, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x0A2A1D16), blurRadius: 18, offset: Offset(0, 3)),
   ];
   static const List<BoxShadow> raised = [
-    BoxShadow(color: Color(0x1A0E2242), blurRadius: 18, offset: Offset(0, 5)),
+    BoxShadow(color: Color(0x122A1D16), blurRadius: 24, offset: Offset(0, 5)),
   ];
   static const List<BoxShadow> hero = [
-    BoxShadow(color: Color(0x220E2242), blurRadius: 22, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x142A1D16), blurRadius: 28, offset: Offset(0, 7)),
   ];
 }
 
@@ -325,17 +325,18 @@ class DTMotion {
   /// Spatial spring approximation (mild overshoot) for implicit
   /// animations. Never drive opacity with it.
   static const Curve springCurve =
-      Cubic(0.34, 1.56, 0.64, 1); // spongy overshoot
-  static const Curve pageCurve = Cubic(0.34, 1.30, 0.64, 1);
+      Cubic(0.34, 1.25, 0.64, 1); // gentle spongy overshoot
+  static const Curve pageCurve = Cubic(0.22, 1.0, 0.36, 1);
 
   /// Real spring physics for entrances (motion.dart).
-  static const double springStiffness = 170;
-  static const double springDamping = 15; // under-damped: jelly settle
-  static const double springSoftStiffness = 140;
-  static const double springSoftDamping = 14;
+  static const double springStiffness = 215;
+  static const double springDamping =
+      23; // smooth spongy settle, no wobble (v10.2)
+  static const double springSoftStiffness = 175;
+  static const double springSoftDamping = 21;
 
   /// Press feedback scale — small actions still move.
-  static const double pressScale = 0.94; // squash
+  static const double pressScale = 0.96; // soft squash
 }
 
 /// Font-size scale. Pages reference these, never raw numbers.

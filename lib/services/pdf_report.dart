@@ -9,13 +9,13 @@ import 'store.dart';
 
 /// Insights PDF report (Salman): month summary, income vs
 /// expense, category totals, top entries, debts. Cream / dark
-/// navy / orange to match the app. "Tk" instead of ৳ — the
+/// espresso / orange to match the app. "Tk" instead of ৳ — the
 /// built-in PDF font has no taka glyph.
-const _navy = PdfColor.fromInt(0xFF0E2242);
+const _espresso = PdfColor.fromInt(0xFF2A1D16);
 const _orange = PdfColor.fromInt(0xFFD96C27);
 const _cream = PdfColor.fromInt(0xFFFAF3E7);
-const _muted = PdfColor.fromInt(0xFF5B6B82);
-const _steel = PdfColor.fromInt(0xFF2F5D7A);
+const _muted = PdfColor.fromInt(0xFF7D6B5D);
+const _steel = PdfColor.fromInt(0xFF66713B);
 
 String _tk(double v) => 'Tk ${v.abs().toStringAsFixed(v % 1 == 0 ? 0 : 2)}';
 
@@ -57,7 +57,9 @@ Future<Uint8List> buildInsightsPdf(Store store) async {
         padding: const pw.EdgeInsets.only(top: 18, bottom: 8),
         child: pw.Text(t,
             style: pw.TextStyle(
-                fontSize: 15, fontWeight: pw.FontWeight.bold, color: _navy)),
+                fontSize: 15,
+                fontWeight: pw.FontWeight.bold,
+                color: _espresso)),
       );
   pw.Widget row(String a, String b, {bool bold = false, PdfColor? color}) =>
       pw.Padding(
@@ -71,13 +73,13 @@ Future<Uint8List> buildInsightsPdf(Store store) async {
                         fontSize: 11,
                         fontWeight:
                             bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-                        color: color ?? _navy))),
+                        color: color ?? _espresso))),
             pw.Text(b,
                 style: pw.TextStyle(
                     fontSize: 11,
                     fontWeight:
                         bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-                    color: color ?? _navy)),
+                    color: color ?? _espresso)),
           ],
         ),
       );
@@ -93,7 +95,7 @@ Future<Uint8List> buildInsightsPdf(Store store) async {
         pw.Container(
           padding: const pw.EdgeInsets.all(18),
           decoration: pw.BoxDecoration(
-            color: _navy,
+            color: _espresso,
             borderRadius: pw.BorderRadius.circular(14),
           ),
           child: pw.Column(

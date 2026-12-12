@@ -46,8 +46,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
-    final theme = Theme.of(context);
-    // v10.1.2: one custom matching icon family for the menu.
+    // v10.2: one custom matching icon family for the menu.
     const tabs = <({KIconKind icon, String label})>[
       (icon: KIconKind.home, label: 'Home'),
       (icon: KIconKind.debts, label: 'Debts'),
@@ -96,25 +95,33 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+          // v10.2 (Salman): super-minimal floating menu — compact
+          // centred pill, icons ONLY (no labels; home / people /
+          // chart / grid read instantly), no shadow, floats over
+          // content without blocking it.
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
             child: SafeArea(
               top: false,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s12),
-                decoration: BoxDecoration(
-                  color: ink.forest,
-                  borderRadius: BorderRadius.circular(DTRadius.xl),
-                  // v10.1.2: no shadow on floating menu.
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(K.s12, K.s8, K.s12, K.s8),
+              child: Center(
+                child: Container(
+                  key: const ValueKey('floating-menu'),
+                  margin: const EdgeInsets.only(bottom: K.s16),
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: ink.forest,
+                    borderRadius: BorderRadius.circular(DTRadius.pill),
+                  ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       for (var i = 0; i < tabs.length; i++)
-                        Expanded(
+                        Semantics(
+                          button: true,
+                          label: tabs[i].label,
+                          selected: _tab == i,
                           child: PressScale(
                             onTap: () {
                               if (i == _tab) return;
@@ -124,47 +131,24 @@ class _HomePageState extends State<HomePage> {
                                 _visited.add(i);
                               });
                             },
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AnimatedContainer(
-                                  duration: K.med,
-                                  curve: K.spring,
-                                  width: 56,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: _tab == i
-                                        ? ink.lime
-                                        : DTColorTokens.transparent,
-                                    borderRadius:
-                                        BorderRadius.circular(DTRadius.pill),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: SpringPop(
-                                    popped: _tab == i,
-                                    scale: 1.08,
-                                    child: KIcon(
-                                      tabs[i].icon,
-                                      size: 23,
-                                      color: _tab == i
-                                          ? ink.onLime
-                                          : ink.onForestMuted,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  tabs[i].label,
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: _tab == i
-                                        ? ink.onForest
-                                        : ink.onForestMuted,
-                                    fontWeight: _tab == i
-                                        ? FontWeight.w700
-                                        : FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                            child: AnimatedContainer(
+                              duration: DTMotion.medium,
+                              curve: Curves.easeOutCubic,
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: _tab == i
+                                    ? ink.lime
+                                    : DTColorTokens.transparent,
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: KIcon(
+                                tabs[i].icon,
+                                size: 24,
+                                color:
+                                    _tab == i ? ink.onLime : ink.onForestMuted,
+                              ),
                             ),
                           ),
                         ),
@@ -806,134 +790,124 @@ class _DashboardState extends State<_Dashboard> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 156),
                 children: [
-                  // Header
+                  // v10.2 (Salman): huge greeting typography first,
+                  // then the main content. Super minimal.
                   FadeUp(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          K.margin, K.s16, K.margin, 0),
-                      child: Row(
-                        children: [
-                          ProfileAvatar(
-                              base64: store.profilePicBase64,
-                              name: store.userName),
-                          const SizedBox(width: K.s12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('${greetingFor(now)},',
-                                    style: theme.textTheme.bodySmall),
-                                Text(store.userName,
-                                    style: theme.textTheme.titleLarge),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Verdict hero — one number answers "am I okay?"
-                  // v10.1.2 (Salman): hero has NO card background —
-                  // verdict sits directly on the cream canvas.
-                  FadeUp(
-                    index: 1,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
                           K.margin, K.s24, K.margin, 0),
-                      child: Column(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    budget > 0
-                                        ? 'LEFT TO SPEND'
-                                        : 'SPENT THIS MONTH',
-                                    style:
-                                        theme.textTheme.labelMedium?.copyWith(
-                                      color: ink.lime,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.6,
-                                    ),
-                                  ),
-                                ),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '${greetingFor(now)},\n${store.userName}',
+                                style: DTTypography.display(ink.text, size: 58),
                               ),
-                              const SizedBox(width: DTSpacing.sm),
-                              NewBadge('home-hero'),
-                              const Spacer(),
-                              Text(
-                                '${now.day}/${daysInMonth}',
-                                style: theme.textTheme.labelMedium
-                                    ?.copyWith(color: ink.textFaint),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: K.s16),
-                          // Tap the verdict to set/change budget.
-                          PressScale(
-                            onTap: _setBudgetDialog,
-                            child: AnimatedTaka(
-                              value: budget > 0 ? left : store.monthTotal,
-                              style: theme.textTheme.displayLarge
-                                  ?.copyWith(color: ink.text),
                             ),
                           ),
-                          const SizedBox(height: K.s20),
-                          ProgressTrack(
-                            value: budget > 0
-                                ? budgetPercent(store.monthTotal, budget)
-                                : 0,
-                            fill: ink.lime,
-                            track: ink.surface2,
-                            height: 12,
-                          ),
-                          const SizedBox(height: K.s16),
-                          // v10.1 (Salman): hero keeps ONLY
-                          // Today + Safe to use. Clean.
-                          Row(
-                            children: [
-                              _HeroStat(
-                                  label: 'Today',
-                                  value: taka(store.todayTotal)),
-                              _HeroStat(
-                                label: 'Safe to use',
-                                value: safe == null ? '—' : taka(safe),
-                              ),
-                            ],
+                          const SizedBox(width: K.s16),
+                          Padding(
+                            padding: const EdgeInsets.only(top: K.s8),
+                            child: ProfileAvatar(
+                                base64: store.profilePicBase64,
+                                name: store.userName),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  // Sahu's river note — one quiet line, my way.
+                  // Verdict card is BACK (v10.2): espresso, edge to
+                  // edge (no side spacing), bottom edge angled —
+                  // left lower, right higher. Geometric, modern.
                   FadeUp(
-                    index: 2,
+                    index: 1,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          K.margin, K.s16, K.margin, 0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppIcon(Icons.auto_stories_outlined,
-                              size: DTIcon.md, color: ink.lime),
-                          const SizedBox(width: K.s8),
-                          Expanded(
-                            child: Text(
-                              store.recoveryPlan ??
-                                  (safe != null && store.todayTotal <= safe
-                                      ? 'Today is inside your safe line.'
-                                      : 'Type it like you say it — cha 20, rickshaw ৬০.'),
-                              style: theme.textTheme.bodyMedium
-                                  ?.copyWith(fontStyle: FontStyle.italic),
-                            ),
+                      padding: const EdgeInsets.only(top: K.s32),
+                      child: ClipPath(
+                        key: const ValueKey('hero-angled-card'),
+                        clipper: const _AngledCardClipper(),
+                        child: Container(
+                          width: double.infinity,
+                          color: ink.forest,
+                          padding: const EdgeInsets.fromLTRB(
+                              K.margin, K.s32, K.margin, 64),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        budget > 0
+                                            ? 'LEFT TO SPEND'
+                                            : 'SPENT THIS MONTH',
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                          color: ink.lime,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 1.6,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: DTSpacing.sm),
+                                  NewBadge('home-hero'),
+                                  const Spacer(),
+                                  Text(
+                                    '${now.day}/${daysInMonth}',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(color: ink.onForestMuted),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: K.s16),
+                              PressScale(
+                                onTap: _setBudgetDialog,
+                                child: AnimatedTaka(
+                                  value: budget > 0 ? left : store.monthTotal,
+                                  style: theme.textTheme.displayLarge
+                                      ?.copyWith(color: ink.onForest),
+                                ),
+                              ),
+                              const SizedBox(height: K.s24),
+                              ProgressTrack(
+                                value: budget > 0
+                                    ? budgetPercent(store.monthTotal, budget)
+                                    : 0,
+                                fill: ink.lime,
+                                track: ink.onForest.withValues(alpha: 0.16),
+                                height: 10,
+                              ),
+                              const SizedBox(height: K.s20),
+                              Row(
+                                children: [
+                                  _HeroStat(
+                                      label: 'Today',
+                                      value: taka(store.todayTotal)),
+                                  _HeroStat(
+                                    label: 'Safe to use',
+                                    value: safe == null ? '—' : taka(safe),
+                                  ),
+                                ],
+                              ),
+                              if (store.recoveryPlan != null) ...[
+                                const SizedBox(height: K.s16),
+                                Text(
+                                  store.recoveryPlan!,
+                                  style: theme.textTheme.bodyMedium
+                                      ?.copyWith(color: ink.onForestMuted),
+                                ),
+                              ],
+                            ],
                           ),
-                          const SizedBox(width: K.s8),
-                          NewBadge('home-note'),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -956,33 +930,6 @@ class _DashboardState extends State<_Dashboard> {
                                   ),
                               ],
                             ),
-                            const SizedBox(height: K.s12),
-                            Wrap(
-                              spacing: 14,
-                              runSpacing: 6,
-                              children: [
-                                for (final e in store.monthByCategory.take(4))
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 9,
-                                        height: 9,
-                                        decoration: BoxDecoration(
-                                          color: store.categoryById(e.key).ink,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        '${store.categoryById(e.key).label} ${taka(e.value)}',
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(color: ink.text),
-                                      ),
-                                    ],
-                                  ),
-                              ],
-                            ),
                           ],
                         ),
                       ),
@@ -991,7 +938,7 @@ class _DashboardState extends State<_Dashboard> {
                     index: 3,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
-                          K.margin, K.s12, K.margin, 0),
+                          K.margin, K.s20, K.margin, 0),
                       child: PressScale(
                         onTap: () {
                           SeenNew.instance.dismiss('home-suggestions');
@@ -1004,7 +951,7 @@ class _DashboardState extends State<_Dashboard> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: K.s16, vertical: 13),
                           decoration: BoxDecoration(
-                            color: ink.forest,
+                            color: ink.surface,
                             borderRadius: BorderRadius.circular(DTRadius.pill),
                           ),
                           child: Row(
@@ -1019,7 +966,7 @@ class _DashboardState extends State<_Dashboard> {
                                     Flexible(
                                       child: Text('AI Suggestions',
                                           style: theme.textTheme.titleMedium
-                                              ?.copyWith(color: ink.onForest),
+                                              ?.copyWith(color: ink.text),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis),
                                     ),
@@ -1029,7 +976,7 @@ class _DashboardState extends State<_Dashboard> {
                                 ),
                               ),
                               AppIcon(Icons.chevron_right,
-                                  size: DTIcon.md, color: ink.onForest),
+                                  size: DTIcon.md, color: ink.textMuted),
                             ],
                           ),
                         ),
@@ -1057,7 +1004,7 @@ class _DashboardState extends State<_Dashboard> {
                                   },
                                   child: AnimatedContainer(
                                     duration: K.fast,
-                                    curve: K.spring,
+                                    curve: Curves.easeOutCubic,
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: DTSpacing.lg, vertical: 10),
                                     decoration: BoxDecoration(
@@ -1066,7 +1013,6 @@ class _DashboardState extends State<_Dashboard> {
                                           : ink.surface,
                                       borderRadius:
                                           BorderRadius.circular(DTRadius.pill),
-                                      boxShadow: DTElevation.card,
                                     ),
                                     child: Text(
                                       w == 'All'
@@ -1262,6 +1208,21 @@ class _DashboardState extends State<_Dashboard> {
   }
 }
 
+/// Angled hero card: bottom edge slants — left side lower,
+/// right side higher (Salman v10.2). Not a 90° rectangle.
+class _AngledCardClipper extends CustomClipper<Path> {
+  const _AngledCardClipper();
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(0, 0)
+    ..lineTo(size.width, 0)
+    ..lineTo(size.width, size.height - 34)
+    ..lineTo(0, size.height)
+    ..close();
+  @override
+  bool shouldReclip(_AngledCardClipper old) => false;
+}
+
 class _HeroStat extends StatelessWidget {
   final String label;
   final String value;
@@ -1282,7 +1243,7 @@ class _HeroStat extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 style: theme.textTheme.labelMedium
-                    ?.copyWith(color: ink.textMuted)),
+                    ?.copyWith(color: ink.onForestMuted)),
           ),
           const SizedBox(height: 3),
           // One line, tabular, shrink-to-fit: ৳36,220 never wraps
@@ -1294,7 +1255,7 @@ class _HeroStat extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 style: theme.textTheme.titleMedium
-                    ?.copyWith(color: ink.text, fontFeatures: K.tnum)),
+                    ?.copyWith(color: ink.onForest, fontFeatures: K.tnum)),
           ),
         ],
       ),
@@ -1412,8 +1373,9 @@ class _AiBar extends StatelessWidget {
               ),
             ),
           AnimatedSize(
-            duration: DTMotion.entrance,
-            curve: DTMotion.pageCurve,
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutCubic,
+            clipBehavior: Clip.hardEdge,
             alignment: Alignment.bottomCenter,
             child: !(expanded && showCard)
                 ? const SizedBox.shrink()
@@ -1422,15 +1384,31 @@ class _AiBar extends StatelessWidget {
           // v9.1 (Salman): round floating AI button; click morphs
           // it open into a completely redesigned text expand box,
           // growing upward from the button's corner.
+          // v10.2: buttery morph — one easeOutCubic, anchored at
+          // the button corner, fade only in the first half so
+          // content never looks broken mid-expand/close.
           AnimatedSwitcher(
-            duration: DTMotion.medium,
-            switchInCurve: DTMotion.pageCurve,
-            switchOutCurve: K.exit,
-            transitionBuilder: (child, animation) => ScaleTransition(
-              scale: Tween(begin: 0.82, end: 1.0).animate(animation),
+            duration: const Duration(milliseconds: 420),
+            reverseDuration: const Duration(milliseconds: 340),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.bottomRight,
-              child: FadeTransition(opacity: animation, child: child),
+              clipBehavior: Clip.none,
+              children: [...previous, if (current != null) current],
             ),
+            transitionBuilder: (child, animation) {
+              final fade = CurvedAnimation(
+                parent: animation,
+                curve: const Interval(0, 0.55, curve: Curves.easeOut),
+              );
+              return ScaleTransition(
+                scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(
+                    parent: animation, curve: Curves.easeOutCubic)),
+                alignment: Alignment.bottomRight,
+                child: FadeTransition(opacity: fade, child: child),
+              );
+            },
             child: expanded
                 ? _expandedBox(context, suggestions, text)
                 : _roundButton(context, text, drafts.isNotEmpty),
@@ -1464,7 +1442,7 @@ class _AiBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: ink.surface,
                   shape: BoxShape.circle,
-                  // v10.1.2: no shadow on floating buttons.
+                  // v10.2: no shadow on floating buttons.
                 ),
                 child: Center(
                   child: KIcon(KIconKind.settings, size: 23, color: ink.text),
@@ -1491,7 +1469,7 @@ class _AiBar extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: ink.forest,
                       shape: BoxShape.circle,
-                      // v10.1.2: no shadow on floating buttons.
+                      // v10.2: no shadow on floating buttons.
                     ),
                     child: Center(
                       child: Pulse(
@@ -1684,7 +1662,7 @@ class _AiBar extends StatelessWidget {
                       onTap: () => state._submit(state._typed.text),
                       child: AnimatedContainer(
                         duration: K.fast,
-                        curve: K.spring,
+                        curve: Curves.easeOutCubic,
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
@@ -1916,7 +1894,7 @@ class _AiBar extends StatelessWidget {
                         onTap: () => state.update(() => d.categoryId = c.id),
                         child: AnimatedContainer(
                           duration: K.fast,
-                          curve: K.spring,
+                          curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 11),
                           decoration: BoxDecoration(
@@ -1955,7 +1933,7 @@ class _AiBar extends StatelessWidget {
                         onTap: () => state.update(() => d.wallet = w),
                         child: AnimatedContainer(
                           duration: K.fast,
-                          curve: K.spring,
+                          curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 11),
                           decoration: BoxDecoration(

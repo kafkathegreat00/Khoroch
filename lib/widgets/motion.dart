@@ -66,11 +66,11 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
             return FadeTransition(
               opacity: effects,
               child: ScaleTransition(
-                scale: Tween(begin: 0.94, end: 1.0).animate(spatial),
+                scale: Tween(begin: 0.97, end: 1.0).animate(spatial),
                 alignment: Alignment.bottomCenter,
                 child: SlideTransition(
                   position: Tween(
-                    begin: const Offset(0, 0.04),
+                    begin: const Offset(0, 0.025),
                     end: Offset.zero,
                   ).animate(spatial),
                   child: child,
@@ -127,14 +127,14 @@ class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
         builder: (context, child) => Opacity(
           opacity: _c.value.clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(0, 22 * (1 - _c.value)),
+            offset: Offset(0, 14 * (1 - _c.value)),
             // Spongy squash-and-stretch: spring overshoot
             // (value > 1) stretches past 1 then settles.
             child: Transform(
               alignment: Alignment.bottomCenter,
               transform: Matrix4.diagonal3Values(
+                0.985 + 0.015 * _c.value,
                 0.97 + 0.03 * _c.value,
-                0.93 + 0.07 * _c.value,
                 1,
               ),
               child: child,
@@ -156,7 +156,7 @@ class SpringPop extends StatelessWidget {
     super.key,
     required this.child,
     required this.popped,
-    this.scale = 1.18,
+    this.scale = 1.08,
   });
 
   @override
@@ -191,7 +191,7 @@ class _PressScaleState extends State<PressScale>
       _c.animateTo(DTMotion.pressScale, duration: K.micro, curve: K.ease);
   void _up() {
     // Spongy release: real spring, overshoots past 1, settles.
-    _c.animateWith(SpringSimulation(khorochSpring, _c.value, 1, 2.5));
+    _c.animateWith(SpringSimulation(khorochSpring, _c.value, 1, 0));
   }
 
   @override
@@ -216,7 +216,7 @@ class _PressScaleState extends State<PressScale>
           // Squash: vertical compresses more than horizontal.
           transform: Matrix4.diagonal3Values(
             _c.value,
-            1 - (1 - _c.value) * 1.5,
+            1 - (1 - _c.value) * 1.25,
             1,
           ),
           child: child,
@@ -437,8 +437,8 @@ class _ScaleInState extends State<ScaleIn> with SingleTickerProviderStateMixin {
         child: Transform(
           alignment: Alignment.bottomCenter,
           transform: Matrix4.diagonal3Values(
-            0.90 + 0.10 * _c.value,
-            0.86 + 0.14 * _c.value,
+            0.96 + 0.04 * _c.value,
+            0.94 + 0.06 * _c.value,
             1,
           ),
           child: child,
@@ -471,7 +471,7 @@ class Floaty extends StatefulWidget {
 
 class _FloatyState extends State<Floaty> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 2800))
+      vsync: this, duration: const Duration(milliseconds: 3400))
     ..repeat();
   @override
   void dispose() {
@@ -487,7 +487,7 @@ class _FloatyState extends State<Floaty> with SingleTickerProviderStateMixin {
         animation: _c,
         builder: (context, child) => Transform.translate(
           offset:
-              Offset(0, 3 * math.sin((_c.value + widget.phase) * 2 * math.pi)),
+              Offset(0, 2 * math.sin((_c.value + widget.phase) * 2 * math.pi)),
           child: child,
         ),
         child: widget.child,

@@ -13,17 +13,17 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:khoroch/widgets/kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// v10.1: orange/cream/dark navy; AI button + menu float over
+/// v10.1: orange/cream/deep espresso; AI button + menu float over
 /// the screen (no reserved blank space); hero = Today + Safe to use.
 void main() {
-  test('palette is orange, cream, dark navy only', () {
+  test('palette is orange, cream, deep espresso only', () {
     const l = DTColorTokens.light;
     expect(l.bg, const Color(0xFFFAF3E7)); // cream, not pure white
     expect(l.surface, const Color(0xFFFFFFFF)); // white card on cream
-    expect(l.hero, const Color(0xFF0E2242)); // dark navy
+    expect(l.hero, const Color(0xFF2A1D16)); // deep espresso
     expect(l.accent, const Color(0xFFD96C27)); // professional orange
     const d = DTColorTokens.dark;
-    expect(d.ink, const Color(0xFFFAF3E7)); // cream ink on navy
+    expect(d.ink, const Color(0xFFFAF3E7)); // cream ink on espresso
     expect(d.accent, const Color(0xFFF08A3C));
   });
 
@@ -48,9 +48,11 @@ void main() {
       expect(s.bottomNavigationBar, isNull);
     }
     // Floating menu + AI button are overlays (Positioned).
-    expect(find.text('Home'), findsOneWidget);
+    // v10.2: icon-only menu, no text labels.
+    expect(find.byKey(const ValueKey('floating-menu')), findsOneWidget);
     expect(find.byKey(const ValueKey('ai-round-button')), findsOneWidget);
-    final navY = tester.getTopLeft(find.text('Home')).dy;
+    final navY =
+        tester.getTopLeft(find.byKey(const ValueKey('floating-menu'))).dy;
     final aiY =
         tester.getTopLeft(find.byKey(const ValueKey('ai-round-button'))).dy;
     expect(aiY, lessThan(navY)); // AI floats above the menu
@@ -62,10 +64,9 @@ void main() {
     expect(find.text('Safe / day'), findsNothing);
     expect(find.text('Budget'), findsNothing);
 
-    // Nav: Home / Debts / Insights / Categories; no Settings tab,
-    // no homepage Categories row (only the nav label).
+    // Nav icons only: no labels at all (v10.2 super minimal).
     for (final label in ['Home', 'Debts', 'Insights', 'Categories']) {
-      expect(find.text(label), findsOneWidget, reason: label);
+      expect(find.text(label), findsNothing, reason: label);
     }
     expect(find.text('Settings'), findsNothing);
 

@@ -5,11 +5,11 @@ import 'package:khoroch/theme/tokens.dart';
 
 /// v10.1 palette (supersedes Kantha/v9.1).
 void main() {
-  test('palette is cream + dark navy + orange (v10.1)', () {
-    expect(DTColorTokens.light.hero, const Color(0xFF0E2242));
+  test('palette is cream + deep espresso + orange (v10.1)', () {
+    expect(DTColorTokens.light.hero, const Color(0xFF2A1D16));
     expect(DTColorTokens.light.accent, const Color(0xFFD96C27));
-    expect(DTColorTokens.light.success, const Color(0xFF2F5D7A));
-    expect(DTColorTokens.dark.bg, const Color(0xFF0A1930));
+    expect(DTColorTokens.light.success, const Color(0xFF66713B));
+    expect(DTColorTokens.dark.bg, const Color(0xFF1E150F));
   });
   test('opening is cinematic, radius is ledger', () {
     expect(DTMotion.splashHold.inMilliseconds, greaterThanOrEqualTo(1500));

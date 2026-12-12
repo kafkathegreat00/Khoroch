@@ -9,6 +9,7 @@ import 'pages/lock_page.dart';
 import 'pages/onboarding_page.dart';
 import 'services/store.dart';
 import 'theme/tokens.dart';
+import 'widgets/app_icons.dart';
 import 'widgets/motion.dart';
 
 void main() {
@@ -74,7 +75,7 @@ class _KhorochAppState extends State<KhorochApp> {
   }
 }
 
-/// Splash: plum canvas, coral shape, wordmark. One beat, then app.
+/// Splash: espresso canvas, orange AI mark, wordmark. One beat, then app.
 class _SplashGate extends StatefulWidget {
   final Store store;
   const _SplashGate({required this.store});
@@ -164,11 +165,7 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: Text(
-                            '◆',
-                            style: theme.textTheme.displayMedium
-                                ?.copyWith(color: ink.onLime),
-                          ),
+                          child: AiMark(size: 52, color: ink.onLime),
                         ),
                       ),
                       const SizedBox(height: K.s24),

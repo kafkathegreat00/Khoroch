@@ -12,23 +12,23 @@ void main() {
     const ink = InkTone.light;
     expect(ink.bg, const Color(0xFFFAF3E7));
     expect(ink.surface, const Color(0xFFFFFFFF)); // white card on cream
-    expect(ink.text, const Color(0xFF0E2242));
-    expect(ink.forest, const Color(0xFF0E2242)); // dark navy hero
+    expect(ink.text, const Color(0xFF2A1D16));
+    expect(ink.forest, const Color(0xFF2A1D16)); // deep espresso hero
     expect(ink.lime, const Color(0xFFD96C27)); // orange expense
     expect(ink.onLime, const Color(0xFFFFF7EA)); // cream on orange
   });
 
   test('dark palette derived from v10.1 palette', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF0A1930));
+    expect(ink.bg, const Color(0xFF1E150F));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF0E2242)); // navy on light orange
+    expect(ink.onPrimary, const Color(0xFF2A1D16)); // espresso on light orange
   });
 
-  test('orange accent, dark navy hero (v10.1)', () {
+  test('orange accent, deep espresso hero (v10.1)', () {
     expect(InkTone.light.lime, const Color(0xFFD96C27));
     expect(InkTone.dark.lime, const Color(0xFFF08A3C));
-    expect(InkTone.light.success, const Color(0xFF2F5D7A));
+    expect(InkTone.light.success, const Color(0xFF66713B));
   });
 
   test('category icons are Material, distinct for main categories', () {

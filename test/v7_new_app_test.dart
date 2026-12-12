@@ -8,7 +8,7 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// v7: totally new app — verdict home, dominant typed-AI bar with
-/// review restate, labelled nav, wallets, calendar daily totals.
+/// review restate, icon-only nav, wallets, calendar daily totals.
 void main() {
   Future<Store> seededStore() async {
     SharedPreferences.setMockInitialValues({});
@@ -48,7 +48,7 @@ void main() {
         home: HomePage(store: store),
       );
 
-  testWidgets('verdict home: left to spend, AI bar, labelled nav',
+  testWidgets('verdict home: left to spend, AI bar, icon-only nav',
       (tester) async {
     tallView(tester);
     final store = await seededStore();
@@ -67,9 +67,10 @@ void main() {
     expect(find.byKey(const ValueKey('ai-expand-box')), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.textContaining('Type in Bangla'), findsOneWidget);
-    // Labelled nav, all four.
+    // v10.2: icon-only floating menu, no labels.
+    expect(find.byKey(const ValueKey('floating-menu')), findsOneWidget);
     for (final label in ['Home', 'Debts', 'Insights', 'Categories']) {
-      expect(find.text(label), findsOneWidget);
+      expect(find.text(label), findsNothing);
     }
     // Wallet chips with month totals.
     expect(find.textContaining('bKash'), findsWidgets);

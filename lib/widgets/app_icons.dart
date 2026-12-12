@@ -86,7 +86,7 @@ const categoryIconNames = <String>[
   'receipt',
 ];
 
-/// One matching custom icon family (v10.1.2, Salman: floating
+/// One matching custom icon family (v10.2, Salman: floating
 /// menu icons weren't matching). Every glyph is drawn on the
 /// same 24 grid with the same rounded stroke weight, caps and
 /// joins — Home, Debts, Insights, Categories, Settings, AI.
@@ -211,19 +211,34 @@ class _KIconPainter extends CustomPainter {
     }
   }
 
-  /// Premium AI spark: one smooth concave four-point star,
-  /// cream core. No satellite dots, no stock-icon clutter.
+  /// Premium AI mark (v10.2): tapered eight-ray asterisk,
+  /// inspired by modern AI marks (Claude/Gemini style) but
+  /// drawn original — clean, minimal, no cheap sparkle clutter.
+  /// Long/short alternating rays give it a crafted rhythm;
+  /// cream core keeps it in the icon family.
   static void _paintSpark(Canvas canvas, Size size, Paint fill, Color core) {
     final u = size.width / 24;
-    final path = Path()
-      ..moveTo(12 * u, 2.6 * u)
-      ..quadraticBezierTo(13.1 * u, 10.9 * u, 21.4 * u, 12 * u)
-      ..quadraticBezierTo(13.1 * u, 13.1 * u, 12 * u, 21.4 * u)
-      ..quadraticBezierTo(10.9 * u, 13.1 * u, 2.6 * u, 12 * u)
-      ..quadraticBezierTo(10.9 * u, 10.9 * u, 12 * u, 2.6 * u)
-      ..close();
-    canvas.drawPath(path, fill);
-    canvas.drawCircle(Offset(12 * u, 12 * u), 1.7 * u, Paint()..color = core);
+    final c = Offset(12 * u, 12 * u);
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4 - math.pi / 2;
+      final len = (i.isEven ? 9.6 : 7.4) * u;
+      final w = (i.isEven ? 1.55 : 1.3) * u;
+      final dir = Offset(math.cos(a), math.sin(a));
+      final perp = Offset(-dir.dy, dir.dx);
+      final tip = c + dir * len;
+      final baseL = c + perp * w + dir * (1.2 * u);
+      final baseR = c - perp * w + dir * (1.2 * u);
+      final path = Path()
+        ..moveTo(baseL.dx, baseL.dy)
+        ..quadraticBezierTo((c + dir * (len * 0.62) + perp * (w * 0.55)).dx,
+            (c + dir * (len * 0.62) + perp * (w * 0.55)).dy, tip.dx, tip.dy)
+        ..quadraticBezierTo((c + dir * (len * 0.62) - perp * (w * 0.55)).dx,
+            (c + dir * (len * 0.62) - perp * (w * 0.55)).dy, baseR.dx, baseR.dy)
+        ..quadraticBezierTo(c.dx, c.dy, baseL.dx, baseL.dy)
+        ..close();
+      canvas.drawPath(path, fill);
+    }
+    canvas.drawCircle(c, 1.55 * u, Paint()..color = core);
   }
 
   @override
@@ -231,8 +246,8 @@ class _KIconPainter extends CustomPainter {
       old.kind != kind || old.color != color || old.core != core;
 }
 
-/// Khoroch AI mark (v10.1.2): smooth concave four-point spark
-/// with a cream core — same family as [KIcon].
+/// Khoroch AI mark (v10.2): tapered eight-ray asterisk,
+/// cream core — premium minimal, same family as [KIcon].
 class AiMark extends StatelessWidget {
   final double size;
   final Color? color;

@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Tap to open"
-            android:textColor="#C7D2E3"
+            android:textColor="#D8C6B4"
             android:textSize="13sp" />
         <TextView
             android:id="@+id/widget_add"

@@ -10,10 +10,10 @@ import 'package:khoroch/widgets/app_icons.dart';
 import 'package:khoroch/widgets/kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// v10.1.2: hero no card background, matching custom menu icons,
-/// premium AI spark, no shadow on floating buttons/menu.
+/// v10.2: angled espresso hero card back, huge greeting,
+/// matching icons, premium AI mark, no floating shadow.
 void main() {
-  testWidgets('hero bare on cream, floating pair shadowless 46',
+  testWidgets('angled hero card + huge greeting, pair shadowless',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -28,21 +28,16 @@ void main() {
       theme: khorochTheme(Brightness.light),
       home: HomePage(store: store),
     ));
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 1600));
 
-    // Hero verdict text exists; no navy card decoration behind it:
-    // the only forest-filled containers are nav + AI button +
-    // suggestions pill, none wrapping the LEFT TO SPEND label.
+    // Huge greeting typography, then angled edge-to-edge card.
+    expect(find.textContaining('Salman'), findsWidgets);
     expect(find.text('LEFT TO SPEND'), findsOneWidget);
-    final labelPos = tester.getCenter(find.text('LEFT TO SPEND'));
-    for (final c in tester.widgetList<Container>(find.byType(Container))) {
-      final d = c.decoration;
-      if (d is BoxDecoration && d.color == InkTone.light.forest) {
-        final box = tester.getRect(find.byWidget(c));
-        expect(box.contains(labelPos), isFalse,
-            reason: 'hero label must not sit on a navy card');
-      }
-    }
+    final card = find.byKey(const ValueKey('hero-angled-card'));
+    expect(card, findsOneWidget);
+    final rect = tester.getRect(card);
+    expect(rect.left, closeTo(0, 4)); // edge to edge
+    expect(rect.right, closeTo(390, 4));
 
     // Matching custom icon family in menu + gear + AI.
     expect(find.byType(KIcon), findsWidgets);
@@ -68,18 +63,12 @@ void main() {
       final d = container.decoration as BoxDecoration;
       expect(d.boxShadow, anyOf(isNull, isEmpty), reason: key);
     }
-    // Nav container (forest, xl radius) shadowless too.
-    var navChecked = false;
-    for (final c in tester.widgetList<Container>(find.byType(Container))) {
-      final d = c.decoration;
-      if (d is BoxDecoration &&
-          d.color == InkTone.light.forest &&
-          d.borderRadius == BorderRadius.circular(DTRadius.xl)) {
-        expect(d.boxShadow, anyOf(isNull, isEmpty));
-        navChecked = true;
-      }
-    }
-    expect(navChecked, isTrue);
+    // Floating menu shadowless, icon-only.
+    final menu =
+        tester.widget<Container>(find.byKey(const ValueKey('floating-menu')));
+    final md = menu.decoration as BoxDecoration;
+    expect(md.boxShadow, anyOf(isNull, isEmpty));
+    expect(find.text('Home'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

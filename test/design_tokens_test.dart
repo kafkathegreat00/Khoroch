@@ -11,15 +11,15 @@ void main() {
     const c = DTColorTokens.light;
     expect(c.bg, const Color(0xFFFAF3E7));
     expect(c.surface, const Color(0xFFFFFFFF));
-    expect(c.ink, const Color(0xFF0E2242));
+    expect(c.ink, const Color(0xFF2A1D16));
     expect(c.accent, const Color(0xFFD96C27)); // orange
-    expect(c.hero, const Color(0xFF0E2242)); // dark navy
+    expect(c.hero, const Color(0xFF2A1D16)); // deep espresso
     expect(c.onHero, const Color(0xFFFAF3E7)); // cream
   });
 
   test('dark tokens derived from v10.1 palette', () {
     const c = DTColorTokens.dark;
-    expect(c.bg, const Color(0xFF0A1930));
+    expect(c.bg, const Color(0xFF1E150F));
     expect(c.accent, const Color(0xFFF08A3C));
     expect(c.ink, const Color(0xFFFAF3E7));
   });
@@ -41,8 +41,8 @@ void main() {
     expect(DTRadius.sm, 10);
     expect(DTRadius.pill, 999);
     expect(DTIcon.touch, 44);
-    expect(DTMotion.pressScale, 0.94);
-    expect(DTMotion.springStiffness, 170);
+    expect(DTMotion.pressScale, 0.96);
+    expect(DTMotion.springStiffness, 215);
     expect(DTFontSize.displayLg, 56);
     expect(K.s16, DTSpacing.lg);
     expect(K.r24, DTRadius.lg);
@@ -54,7 +54,7 @@ void main() {
     expect(categoryInkPalette, DTCategoryInk.palette);
   });
 
-  test('orange accent, dark navy hero (v10.1)', () {
+  test('orange accent, deep espresso hero (v10.1)', () {
     expect(InkTone.light.lime, const Color(0xFFD96C27));
     expect(InkTone.dark.lime, const Color(0xFFF08A3C));
   });
