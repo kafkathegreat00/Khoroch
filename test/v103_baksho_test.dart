@@ -33,7 +33,7 @@ void main() {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main.contains("title: 'Baksho'"), isTrue);
     final pub = File('pubspec.yaml').readAsStringSync();
-    expect(pub.contains('version: 10.3.1+28'), isTrue);
+    expect(pub.contains('version: 10.3.2+29'), isTrue);
     expect(pub.contains('name: khoroch'), isTrue); // installs over
   });
 

@@ -709,7 +709,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             color: ink.onForest.withValues(alpha: 0.12),
                             borderRadius: DTShape.badge,
                           ),
-                          child: Text('v10.3.1',
+                          child: Text('v10.3.2',
                               style: theme.textTheme.labelLarge
                                   ?.copyWith(color: ink.lime)),
                         ),

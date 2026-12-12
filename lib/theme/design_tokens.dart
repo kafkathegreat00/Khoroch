@@ -339,6 +339,13 @@ class DTElevation {
 /// Motion tokens: durations, curves, spring physics, stagger.
 /// Opening is cinematic/slow; daily micro-interactions stay snappy.
 class DTMotion {
+  /// Salman v10.3.2: Baksho requests a 90 Hz display mode
+  /// natively (MainActivity). All motion is vsync-driven
+  /// (AnimationController / implicit animations, no fixed
+  /// 60 fps timers), so the same durations simply render
+  /// with more, smoother frames at 90 Hz.
+  static const double targetRefreshRateHz = 90;
+  static const Duration frame = Duration(microseconds: 11111);
   static const Duration micro = Duration(milliseconds: 100);
   static const Duration fast = Duration(milliseconds: 180);
   static const Duration medium = Duration(milliseconds: 320);
