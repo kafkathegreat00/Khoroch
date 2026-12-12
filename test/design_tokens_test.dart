@@ -7,21 +7,21 @@ import 'package:khoroch/theme/tokens.dart';
 /// v10 design-token system: semantic tokens are the source of
 /// truth; InkTone/K are compatibility views over them.
 void main() {
-  test('light tokens are Salman v10 palette', () {
+  test('light tokens are Salman v10.1 palette', () {
     const c = DTColorTokens.light;
-    expect(c.bg, const Color(0xFFF9FAFB));
+    expect(c.bg, const Color(0xFFFAF3E7));
     expect(c.surface, const Color(0xFFFFFFFF));
-    expect(c.ink, const Color(0xFF111827));
-    expect(c.accent, const Color(0xFFFB7185)); // coral
-    expect(c.hero, const Color(0xFF111827)); // charcoal
-    expect(c.onHero, const Color(0xFFFFFFFF));
+    expect(c.ink, const Color(0xFF0E2242));
+    expect(c.accent, const Color(0xFFD96C27)); // orange
+    expect(c.hero, const Color(0xFF0E2242)); // dark navy
+    expect(c.onHero, const Color(0xFFFAF3E7)); // cream
   });
 
-  test('dark tokens derived from v10 palette', () {
+  test('dark tokens derived from v10.1 palette', () {
     const c = DTColorTokens.dark;
-    expect(c.bg, const Color(0xFF0B1220));
-    expect(c.accent, const Color(0xFFFB7185));
-    expect(c.ink, const Color(0xFFF9FAFB));
+    expect(c.bg, const Color(0xFF0A1930));
+    expect(c.accent, const Color(0xFFF08A3C));
+    expect(c.ink, const Color(0xFFFAF3E7));
   });
 
   test('InkTone resolves to tokens, no second palette', () {
@@ -41,8 +41,8 @@ void main() {
     expect(DTRadius.sm, 10);
     expect(DTRadius.pill, 999);
     expect(DTIcon.touch, 44);
-    expect(DTMotion.pressScale, 0.97);
-    expect(DTMotion.springStiffness, 190);
+    expect(DTMotion.pressScale, 0.94);
+    expect(DTMotion.springStiffness, 170);
     expect(DTFontSize.displayLg, 56);
     expect(K.s16, DTSpacing.lg);
     expect(K.r24, DTRadius.lg);
@@ -54,8 +54,8 @@ void main() {
     expect(categoryInkPalette, DTCategoryInk.palette);
   });
 
-  test('coral accent, charcoal hero (v10)', () {
-    expect(InkTone.light.lime, const Color(0xFFFB7185));
-    expect(InkTone.dark.lime, const Color(0xFFFB7185));
+  test('orange accent, dark navy hero (v10.1)', () {
+    expect(InkTone.light.lime, const Color(0xFFD96C27));
+    expect(InkTone.dark.lime, const Color(0xFFF08A3C));
   });
 }

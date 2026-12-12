@@ -34,7 +34,7 @@ class CategoriesPage extends StatelessWidget {
               children: [
                 const Text('Categories'),
                 const SizedBox(width: DTSpacing.sm),
-                const NewBadge(),
+                NewBadge('categories-title'),
               ],
             ),
             actions: [
@@ -108,7 +108,7 @@ class CategoriesPage extends StatelessWidget {
                                 style: theme.textTheme.titleMedium
                                     ?.copyWith(color: ink.onLime)),
                             const SizedBox(width: DTSpacing.sm),
-                            const NewBadge(),
+                            NewBadge('categories-new'),
                           ],
                         ),
                       ),
@@ -152,7 +152,7 @@ class _CategoryTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: ink.surface,
           borderRadius: BorderRadius.circular(K.r24),
-          border: Border.all(color: ink.line),
+          boxShadow: DTElevation.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -310,7 +310,7 @@ class CategoryDetailPage extends StatelessWidget {
                       child: Column(
                         children: [
                           for (var i = 0; i < items.length; i++) ...[
-                            if (i > 0) Divider(height: 1, color: ink.line),
+                            if (i > 0) SizedBox(height: DTSpacing.sm),
                             FadeUp(
                               index: i,
                               child: ExpenseRow(
@@ -370,7 +370,7 @@ Future<void> editCategorySheet(
                 Text(existing == null ? 'New category' : 'Edit category',
                     style: theme.textTheme.headlineMedium),
                 const SizedBox(width: DTSpacing.sm),
-                const NewBadge(),
+                NewBadge('category-edit'),
               ],
             ),
             const SizedBox(height: DTSpacing.xl),
@@ -428,9 +428,6 @@ Future<void> editCategorySheet(
                       decoration: BoxDecoration(
                         color: Color(v),
                         shape: BoxShape.circle,
-                        border: inkValue == v
-                            ? Border.all(color: ink.text, width: 3)
-                            : null,
                       ),
                       child: inkValue == v
                           ? AppIcon(Icons.check, size: 18, color: ink.onHero)
@@ -471,7 +468,7 @@ Future<void> editCategorySheet(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                    border: Border.all(color: ink.danger),
+                    boxShadow: DTElevation.card,
                     borderRadius: BorderRadius.circular(DTRadius.pill),
                   ),
                   alignment: Alignment.center,

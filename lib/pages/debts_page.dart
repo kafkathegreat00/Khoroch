@@ -53,7 +53,7 @@ class _DebtsPageState extends State<DebtsPage> {
     final person = _person.text.trim();
     final amount = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
     if (person.isEmpty || amount <= 0) {
-      _snack('Name and amount lagbe — both, please.');
+      _snack('Name and amount are both required.');
       return;
     }
     final now = DateTime.now();
@@ -174,7 +174,7 @@ class _DebtsPageState extends State<DebtsPage> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: DTSpacing.xxxl),
+            padding: const EdgeInsets.only(bottom: 96), // clear floating menu
             children: [
               FadeUp(
                 child: Container(
@@ -391,7 +391,7 @@ class _DebtsPageState extends State<DebtsPage> {
                   child: Column(
                     children: [
                       for (var i = 0; i < settled.length; i++) ...[
-                        if (i > 0) Divider(height: 1, color: ink.line),
+                        if (i > 0) SizedBox(height: DTSpacing.sm),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Row(

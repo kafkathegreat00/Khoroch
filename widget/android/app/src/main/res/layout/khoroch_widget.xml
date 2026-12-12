@@ -11,7 +11,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="LEFT TO SPEND"
-        android:textColor="#14B8A6"
+        android:textColor="#F08A3C"
         android:textSize="11sp"
         android:textStyle="bold" />
     <TextView
@@ -19,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Open Khoroch"
-        android:textColor="#F9FAFB"
+        android:textColor="#FAF3E7"
         android:textSize="30sp"
         android:textStyle="bold" />
     <LinearLayout
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Tap to open"
-            android:textColor="#9CA3AF"
+            android:textColor="#C7D2E3"
             android:textSize="13sp" />
         <TextView
             android:id="@+id/widget_add"
@@ -42,7 +42,7 @@
             android:background="@drawable/khoroch_widget_add_bg"
             android:gravity="center"
             android:text="+"
-            android:textColor="#111827"
+            android:textColor="#FFF7EA"
             android:textSize="22sp"
             android:textStyle="bold" />
     </LinearLayout>

@@ -6,6 +6,9 @@ import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/motion.dart';
+import 'dart:math' as _math;
+
+double _sin(double x) => _math.sin(x);
 
 /// App lock screen: 4-digit PIN pad only (fingerprint removed v10).
 class LockPage extends StatefulWidget {
@@ -45,7 +48,7 @@ class _LockPageState extends State<LockPage>
         _shake.forward(from: 0);
         setState(() {
           _pin = '';
-          _error = 'Wrong PIN — abar try koro';
+          _error = 'Wrong PIN — try again';
         });
       }
     }
@@ -76,7 +79,7 @@ class _LockPageState extends State<LockPage>
               const SizedBox(height: K.s20),
               Text('Khoroch locked', style: theme.textTheme.headlineLarge),
               const SizedBox(height: DTSpacing.xs),
-              Text('PIN dao unlock korte',
+              Text('Enter PIN to unlock',
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: ink.textMuted)),
               const SizedBox(height: K.s24),
@@ -84,8 +87,7 @@ class _LockPageState extends State<LockPage>
                 animation: _shake,
                 builder: (context, child) {
                   final t = _shake.value;
-                  final dx =
-                      t == 0 ? 0.0 : (1 - t) * 10 * (t * 6 % 2 < 1 ? 1 : -1);
+                  final dx = (1 - t) * 12 * _sin(t * 18.85);
                   return Transform.translate(
                       offset: Offset(dx, 0), child: child);
                 },
@@ -103,7 +105,7 @@ class _LockPageState extends State<LockPage>
                         decoration: BoxDecoration(
                           color: i < _pin.length ? ink.lime : ink.surface2,
                           shape: BoxShape.circle,
-                          border: Border.all(color: ink.line),
+                          boxShadow: DTElevation.card,
                         ),
                       ),
                   ],
@@ -119,31 +121,41 @@ class _LockPageState extends State<LockPage>
                             ?.copyWith(color: ink.danger)),
               ),
               const Spacer(),
-              for (final row in [
-                ['1', '2', '3'],
-                ['4', '5', '6'],
-                ['7', '8', '9'],
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: DTSpacing.md),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final d in row) _key(d),
-                    ],
-                  ),
+              // Equal-cell grid: 0 sits centred under 2 (Salman).
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: Column(
+                  children: [
+                    for (final row in [
+                      ['1', '2', '3'],
+                      ['4', '5', '6'],
+                      ['7', '8', '9'],
+                      ['', '0', 'back'],
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: DTSpacing.md),
+                        child: Row(
+                          children: [
+                            for (final d in row)
+                              Expanded(
+                                child: d.isEmpty
+                                    ? const SizedBox(height: 64)
+                                    : d == 'back'
+                                        ? _keyIcon(Icons.backspace_outlined,
+                                            () {
+                                            if (_pin.isNotEmpty) {
+                                              setState(() => _pin =
+                                                  _pin.substring(
+                                                      0, _pin.length - 1));
+                                            }
+                                          })
+                                        : _key(d),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(width: 76),
-                  _key('0'),
-                  _keyIcon(Icons.backspace_outlined, () {
-                    if (_pin.isNotEmpty) {
-                      setState(() => _pin = _pin.substring(0, _pin.length - 1));
-                    }
-                  }),
-                ],
               ),
               const Spacer(),
               Text('by Naimur Rahman', style: theme.textTheme.labelMedium),
@@ -159,16 +171,15 @@ class _LockPageState extends State<LockPage>
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: DTSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: DTSpacing.sm),
       child: PressScale(
         onTap: () => _digit(d),
         child: Container(
-          width: 76,
           height: 64,
           decoration: BoxDecoration(
             color: ink.surface,
             borderRadius: BorderRadius.circular(DTRadius.lg),
-            border: Border.all(color: ink.line),
+            boxShadow: DTElevation.card,
           ),
           alignment: Alignment.center,
           child: Text(d, style: theme.textTheme.headlineMedium),
@@ -180,11 +191,10 @@ class _LockPageState extends State<LockPage>
   Widget _keyIcon(IconData icon, VoidCallback onTap) {
     final ink = InkTone.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: DTSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: DTSpacing.sm),
       child: PressScale(
         onTap: onTap,
         child: Container(
-          width: 76,
           height: 64,
           alignment: Alignment.center,
           child: AppIcon(icon, size: 30, color: ink.forest),

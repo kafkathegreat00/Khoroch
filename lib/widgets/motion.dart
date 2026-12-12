@@ -66,11 +66,11 @@ class KPageRoute<T> extends PageRouteBuilder<T> {
             return FadeTransition(
               opacity: effects,
               child: ScaleTransition(
-                scale: Tween(begin: 0.97, end: 1.0).animate(spatial),
+                scale: Tween(begin: 0.94, end: 1.0).animate(spatial),
                 alignment: Alignment.bottomCenter,
                 child: SlideTransition(
                   position: Tween(
-                    begin: const Offset(0, 0.025),
+                    begin: const Offset(0, 0.04),
                     end: Offset.zero,
                   ).animate(spatial),
                   child: child,
@@ -127,8 +127,18 @@ class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
         builder: (context, child) => Opacity(
           opacity: _c.value.clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(0, 14 * (1 - _c.value)),
-            child: child,
+            offset: Offset(0, 22 * (1 - _c.value)),
+            // Spongy squash-and-stretch: spring overshoot
+            // (value > 1) stretches past 1 then settles.
+            child: Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.diagonal3Values(
+                0.97 + 0.03 * _c.value,
+                0.93 + 0.07 * _c.value,
+                1,
+              ),
+              child: child,
+            ),
           ),
         ),
         child: widget.child,
@@ -146,7 +156,7 @@ class SpringPop extends StatelessWidget {
     super.key,
     required this.child,
     required this.popped,
-    this.scale = 1.12,
+    this.scale = 1.18,
   });
 
   @override
@@ -161,7 +171,8 @@ class SpringPop extends StatelessWidget {
   }
 }
 
-/// Press feedback: 0.97 in ~100ms, spring back. Never gates action.
+/// Press feedback: squash to 0.94, spongy spring release with
+/// overshoot. Never gates action.
 class PressScale extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -171,8 +182,23 @@ class PressScale extends StatefulWidget {
   State<PressScale> createState() => _PressScaleState();
 }
 
-class _PressScaleState extends State<PressScale> {
-  bool _down = false;
+class _PressScaleState extends State<PressScale>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, value: 1, lowerBound: 0.8, upperBound: 1.2);
+
+  void _down() =>
+      _c.animateTo(DTMotion.pressScale, duration: K.micro, curve: K.ease);
+  void _up() {
+    // Spongy release: real spring, overshoots past 1, settles.
+    _c.animateWith(SpringSimulation(khorochSpring, _c.value, 1, 2.5));
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,13 +206,21 @@ class _PressScaleState extends State<PressScale> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
-      onTapDown: (_) => setState(() => _down = true),
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      child: AnimatedScale(
-        scale: (_down && !reduce) ? DTMotion.pressScale : 1.0,
-        duration: _down ? K.micro : DTMotion.pressRelease,
-        curve: _down ? K.ease : K.spring,
+      onTapDown: reduce ? null : (_) => _down(),
+      onTapUp: reduce ? null : (_) => _up(),
+      onTapCancel: reduce ? null : _up,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) => Transform(
+          alignment: Alignment.center,
+          // Squash: vertical compresses more than horizontal.
+          transform: Matrix4.diagonal3Values(
+            _c.value,
+            1 - (1 - _c.value) * 1.5,
+            1,
+          ),
+          child: child,
+        ),
         child: widget.child,
       ),
     );
@@ -400,8 +434,13 @@ class _ScaleInState extends State<ScaleIn> with SingleTickerProviderStateMixin {
       animation: _c,
       builder: (context, child) => Opacity(
         opacity: _c.value.clamp(0.0, 1.0),
-        child: Transform.scale(
-          scale: 0.92 + 0.08 * _c.value,
+        child: Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.diagonal3Values(
+            0.90 + 0.10 * _c.value,
+            0.86 + 0.14 * _c.value,
+            1,
+          ),
           child: child,
         ),
       ),
@@ -418,4 +457,41 @@ class Pulse extends StatelessWidget {
   const Pulse({super.key, required this.child});
   @override
   Widget build(BuildContext context) => child;
+}
+
+/// Halka float vibe: gentle 3px bob for floating elements.
+/// Transform-only + RepaintBoundary, so it stays smooth.
+class Floaty extends StatefulWidget {
+  final Widget child;
+  final double phase;
+  const Floaty({super.key, required this.child, this.phase = 0});
+  @override
+  State<Floaty> createState() => _FloatyState();
+}
+
+class _FloatyState extends State<Floaty> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2800))
+    ..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (reducedMotion(context)) return widget.child;
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) => Transform.translate(
+          offset:
+              Offset(0, 3 * math.sin((_c.value + widget.phase) * 2 * math.pi)),
+          child: child,
+        ),
+        child: widget.child,
+      ),
+    );
+  }
 }

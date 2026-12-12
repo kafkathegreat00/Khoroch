@@ -1,7 +1,9 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../models/expense.dart';
+import '../services/pdf_report.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
@@ -33,9 +35,53 @@ class StatsPage extends StatelessWidget {
         final otherTotal = byCat.skip(4).fold<double>(0, (s, e) => s + e.value);
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Insights')),
+          appBar: AppBar(
+            title: const Text('Insights'),
+            actions: [
+              // PDF report download/share (Salman).
+              PressScale(
+                key: const ValueKey('insights-pdf-button'),
+                onTap: () async {
+                  SeenNew.instance.dismiss('insights-pdf');
+                  try {
+                    final bytes = await buildInsightsPdf(store);
+                    await Printing.sharePdf(
+                        bytes: bytes, filename: insightsPdfFilename());
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content:
+                                Text('Could not make the PDF — try again')),
+                      );
+                    }
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(right: K.margin),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: ink.forest,
+                          shape: BoxShape.circle,
+                        ),
+                        child: AppIcon(Icons.picture_as_pdf_outlined,
+                            size: 22, color: ink.lime),
+                      ),
+                      const SizedBox(width: DTSpacing.sm),
+                      NewBadge('insights-pdf'),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: DTSpacing.xxxl),
+            padding: const EdgeInsets.only(bottom: 96), // clear floating menu
             children: [
               FadeUp(
                 child: Container(
@@ -111,7 +157,7 @@ class StatsPage extends StatelessWidget {
                                   ?.copyWith(color: ink.mint),
                             ),
                             const SizedBox(width: DTSpacing.sm),
-                            const NewBadge(),
+                            NewBadge('stats-income'),
                           ],
                         ),
                       ],
@@ -346,7 +392,7 @@ class StatsPage extends StatelessWidget {
             ],
           ),
         ),
-        if (!last) Divider(height: 1, color: ink.line),
+        if (!last) SizedBox(height: DTSpacing.sm),
       ],
     );
   }

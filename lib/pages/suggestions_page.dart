@@ -39,25 +39,25 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
 
   static const _alternatives = <String, String>{
     'food':
-        'Hotel/restaurant er bodle bashar khabar ba mess er khabar — ek bela baire na khele mashe onek bache. Cha dokane na kheye bashay banale khoroch ordhek.',
+        'Cook at home or eat mess food instead of restaurants — skipping one outside meal saves a lot each month. Tea at home costs half of a tea stall.',
     'transport':
-        'Rickshaw er bodle bus ba hete jawa jay emon durotto hete jao. CNG/Uber shudhu dorkar hole, regular route e bus pass type ovvas koro.',
+        'Take the bus instead of rickshaws, and walk short distances. Save CNG/Uber for when you truly need it.',
     'mobile':
-        'Recharge offer dekhe nao, boro pack ekbare kinle per-GB sosta pore. Wi-Fi thakle data off rakho.',
+        'Look for recharge offers; bigger packs cost less per GB. Turn data off on Wi-Fi.',
     'hangout':
-        'Adda te khoroch vag kore nao, mashe hangout er ekta fixed limit rakho — limit sesh hole next month.',
+        'Split hangout costs and set a fixed monthly hangout limit — when it ends, wait for next month.',
     'gaming':
-        'In-game kena mashe ekbar, age theke amount fixed. Free event/reward diye age try koro.',
+        'One in-game purchase a month, amount fixed in advance. Try free events and rewards first.',
     'groceries':
-        'Bazar list kore jao, list er baire kena bondho. Paka bazar theke saptahik bazar ekbare korle dam kom pore.',
+        'Shop with a list and buy nothing outside it. One weekly grocery run costs less than daily trips.',
     'shopping':
-        'Kinar age 24 ghonta wait koro — dorkar na hole iccha ta chole jay. Sale er jonno wait koro.',
+        'Wait 24 hours before buying — if you do not need it, the urge passes. Wait for sales.',
     'health':
-        'Generic osudh e dam kom, doctor ke jiggesh kore nao. Regular checkup e boro khoroch bache.',
+        'Generic medicine costs less — ask your doctor. Regular checkups prevent big bills.',
     'study':
-        'Boi library/second-hand theke nao, PDF thakle print na kore phone e poro.',
+        'Get books from the library or second-hand; read PDFs on your phone instead of printing.',
     'home':
-        'Bashar khoroch roommate der sathe vag clear rakho, bijli/pani opochoy komao.',
+        'Keep home costs clearly split with roommates and cut electricity/water waste.',
   };
 
   List<_Suggestion> _local() {
@@ -76,9 +76,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final pct = spent > 0 ? (top.value / spent * 100).round() : 0;
       out.add(_Suggestion(
         Icons.trending_up,
-        'Sobcheye beshi khoroch: $label',
-        'Ei mashe $label e ${taka(top.value)} geche — total khoroch er $pct%. '
-            'Ekhane 20% komale mashe ${taka(top.value * 0.2)} bachbe.',
+        'Biggest spending: $label',
+        'This month $label took ${taka(top.value)} — $pct% of all spending. '
+            'Cutting 20% here saves ${taka(top.value * 0.2)} a month.',
         taka(top.value),
       ));
       for (final e in byCat.take(3)) {
@@ -86,8 +86,8 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
         final cut = e.value * 0.2;
         out.add(_Suggestion(
           Icons.content_cut,
-          '$l komao: ${taka(cut)} bachao',
-          '${_alternatives[e.key] ?? 'Ei category te mashe ${taka(e.value)} jacche. 20% komanor target nao — ${taka(e.value - cut)} er moddhe rakho.'}',
+          'Cut $l: save ${taka(cut)}',
+          '${_alternatives[e.key] ?? 'This category takes ${taka(e.value)} a month. Target a 20% cut — keep it within ${taka(e.value - cut)}.'}',
           '-${taka(cut)}',
           e.key,
           e.value - cut,
@@ -99,18 +99,18 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final left = budget - store.monthTotal;
       out.add(_Suggestion(
         Icons.calendar_month_outlined,
-        'Protidin kototuku khoroch korba',
+        'How much to spend per day',
         left > 0
-            ? 'Budget er ${taka(left)} baki, $daysLeft din baki. Protidin ${taka(left / daysLeft)} er moddhe thakle budget thik thakbe. Saptahik limit ${taka(left / daysLeft * 7)}.'
-            : 'Budget sesh, ${taka(-left)} beshi khoroch hoye geche. Baki $daysLeft din shudhu dorkari khoroch koro, nahole next month e chap porbe.',
+            ? '${taka(left)} of budget left, $daysLeft days to go. Stay within ${taka(left / daysLeft)} a day and the budget holds. Weekly limit ${taka(left / daysLeft * 7)}.'
+            : 'Budget is over by ${taka(-left)}. For the next $daysLeft days spend only on essentials, or next month gets tight.',
         left > 0 ? '${taka(left / daysLeft)}/day' : taka(left),
       ));
     } else {
       out.add(_Suggestion(
         Icons.flag_outlined,
-        'Age ekta monthly budget set koro',
-        'Budget na thakle bujha jay na khoroch beshi hocche kina. '
-            'Ei mashe ekhn porjonto ${taka(spent)} khoroch — er upor vitti kore ${taka(spent / now.day * daysInMonth)} er ekta budget diye shuru koro.',
+        'Set a monthly budget first',
+        'Without a budget you cannot tell if spending is too high. '
+            'You have spent ${taka(spent)} so far this month — start with a budget around ${taka(spent / now.day * daysInMonth)}.',
       ));
     }
 
@@ -118,17 +118,17 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final save = income * 0.2;
       out.add(_Suggestion(
         Icons.savings_outlined,
-        'Saving plan: income er 20%',
-        'Ei mashe income ${taka(income)}. Agei ${taka(save)} alada wallet/bank e soriye rakho, baki taka diye mas chalao. '
-            'Evabe 6 mashe ${taka(save * 6)} jombe.',
+        'Saving plan: 20% of income',
+        'Income this month is ${taka(income)}. Move ${taka(save)} to a separate wallet/bank first, then live on the rest. '
+            'In 6 months that becomes ${taka(save * 6)}.',
         taka(save),
       ));
     } else {
       out.add(const _Suggestion(
         Icons.savings_outlined,
-        'Income add koro, saving plan banai',
-        'Salary ba onno income AI bar e likho — "salary 20000 pelam" — '
-            'tahole koto bachano jay seta hisab kore dibo.',
+        'Add income to build a saving plan',
+        'Type salary or other income in the AI bar — "salary 20000 pelam" — '
+            'then I can work out how much you can save.',
       ));
     }
 
@@ -137,9 +137,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final r = recurring.first;
       out.add(_Suggestion(
         Icons.repeat,
-        'Bar bar hocche: ${r.note}',
-        '${r.note} ${r.count} bar hoyeche, protibar pray ${taka(r.typical)}. '
-            'Eta komale ba bondho korle mashe pray ${taka(r.typical * 4)} bachbe.',
+        'Repeating: ${r.note}',
+        '${r.note} happened ${r.count} times, about ${taka(r.typical)} each. '
+            'Cutting or stopping it saves about ${taka(r.typical * 4)} a month.',
       ));
     }
 
@@ -147,18 +147,18 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
     if (biggest != null && biggest.amount > spent * 0.25) {
       out.add(_Suggestion(
         Icons.warning_amber_outlined,
-        'Ekta boro khoroch: ${biggest.note}',
-        '${biggest.note} e ${taka(biggest.amount)} — masher khoroch er boro ongsho. '
-            'Boro kena age theke plan kore alada taka jomiye koro, hothat kore na.',
+        'One big expense: ${biggest.note}',
+        '${biggest.note} cost ${taka(biggest.amount)} — a big share of the month. '
+            'Plan big purchases ahead and save separately instead of buying suddenly.',
         taka(biggest.amount),
       ));
     }
 
     out.add(_Suggestion(
       Icons.lightbulb_outline,
-      'Kivabe khoroch korba — simple rule',
-      '50% dorkari (basa, khabar, transport), 30% iccha (adda, gaming, shopping), '
-          '20% saving. Protidin AI bar e khoroch likhe rakho — hisab thaklei khoroch kome.',
+      'How to spend — a simple rule',
+      '50% needs (home, food, transport), 30% wants (hangouts, gaming, shopping), '
+          '20% saving. Log spending in the AI bar daily — tracking alone reduces spending.',
     ));
     return out;
   }
@@ -179,7 +179,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
     ).chatJson(
       'You are a practical money coach for a Bangladeshi student. '
           'Reply ONLY JSON {"suggestions": "text"} with concrete suggestions '
-          'in simple English mixed with Bangla words: where spending is high, '
+          'in simple English only: where spending is high, '
           'what to cut and by how many taka, daily/weekly limits, cheaper '
           'alternatives per category, and a saving plan. Short paragraphs, '
           'specific taka amounts, no generic lecture.',
@@ -210,16 +210,17 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
               children: [
                 const Text('AI Suggestions'),
                 const SizedBox(width: DTSpacing.sm),
-                const NewBadge(),
+                NewBadge('suggestions-title'),
               ],
             ),
           ),
           body: !hasData
               ? EmptyState(
                   icon: Icons.auto_awesome_outlined,
-                  title: 'Age kichu khoroch add koro',
-                  body: 'Khoroch add korlei ekhane bolbo kothay beshi jacche, '
-                      'ki komabe, protidin koto khoroch korbe — A to Z.',
+                  title: 'Add some expenses first',
+                  body:
+                      'Once you add expenses, this page shows where money goes, '
+                      'what to cut, and how much to spend daily — A to Z.',
                 )
               : ListView(
                   padding:
@@ -242,11 +243,11 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                                       color: ink.lime),
                                 ),
                                 const SizedBox(width: DTSpacing.sm),
-                                Text('Ei masher hisab',
+                                Text('This month at a glance',
                                     style: theme.textTheme.titleLarge
                                         ?.copyWith(color: ink.onForest)),
                                 const SizedBox(width: DTSpacing.sm),
-                                const NewBadge(),
+                                NewBadge('suggestions-summary'),
                               ],
                             ),
                             const SizedBox(height: K.s12),
@@ -281,7 +282,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                             alignment: Alignment.center,
                             child: _busy
                                 ? const ThinkingDots()
-                                : Text('AI ke jiggesh koro',
+                                : Text('Ask the AI',
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(color: ink.onLime)),
                           ),
@@ -303,10 +304,11 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                     ],
                     if (_aiError != null) ...[
                       const SizedBox(height: K.s12),
-                      Text('AI ekhn kaj korche na — niche local hisab dilam.',
+                      Text('AI is not responding — local analysis below.',
                           style: theme.textTheme.bodySmall),
                     ],
-                    const SectionHeader('Suggestions', isNew: true),
+                    const SectionHeader('Suggestions',
+                        isNew: true, newId: 'suggestions-list'),
                     for (var i = 0; i < suggestions.length; i++)
                       ScaleIn(
                         index: i,
@@ -316,7 +318,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                           decoration: BoxDecoration(
                             color: ink.surface,
                             borderRadius: BorderRadius.circular(K.r24),
-                            border: Border.all(color: ink.line),
+                            boxShadow: DTElevation.card,
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,

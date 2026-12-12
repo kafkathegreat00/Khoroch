@@ -1,4 +1,6 @@
 // ignore_for_file: type=lint
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
@@ -83,3 +85,49 @@ const categoryIconNames = <String>[
   'work',
   'receipt',
 ];
+
+/// Khoroch AI mark (v10.1): four-point orange spark with a cream
+/// core and a small satellite dot — distinct, not a stock icon.
+class AiMark extends StatelessWidget {
+  final double size;
+  final Color? color;
+  const AiMark({super.key, this.size = 22, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _AiMarkPainter(color ?? ink.lime, ink.onLime),
+    );
+  }
+}
+
+class _AiMarkPainter extends CustomPainter {
+  final Color spark;
+  final Color core;
+  const _AiMarkPainter(this.spark, this.core);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width * 0.44, size.height * 0.52);
+    final r = size.width * 0.42;
+    final path = Path();
+    for (var i = 0; i < 8; i++) {
+      final angle = -1.5708 + i * 0.7854;
+      final rad = i.isEven ? r : r * 0.30;
+      final p =
+          Offset(c.dx + rad * math.cos(angle), c.dy + rad * math.sin(angle));
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = spark);
+    canvas.drawCircle(c, size.width * 0.10, Paint()..color = core);
+    canvas.drawCircle(Offset(size.width * 0.84, size.height * 0.18),
+        size.width * 0.09, Paint()..color = spark);
+  }
+
+  @override
+  bool shouldRepaint(_AiMarkPainter old) =>
+      old.spark != spark || old.core != core;
+}

@@ -367,7 +367,8 @@ String applyCorrections(String text) {
     // new amount — keep the original context, swap the amount.
     if (RegExp(r'^[০-৯0-9][০-৯0-9,]*\s*(taka|tk|টাকা)?$').hasMatch(rest)) {
       final before = text.substring(0, cut).trim();
-      final swapped = before.replaceFirst(RegExp(r'[০-৯0-9][০-৯0-9,]*'), rest.split(RegExp(r'\s+')).first);
+      final swapped = before.replaceFirst(
+          RegExp(r'[০-৯0-9][০-৯0-9,]*'), rest.split(RegExp(r'\s+')).first);
       if (swapped != before) return swapped;
     }
     if (rest.length >= 2) return rest;
@@ -1332,10 +1333,14 @@ List<String> _splitByAmounts(String segment) {
 
 bool _isTransfer(String text) {
   final t = text.toLowerCase();
-  return t.contains('cash out') || t.contains('cashout') ||
-      t.contains('transfer') || t.contains('theke cash') ||
-      t.contains('wallet e patha') || t.contains('নগদে তুল');
+  return t.contains('cash out') ||
+      t.contains('cashout') ||
+      t.contains('transfer') ||
+      t.contains('theke cash') ||
+      t.contains('wallet e patha') ||
+      t.contains('নগদে তুল');
 }
+
 String? _counterWallet(String text) {
   if (!_isTransfer(text)) return null;
   final from = extractWallet(text);

@@ -1,7 +1,9 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/expense.dart';
 import '../theme/tokens.dart';
@@ -22,27 +24,110 @@ List<DateTime?> monthGrid(DateTime month) {
   ];
 }
 
-/// Small "NEW" label so Salman can see what is new in a build.
-class NewBadge extends StatelessWidget {
-  const NewBadge({super.key});
+/// Seen-NEW registry (Salman): tapping a NEW label (or its
+/// feature) removes that label for good — ids persist locally
+/// so it stays gone after restart.
+class SeenNew extends ChangeNotifier {
+  SeenNew._();
+  static final SeenNew instance = SeenNew._();
+  static const _key = 'seen_new_ids_v1';
+  final Set<String> _seen = {};
+  bool _loaded = false;
+  bool get loaded => _loaded;
+  bool isSeen(String id) => _seen.contains(id);
+
+  Future<void> load() async {
+    if (_loaded) return;
+    final prefs = await SharedPreferences.getInstance();
+    _seen.addAll(prefs.getStringList(_key) ?? const []);
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> dismiss(String id) async {
+    if (!_seen.add(id)) return;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, _seen.toList());
+  }
+
+  /// Test hook: forget in-memory state (prefs stay as set).
+  void debugReset() {
+    _seen.clear();
+    _loaded = false;
+  }
+}
+
+/// Small "NEW" label. Tap it and it shrinks away, permanently.
+class NewBadge extends StatefulWidget {
+  final String id;
+  const NewBadge(this.id, {super.key});
+  @override
+  State<NewBadge> createState() => _NewBadgeState();
+}
+
+class _NewBadgeState extends State<NewBadge> {
+  @override
+  void initState() {
+    super.initState();
+    SeenNew.instance.load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: ink.lime,
-        borderRadius: BorderRadius.circular(DTRadius.pill),
-      ),
-      child: Text(
-        'NEW',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: ink.onLime,
-              fontSize: DTFontSize.micro,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
-            ),
-      ),
+    return AnimatedBuilder(
+      animation: SeenNew.instance,
+      builder: (context, _) {
+        final gone =
+            SeenNew.instance.loaded && SeenNew.instance.isSeen(widget.id);
+        return AnimatedSize(
+          duration: DTMotion.medium,
+          curve: DTMotion.pageCurve,
+          child: AnimatedOpacity(
+            duration: DTMotion.fast,
+            opacity: gone ? 0 : 1,
+            child: gone
+                ? const SizedBox.shrink()
+                : Semantics(
+                    button: true,
+                    label: 'New feature — tap to dismiss',
+                    child: GestureDetector(
+                      key: ValueKey('new-badge-${widget.id}'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => SeenNew.instance.dismiss(widget.id),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0.4, end: 1),
+                        duration: DTMotion.medium,
+                        curve: DTMotion.springCurve,
+                        builder: (context, v, child) =>
+                            Transform.scale(scale: v, child: child),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: ink.lime,
+                            borderRadius: BorderRadius.circular(DTRadius.pill),
+                          ),
+                          child: Text(
+                            'NEW',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: ink.onLime,
+                                  fontSize: DTFontSize.micro,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.8,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        );
+      },
     );
   }
 }
@@ -51,8 +136,9 @@ class SectionHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
   final bool isNew;
+  final String? newId;
   const SectionHeader(this.title,
-      {super.key, this.trailing, this.isNew = false});
+      {super.key, this.trailing, this.isNew = false, this.newId});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +147,10 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Text(title, style: Theme.of(context).textTheme.titleLarge),
-          if (isNew) ...[const SizedBox(width: DTSpacing.sm), const NewBadge()],
+          if (isNew) ...[
+            const SizedBox(width: DTSpacing.sm),
+            NewBadge(newId ?? 'section-$title'),
+          ],
           const Spacer(),
           if (trailing != null) trailing!,
         ],
@@ -354,9 +443,6 @@ class WeekBars extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: i == days.length - 1 ? ink.lime : ink.surface2,
                     borderRadius: BorderRadius.circular(DTRadius.xs),
-                    border: i == days.length - 1
-                        ? null
-                        : Border.all(color: ink.line),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -483,9 +569,6 @@ class CalendarMonth extends StatelessWidget {
                   ? ink.limeSoft
                   : DTColorTokens.transparent,
           borderRadius: BorderRadius.circular(DTRadius.sm),
-          border: isToday && !isSelected
-              ? Border.all(color: ink.forest, width: 1.4)
-              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -493,7 +576,12 @@ class CalendarMonth extends StatelessWidget {
             Text(
               '${day.day}',
               style: theme.textTheme.titleSmall?.copyWith(
-                color: isSelected ? ink.onForest : ink.text,
+                color: isSelected
+                    ? ink.onForest
+                    : isToday
+                        ? ink.lime
+                        : ink.text,
+                fontWeight: isToday ? FontWeight.w900 : null,
               ),
             ),
             Text(
@@ -628,4 +716,45 @@ class Segmented<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Profile picture avatar: uploaded image if set, else initial.
+class ProfileAvatar extends StatelessWidget {
+  final String base64;
+  final String name;
+  final double size;
+  const ProfileAvatar(
+      {super.key, required this.base64, required this.name, this.size = 46});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkTone.of(context);
+    Widget child;
+    if (base64.isNotEmpty) {
+      try {
+        child = Image.memory(base64Decode(base64),
+            width: size, height: size, fit: BoxFit.cover);
+      } catch (_) {
+        child = _initial(context, ink);
+      }
+    } else {
+      child = _initial(context, ink);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(DTRadius.md),
+      child: SizedBox(width: size, height: size, child: child),
+    );
+  }
+
+  Widget _initial(BuildContext context, InkTone ink) => Container(
+        color: ink.lime,
+        alignment: Alignment.center,
+        child: Text(
+          name.isEmpty ? 'S' : name[0].toUpperCase(),
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(color: ink.onLime),
+        ),
+      );
 }

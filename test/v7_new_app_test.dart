@@ -68,7 +68,7 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(find.textContaining('Type in Bangla'), findsOneWidget);
     // Labelled nav, all four.
-    for (final label in ['Home', 'Debts', 'Insights', 'Settings']) {
+    for (final label in ['Home', 'Debts', 'Insights', 'Categories']) {
       expect(find.text(label), findsOneWidget);
     }
     // Wallet chips with month totals.
@@ -104,6 +104,7 @@ void main() {
 
     expect(find.text('SPENT THIS MONTH'), findsOneWidget);
     expect(find.text('Your expenses will show up here'), findsOneWidget);
-    expect(find.text('Set budget'), findsOneWidget);
+    expect(find.text('Today'), findsWidgets);
+    expect(find.text('Safe to use'), findsOneWidget);
   });
 }

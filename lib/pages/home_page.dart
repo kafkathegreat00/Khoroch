@@ -22,7 +22,8 @@ import 'stats_page.dart';
 
 /// v7 shell: labelled M3 nav (icon-only nav is confusing — bunq
 /// lesson), lime pill indicator, filled icon when selected.
-/// Home / Debts / Insights / Settings. The typed-AI bar lives on
+/// Home / Debts / Insights / Categories (Settings floats
+/// beside the AI button). The typed-AI bar lives on
 /// Home, dominant at the bottom — it is the hero product.
 class HomePage extends StatefulWidget {
   final Store store;
@@ -55,115 +56,132 @@ class _HomePageState extends State<HomePage> {
         label: 'Insights'
       ),
       (
-        icon: Icons.settings_outlined,
-        active: Icons.settings,
-        label: 'Settings'
+        icon: Icons.category_outlined,
+        active: Icons.category,
+        label: 'Categories'
       ),
     ];
+    // v10.1 (Salman): menu floats OVER the screen — it must not
+    // reserve/block view space. Content scrolls underneath it.
     return Scaffold(
-      body: AnimatedSwitcher(
-        duration: DTMotion.tab,
-        switchInCurve: DTMotion.pageCurve,
-        switchOutCurve: K.exit,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0.03, 0.015),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        ),
-        child: IndexedStack(
-          key: ValueKey(_tab),
-          index: _tab,
-          children: [
-            _Dashboard(store: store, onAdd: _openAdd),
-            if (_visited.contains(1))
-              DebtsPage(store: store)
-            else
-              const SizedBox.shrink(),
-            if (_visited.contains(2))
-              StatsPage(store: store, onAdd: _openAdd)
-            else
-              const SizedBox.shrink(),
-            if (_visited.contains(3))
-              SettingsPage(store: store)
-            else
-              const SizedBox.shrink(),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s12),
-          decoration: BoxDecoration(
-            color: ink.forest,
-            borderRadius: BorderRadius.circular(DTRadius.xl),
-            boxShadow: DTElevation.raised,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(K.s12, K.s8, K.s12, K.s8),
-            child: Row(
-              children: [
-                for (var i = 0; i < tabs.length; i++)
-                  Expanded(
-                    child: PressScale(
-                      onTap: () {
-                        if (i == _tab) return;
-                        tapHaptic();
-                        setState(() {
-                          _tab = i;
-                          _visited.add(i);
-                        });
-                      },
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedContainer(
-                            duration: K.med,
-                            curve: K.spring,
-                            width: 56,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: _tab == i
-                                  ? ink.lime
-                                  : DTColorTokens.transparent,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
-                            ),
-                            alignment: Alignment.center,
-                            child: SpringPop(
-                              popped: _tab == i,
-                              scale: 1.08,
-                              child: AppIcon(
-                                _tab == i ? tabs[i].active : tabs[i].icon,
-                                size: 23,
-                                color:
-                                    _tab == i ? ink.onLime : ink.onForestMuted,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            tabs[i].label,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color:
-                                  _tab == i ? ink.onForest : ink.onForestMuted,
-                              fontWeight:
-                                  _tab == i ? FontWeight.w700 : FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: DTMotion.tab,
+              switchInCurve: DTMotion.pageCurve,
+              switchOutCurve: K.exit,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween(
+                    begin: const Offset(0.05, 0.03),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: IndexedStack(
+                key: ValueKey(_tab),
+                index: _tab,
+                children: [
+                  _Dashboard(store: store, onAdd: _openAdd),
+                  if (_visited.contains(1))
+                    DebtsPage(store: store)
+                  else
+                    const SizedBox.shrink(),
+                  if (_visited.contains(2))
+                    StatsPage(store: store, onAdd: _openAdd)
+                  else
+                    const SizedBox.shrink(),
+                  if (_visited.contains(3))
+                    CategoriesPage(store: store)
+                  else
+                    const SizedBox.shrink(),
+                ],
+              ),
             ),
           ),
-        ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s12),
+                decoration: BoxDecoration(
+                  color: ink.forest,
+                  borderRadius: BorderRadius.circular(DTRadius.xl),
+                  boxShadow: DTElevation.raised,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(K.s12, K.s8, K.s12, K.s8),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < tabs.length; i++)
+                        Expanded(
+                          child: PressScale(
+                            onTap: () {
+                              if (i == _tab) return;
+                              tapHaptic();
+                              setState(() {
+                                _tab = i;
+                                _visited.add(i);
+                              });
+                            },
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AnimatedContainer(
+                                  duration: K.med,
+                                  curve: K.spring,
+                                  width: 56,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: _tab == i
+                                        ? ink.lime
+                                        : DTColorTokens.transparent,
+                                    borderRadius:
+                                        BorderRadius.circular(DTRadius.pill),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: SpringPop(
+                                    popped: _tab == i,
+                                    scale: 1.08,
+                                    child: AppIcon(
+                                      _tab == i ? tabs[i].active : tabs[i].icon,
+                                      size: 23,
+                                      color: _tab == i
+                                          ? ink.onLime
+                                          : ink.onForestMuted,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  tabs[i].label,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: _tab == i
+                                        ? ink.onForest
+                                        : ink.onForestMuted,
+                                    fontWeight: _tab == i
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -321,7 +339,7 @@ class _DashboardState extends State<_Dashboard> {
     for (final d in _drafts) {
       final e = _entryFromDraft(d);
       if (e == null) {
-        _snack('Amount ta thik kore dao — 0 er beshi hote hobe');
+        _snack('Enter a valid amount above 0');
         return;
       }
       entries.add(e);
@@ -337,7 +355,7 @@ class _DashboardState extends State<_Dashboard> {
     if (index < 0 || index >= _drafts.length) return;
     final entry = _entryFromDraft(_drafts[index]);
     if (entry == null) {
-      _snack('Amount ta thik kore dao — 0 er beshi hote hobe');
+      _snack('Enter a valid amount above 0');
       return;
     }
     final draft = _drafts.removeAt(index);
@@ -767,10 +785,7 @@ class _DashboardState extends State<_Dashboard> {
         final budget = store.monthlyBudget;
         final left = budget - store.monthTotal;
         final safe = store.safeToSpendPerDay;
-        final weekTotal =
-            store.last7Days.fold<double>(0, (s, d) => s + d.total);
         final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
-        final daysLeft = daysInMonth - now.day + 1;
 
         final visible = store.expenses
             .where((e) => !_pendingDeletes.contains(e.id))
@@ -787,589 +802,480 @@ class _DashboardState extends State<_Dashboard> {
           }
         }
 
-        return Scaffold(
-          body: Stack(
-            children: [
-              SafeArea(
-                bottom: false,
-                child: ListView(
-                  // Generous bottom padding so the calendar and
-                  // day entries scroll fully clear of the round
-                  // AI button + bottom nav (no blank cut-off).
-                  padding: const EdgeInsets.only(bottom: 140),
-                  children: [
-                    // Header
-                    FadeUp(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            K.margin, K.s16, K.margin, 0),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: ink.lime,
-                                borderRadius:
-                                    BorderRadius.circular(DTRadius.md),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                store.userName.isEmpty
-                                    ? 'S'
-                                    : store.userName[0].toUpperCase(),
-                                style: theme.textTheme.titleLarge
-                                    ?.copyWith(color: ink.onLime),
-                              ),
-                            ),
-                            const SizedBox(width: K.s12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('${greetingFor(now)},',
-                                      style: theme.textTheme.bodySmall),
-                                  Text(store.userName,
-                                      style: theme.textTheme.titleLarge),
-                                ],
-                              ),
-                            ),
-                            PressScale(
-                              onTap: widget.onAdd,
-                              child: Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: ink.forest,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: AppIcon(Icons.add,
-                                    size: DTIcon.lg, color: ink.lime),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Verdict hero — one number answers "am I okay?"
-                    FadeUp(
-                      index: 1,
-                      child: Container(
-                        margin: const EdgeInsets.fromLTRB(
-                            K.margin, K.s20, K.margin, 0),
-                        padding: const EdgeInsets.all(K.s24),
-                        decoration: BoxDecoration(
-                          color: ink.forest,
-                          borderRadius: BorderRadius.circular(DTRadius.lg),
-                          boxShadow: DTElevation.hero,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+        // v10.1: AI button floats over full-screen content;
+        // no reserved bottom bar, no blank block. End padding
+        // only lets the last item scroll just clear of the
+        // floating menu.
+        return Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 104),
+                children: [
+                  // Header
+                  FadeUp(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          K.margin, K.s16, K.margin, 0),
+                      child: Row(
+                        children: [
+                          ProfileAvatar(
+                              base64: store.profilePicBase64,
+                              name: store.userName),
+                          const SizedBox(width: K.s12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 5),
-                                      decoration: BoxDecoration(
-                                        color: ink.lime,
-                                        borderRadius: BorderRadius.circular(
-                                            DTRadius.pill),
-                                      ),
-                                      child: Text(
-                                        budget > 0
-                                            ? 'LEFT TO SPEND'
-                                            : 'SPENT THIS MONTH',
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                          color: ink.onLime,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.8,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: DTSpacing.sm),
-                                const NewBadge(),
-                                const Spacer(),
-                                Text(
-                                  '${now.day}/${daysInMonth}',
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                      color:
-                                          ink.onForest.withValues(alpha: 0.7)),
-                                ),
+                                Text('${greetingFor(now)},',
+                                    style: theme.textTheme.bodySmall),
+                                Text(store.userName,
+                                    style: theme.textTheme.titleLarge),
                               ],
                             ),
-                            const SizedBox(height: K.s16),
-                            AnimatedTaka(
-                              value: budget > 0 ? left : store.monthTotal,
-                              style: theme.textTheme.displayLarge
-                                  ?.copyWith(color: ink.onForest),
-                            ),
-                            const SizedBox(height: K.s8),
-                            Text(
-                              budget > 0
-                                  ? '${taka(store.monthSpent)} spent${store.monthIncome > 0 ? ' · +${taka(store.monthIncome)} income' : ''} of ${taka(budget)} · $daysLeft days left'
-                                      '${safe != null ? ' · ${taka(safe)}/day' : ''}'
-                                  : 'Set a budget and this becomes your left-to-spend.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: ink.onForest.withValues(alpha: 0.78),
-                              ),
-                            ),
-                            const SizedBox(height: K.s20),
-                            ProgressTrack(
-                              value: budget > 0
-                                  ? budgetPercent(store.monthTotal, budget)
-                                  : 0,
-                              fill: ink.lime,
-                              track: ink.onForest.withValues(alpha: 0.18),
-                              height: 12,
-                            ),
-                            const SizedBox(height: K.s16),
-                            Row(
-                              children: [
-                                _HeroStat(
-                                    label: 'Today',
-                                    value: taka(store.todayTotal)),
-                                _HeroStat(
-                                    label: 'This week', value: taka(weekTotal)),
-                                _HeroStat(
-                                  label: 'Safe / day',
-                                  value: safe == null ? '—' : taka(safe),
-                                ),
-                                PressScale(
-                                  onTap: _setBudgetDialog,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Verdict hero — one number answers "am I okay?"
+                  FadeUp(
+                    index: 1,
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(
+                          K.margin, K.s20, K.margin, 0),
+                      padding: const EdgeInsets.all(K.s24),
+                      decoration: BoxDecoration(
+                        color: ink.forest,
+                        borderRadius: BorderRadius.circular(DTRadius.lg),
+                        boxShadow: DTElevation.hero,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 14, vertical: 9),
+                                        horizontal: 10, vertical: 5),
                                     decoration: BoxDecoration(
-                                      border: Border.all(
-                                          color: ink.onForest
-                                              .withValues(alpha: 0.35)),
+                                      color: ink.lime,
                                       borderRadius:
                                           BorderRadius.circular(DTRadius.pill),
                                     ),
                                     child: Text(
-                                      budget > 0 ? 'Budget' : 'Set budget',
-                                      style: theme.textTheme.labelLarge
-                                          ?.copyWith(color: ink.onForest),
+                                      budget > 0
+                                          ? 'LEFT TO SPEND'
+                                          : 'SPENT THIS MONTH',
+                                      style:
+                                          theme.textTheme.labelMedium?.copyWith(
+                                        color: ink.onLime,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.8,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
+                              const SizedBox(width: DTSpacing.sm),
+                              NewBadge('home-hero'),
+                              const Spacer(),
+                              Text(
+                                '${now.day}/${daysInMonth}',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                    color: ink.onForest.withValues(alpha: 0.7)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: K.s16),
+                          // Tap the verdict to set/change budget.
+                          PressScale(
+                            onTap: _setBudgetDialog,
+                            child: AnimatedTaka(
+                              value: budget > 0 ? left : store.monthTotal,
+                              style: theme.textTheme.displayLarge
+                                  ?.copyWith(color: ink.onForest),
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: K.s20),
+                          ProgressTrack(
+                            value: budget > 0
+                                ? budgetPercent(store.monthTotal, budget)
+                                : 0,
+                            fill: ink.lime,
+                            track: ink.onForest.withValues(alpha: 0.18),
+                            height: 12,
+                          ),
+                          const SizedBox(height: K.s16),
+                          // v10.1 (Salman): hero keeps ONLY
+                          // Today + Safe to use. Clean.
+                          Row(
+                            children: [
+                              _HeroStat(
+                                  label: 'Today',
+                                  value: taka(store.todayTotal)),
+                              _HeroStat(
+                                label: 'Safe to use',
+                                value: safe == null ? '—' : taka(safe),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    // Sahu's river note — one quiet line, my way.
+                  ),
+                  // Sahu's river note — one quiet line, my way.
+                  FadeUp(
+                    index: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          K.margin, K.s16, K.margin, 0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppIcon(Icons.auto_stories_outlined,
+                              size: DTIcon.md, color: ink.lime),
+                          const SizedBox(width: K.s8),
+                          Expanded(
+                            child: Text(
+                              store.recoveryPlan ??
+                                  (safe != null && store.todayTotal <= safe
+                                      ? 'Today is inside your safe line.'
+                                      : 'Type it like you say it — cha 20, rickshaw ৬০.'),
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(fontStyle: FontStyle.italic),
+                            ),
+                          ),
+                          const SizedBox(width: K.s8),
+                          NewBadge('home-note'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Category stacked bar (donut lives in Insights)
+                  if (store.monthByCategory.isNotEmpty)
                     FadeUp(
                       index: 2,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
-                            K.margin, K.s16, K.margin, 0),
-                        child: Row(
+                            K.margin, K.s24, K.margin, 0),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AppIcon(Icons.auto_stories_outlined,
-                                size: DTIcon.md, color: ink.lime),
-                            const SizedBox(width: K.s8),
-                            Expanded(
-                              child: Text(
-                                store.recoveryPlan ??
-                                    (safe != null && store.todayTotal <= safe
-                                        ? 'Today is inside your safe line.'
-                                        : 'Type it like you say it — cha 20, rickshaw ৬০.'),
-                                style: theme.textTheme.bodyMedium
-                                    ?.copyWith(fontStyle: FontStyle.italic),
-                              ),
+                            StackedBar(
+                              segments: [
+                                for (final e in store.monthByCategory.take(6))
+                                  (
+                                    color: store.categoryById(e.key).ink,
+                                    value: e.value,
+                                  ),
+                              ],
                             ),
-                            const SizedBox(width: K.s8),
-                            const NewBadge(),
+                            const SizedBox(height: K.s12),
+                            Wrap(
+                              spacing: 14,
+                              runSpacing: 6,
+                              children: [
+                                for (final e in store.monthByCategory.take(4))
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 9,
+                                        height: 9,
+                                        decoration: BoxDecoration(
+                                          color: store.categoryById(e.key).ink,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '${store.categoryById(e.key).label} ${taka(e.value)}',
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(color: ink.text),
+                                      ),
+                                    ],
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
                     ),
-                    // Category stacked bar (donut lives in Insights)
-                    if (store.monthByCategory.isNotEmpty)
-                      FadeUp(
-                        index: 2,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s24, K.margin, 0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              StackedBar(
-                                segments: [
-                                  for (final e in store.monthByCategory.take(6))
-                                    (
-                                      color: store.categoryById(e.key).ink,
-                                      value: e.value,
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: K.s12),
-                              Wrap(
-                                spacing: 14,
-                                runSpacing: 6,
-                                children: [
-                                  for (final e in store.monthByCategory.take(4))
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 9,
-                                          height: 9,
-                                          decoration: BoxDecoration(
-                                            color:
-                                                store.categoryById(e.key).ink,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '${store.categoryById(e.key).label} ${taka(e.value)}',
-                                          style: theme.textTheme.labelMedium
-                                              ?.copyWith(color: ink.text),
-                                        ),
-                                      ],
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    FadeUp(
-                      index: 3,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            K.margin, K.s16, K.margin, 0),
-                        child: PressScale(
-                          onTap: () => Navigator.of(context).push(
-                            KPageRoute(
-                                builder: (_) => CategoriesPage(store: store)),
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: K.s16, vertical: 13),
-                            decoration: BoxDecoration(
-                              color: ink.surface,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
-                              border: Border.all(color: ink.line),
-                            ),
-                            child: Row(
-                              children: [
-                                AppIcon(Icons.category_outlined,
-                                    size: DTIcon.md, color: ink.text),
-                                const SizedBox(width: K.s8),
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text('Categories',
-                                            style: theme.textTheme.titleMedium,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis),
-                                      ),
-                                      const SizedBox(width: DTSpacing.sm),
-                                      const NewBadge(),
-                                    ],
-                                  ),
-                                ),
-                                AppIcon(Icons.chevron_right,
-                                    size: DTIcon.md, color: ink.textMuted),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    FadeUp(
-                      index: 3,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            K.margin, K.s12, K.margin, 0),
-                        child: PressScale(
-                          onTap: () => Navigator.of(context).push(
+                  FadeUp(
+                    index: 3,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          K.margin, K.s12, K.margin, 0),
+                      child: PressScale(
+                        onTap: () {
+                          SeenNew.instance.dismiss('home-suggestions');
+                          Navigator.of(context).push(
                             KPageRoute(
                                 builder: (_) => SuggestionsPage(store: store)),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: K.s16, vertical: 13),
+                          decoration: BoxDecoration(
+                            color: ink.forest,
+                            borderRadius: BorderRadius.circular(DTRadius.pill),
                           ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: K.s16, vertical: 13),
-                            decoration: BoxDecoration(
-                              color: ink.forest,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
-                            ),
-                            child: Row(
-                              children: [
-                                Pulse(
-                                  child: AppIcon(Icons.auto_awesome,
-                                      size: DTIcon.md, color: ink.lime),
-                                ),
-                                const SizedBox(width: K.s8),
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text('AI Suggestions',
-                                            style: theme.textTheme.titleMedium
-                                                ?.copyWith(color: ink.onForest),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis),
-                                      ),
-                                      const SizedBox(width: DTSpacing.sm),
-                                      const NewBadge(),
-                                    ],
-                                  ),
-                                ),
-                                AppIcon(Icons.chevron_right,
-                                    size: DTIcon.md, color: ink.onForest),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Wallets — Bangladesh wallets
-                    FadeUp(
-                      index: 3,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            K.margin, K.s20, K.margin, 0),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
                           child: Row(
                             children: [
-                              for (final w in ['All', 'Cash', 'bKash', 'Bank'])
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                      right: DTSpacing.sm),
-                                  child: PressScale(
-                                    onTap: () {
-                                      tapHaptic();
-                                      setState(() => _wallet = w);
-                                    },
-                                    child: AnimatedContainer(
-                                      duration: K.fast,
-                                      curve: K.spring,
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: DTSpacing.lg,
-                                          vertical: 10),
-                                      decoration: BoxDecoration(
-                                        color: _wallet == w
-                                            ? ink.forest
-                                            : ink.surface,
-                                        borderRadius: BorderRadius.circular(
-                                            DTRadius.pill),
-                                        border: Border.all(color: ink.line),
-                                      ),
-                                      child: Text(
-                                        w == 'All'
-                                            ? 'All wallets'
-                                            : '$w · ${taka(walletTotals[w] ?? 0)}',
-                                        style: theme.textTheme.labelLarge
-                                            ?.copyWith(
-                                          color: _wallet == w
-                                              ? ink.onForest
-                                              : ink.text,
-                                        ),
-                                      ),
+                              Pulse(
+                                child: AiMark(size: 24, color: ink.lime),
+                              ),
+                              const SizedBox(width: K.s8),
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text('AI Suggestions',
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(color: ink.onForest),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis),
                                     ),
-                                  ),
+                                    const SizedBox(width: DTSpacing.sm),
+                                    NewBadge('home-suggestions'),
+                                  ],
                                 ),
+                              ),
+                              AppIcon(Icons.chevron_right,
+                                  size: DTIcon.md, color: ink.onForest),
                             ],
                           ),
                         ),
                       ),
                     ),
-                    // Feed
-                    FadeUp(
-                      index: 4,
-                      child: SectionHeader(
-                        'Recent',
-                        trailing: feedAll.length > 8
-                            ? TextButton(
-                                onPressed: () {
-                                  tapHaptic();
-                                  setState(() => _showAll = !_showAll);
-                                },
-                                child: Text(_showAll ? 'Show less' : 'See all'),
-                              )
-                            : null,
-                      ),
-                    ),
-                    FadeUp(
-                      index: 5,
-                      child: feed.isEmpty
-                          ? EmptyState(
-                              icon: Icons.receipt_long_outlined,
-                              title: 'Your expenses will show up here',
-                              body:
-                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Khoroch organises it.',
-                              actionLabel: 'Add manually',
-                              onAction: widget.onAdd,
-                            )
-                          : Container(
-                              margin: const EdgeInsets.symmetric(
-                                  horizontal: K.margin),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: K.s16, vertical: K.s8),
-                              decoration: BoxDecoration(
-                                color: ink.surface,
-                                borderRadius: BorderRadius.circular(K.r24),
-                              ),
-                              child: Column(
-                                children: [
-                                  for (var i = 0; i < feed.length; i++) ...[
-                                    if (i > 0)
-                                      Divider(height: 1, color: ink.line),
-                                    Dismissible(
-                                      key: ValueKey(feed[i].id),
-                                      direction: DismissDirection.endToStart,
-                                      background: Container(
-                                        color: ink.danger,
-                                        alignment: Alignment.centerRight,
-                                        padding:
-                                            const EdgeInsets.only(right: K.s16),
-                                        child: AppIcon(Icons.delete_outline,
-                                            size: 22, color: ink.onHero),
-                                      ),
-                                      onDismissed: (_) =>
-                                          _deleteWithUndo(feed[i]),
-                                      child: ExpenseRow(
-                                        expense: feed[i],
-                                        category: store
-                                            .categoryById(feed[i].categoryId),
-                                        onTap: () => Navigator.of(context).push(
-                                          KPageRoute(
-                                            builder: (_) => EditPage(
-                                                store: store,
-                                                existing: feed[i]),
-                                          ),
-                                        ),
+                  ),
+                  // Wallets — Bangladesh wallets
+                  FadeUp(
+                    index: 3,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          K.margin, K.s20, K.margin, 0),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final w in ['All', 'Cash', 'bKash', 'Bank'])
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(right: DTSpacing.sm),
+                                child: PressScale(
+                                  onTap: () {
+                                    tapHaptic();
+                                    setState(() => _wallet = w);
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: K.fast,
+                                    curve: K.spring,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: DTSpacing.lg, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: _wallet == w
+                                          ? ink.forest
+                                          : ink.surface,
+                                      borderRadius:
+                                          BorderRadius.circular(DTRadius.pill),
+                                      boxShadow: DTElevation.card,
+                                    ),
+                                    child: Text(
+                                      w == 'All'
+                                          ? 'All wallets'
+                                          : '$w · ${taka(walletTotals[w] ?? 0)}',
+                                      style:
+                                          theme.textTheme.labelLarge?.copyWith(
+                                        color: _wallet == w
+                                            ? ink.onForest
+                                            : ink.text,
                                       ),
                                     ),
-                                  ],
-                                ],
+                                  ),
+                                ),
                               ),
-                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    // Calendar with daily totals
-                    FadeUp(
-                      index: 6,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SectionHeader('Calendar', isNew: true),
-                          Container(
+                  ),
+                  // Feed
+                  FadeUp(
+                    index: 4,
+                    child: SectionHeader(
+                      'Recent',
+                      trailing: feedAll.length > 8
+                          ? TextButton(
+                              onPressed: () {
+                                tapHaptic();
+                                setState(() => _showAll = !_showAll);
+                              },
+                              child: Text(_showAll ? 'Show less' : 'See all'),
+                            )
+                          : null,
+                    ),
+                  ),
+                  FadeUp(
+                    index: 5,
+                    child: feed.isEmpty
+                        ? EmptyState(
+                            icon: Icons.receipt_long_outlined,
+                            title: 'Your expenses will show up here',
+                            body:
+                                'Type below in Bangla — "cha 50, rickshaw 80" — and Khoroch organises it.',
+                            actionLabel: 'Add manually',
+                            onAction: widget.onAdd,
+                          )
+                        : Container(
                             margin: const EdgeInsets.symmetric(
                                 horizontal: K.margin),
-                            padding: const EdgeInsets.all(K.s16),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: K.s16, vertical: K.s8),
                             decoration: BoxDecoration(
                               color: ink.surface,
                               borderRadius: BorderRadius.circular(K.r24),
                             ),
-                            child: CalendarMonth(
-                              month: _calMonth,
-                              dayTotals: _calDayTotals,
-                              selected: _calSelectedDay,
-                              onMonthChanged: (m) =>
-                                  setState(() => _calMonth = m),
-                              onDaySelected: (d) =>
-                                  setState(() => _calSelected = d),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                                K.margin, K.s12, K.margin, 0),
-                            child: Row(
+                            child: Column(
                               children: [
-                                Expanded(
-                                  child: Text(dayLabel(_calSelectedDay),
-                                      style: theme.textTheme.titleMedium),
-                                ),
-                                MoneyText(store.totalOn(_calSelectedDay),
-                                    style: theme.textTheme.headlineSmall),
-                              ],
-                            ),
-                          ),
-                          // Selected day's entries — real content
-                          // below the calendar, never blank space.
-                          Builder(builder: (context) {
-                            final dayEntries = visible
-                                .where((e) =>
-                                    e.date.year == _calSelectedDay.year &&
-                                    e.date.month == _calSelectedDay.month &&
-                                    e.date.day == _calSelectedDay.day)
-                                .toList();
-                            if (dayEntries.isEmpty) {
-                              return Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                    K.margin, K.s12, K.margin, 0),
-                                child: Text(
-                                  'No entries on this day.',
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(color: ink.textMuted),
-                                ),
-                              );
-                            }
-                            return Container(
-                              margin: const EdgeInsets.fromLTRB(
-                                  K.margin, K.s12, K.margin, 0),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: K.s16, vertical: K.s8),
-                              decoration: BoxDecoration(
-                                color: ink.surface,
-                                borderRadius: BorderRadius.circular(K.r24),
-                                border: Border.all(color: ink.line),
-                              ),
-                              child: Column(
-                                children: [
-                                  for (var i = 0;
-                                      i < dayEntries.length;
-                                      i++) ...[
-                                    if (i > 0)
-                                      Divider(height: 1, color: ink.line),
-                                    ExpenseRow(
-                                      expense: dayEntries[i],
-                                      category: store.categoryById(
-                                          dayEntries[i].categoryId),
+                                for (var i = 0; i < feed.length; i++) ...[
+                                  if (i > 0) SizedBox(height: DTSpacing.sm),
+                                  Dismissible(
+                                    key: ValueKey(feed[i].id),
+                                    direction: DismissDirection.endToStart,
+                                    background: Container(
+                                      color: ink.danger,
+                                      alignment: Alignment.centerRight,
+                                      padding:
+                                          const EdgeInsets.only(right: K.s16),
+                                      child: AppIcon(Icons.delete_outline,
+                                          size: 22, color: ink.onHero),
+                                    ),
+                                    onDismissed: (_) =>
+                                        _deleteWithUndo(feed[i]),
+                                    child: ExpenseRow(
+                                      expense: feed[i],
+                                      category: store
+                                          .categoryById(feed[i].categoryId),
                                       onTap: () => Navigator.of(context).push(
                                         KPageRoute(
                                           builder: (_) => EditPage(
-                                              store: store,
-                                              existing: dayEntries[i]),
+                                              store: store, existing: feed[i]),
                                         ),
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ],
+                              ],
+                            ),
+                          ),
+                  ),
+                  // Calendar with daily totals
+                  FadeUp(
+                    index: 6,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SectionHeader('Calendar',
+                            isNew: true, newId: 'calendar'),
+                        Container(
+                          margin:
+                              const EdgeInsets.symmetric(horizontal: K.margin),
+                          padding: const EdgeInsets.all(K.s16),
+                          decoration: BoxDecoration(
+                            color: ink.surface,
+                            borderRadius: BorderRadius.circular(K.r24),
+                          ),
+                          child: CalendarMonth(
+                            month: _calMonth,
+                            dayTotals: _calDayTotals,
+                            selected: _calSelectedDay,
+                            onMonthChanged: (m) =>
+                                setState(() => _calMonth = m),
+                            onDaySelected: (d) =>
+                                setState(() => _calSelected = d),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                              K.margin, K.s12, K.margin, 0),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(dayLabel(_calSelectedDay),
+                                    style: theme.textTheme.titleMedium),
+                              ),
+                              MoneyText(store.totalOn(_calSelectedDay),
+                                  style: theme.textTheme.headlineSmall),
+                            ],
+                          ),
+                        ),
+                        // Selected day's entries — real content
+                        // below the calendar, never blank space.
+                        Builder(builder: (context) {
+                          final dayEntries = visible
+                              .where((e) =>
+                                  e.date.year == _calSelectedDay.year &&
+                                  e.date.month == _calSelectedDay.month &&
+                                  e.date.day == _calSelectedDay.day)
+                              .toList();
+                          if (dayEntries.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                  K.margin, K.s12, K.margin, 0),
+                              child: Text(
+                                'No entries on this day.',
+                                style: theme.textTheme.bodyMedium
+                                    ?.copyWith(color: ink.textMuted),
                               ),
                             );
-                          }),
-                        ],
-                      ),
+                          }
+                          return Container(
+                            margin: const EdgeInsets.fromLTRB(
+                                K.margin, K.s12, K.margin, 0),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: K.s16, vertical: K.s8),
+                            decoration: BoxDecoration(
+                              color: ink.surface,
+                              borderRadius: BorderRadius.circular(K.r24),
+                              boxShadow: DTElevation.card,
+                            ),
+                            child: Column(
+                              children: [
+                                for (var i = 0; i < dayEntries.length; i++) ...[
+                                  if (i > 0) SizedBox(height: DTSpacing.sm),
+                                  ExpenseRow(
+                                    expense: dayEntries[i],
+                                    category: store
+                                        .categoryById(dayEntries[i].categoryId),
+                                    onTap: () => Navigator.of(context).push(
+                                      KPageRoute(
+                                        builder: (_) => EditPage(
+                                            store: store,
+                                            existing: dayEntries[i]),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          bottomNavigationBar: _AiBar(
-            state: this,
-            ink: ink,
-            theme: theme,
-          ),
+            ),
+            _AiBar(state: this, ink: ink, theme: theme),
+          ],
         );
       },
     );
@@ -1389,12 +1295,15 @@ class _HeroStat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium
-                  ?.copyWith(color: ink.onForest.withValues(alpha: 0.65))),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label,
+                maxLines: 1,
+                softWrap: false,
+                style: theme.textTheme.labelMedium
+                    ?.copyWith(color: ink.onForest.withValues(alpha: 0.65))),
+          ),
           const SizedBox(height: 3),
           // One line, tabular, shrink-to-fit: ৳36,220 never wraps
           // and all three stats share one baseline.
@@ -1461,6 +1370,7 @@ class _AiBar extends StatelessWidget {
   const _AiBar({required this.state, required this.ink, required this.theme});
 
   void _open() {
+    SeenNew.instance.dismiss('ai-button');
     state.update(() => state._aiExpanded = true);
     state._focus.requestFocus();
   }
@@ -1488,131 +1398,160 @@ class _AiBar extends StatelessWidget {
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
     final expanded = state._aiExpanded;
 
-    return Padding(
-      // Lift above the keyboard: box + review card always visible.
-      padding: EdgeInsets.only(bottom: keyboard),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(K.s12, K.s8, K.s12, K.s8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (state._flashVisible)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: K.s8, right: K.s8),
-                  child: SpringPop(
-                    key: ValueKey(state._flashCount),
-                    popped: true,
-                    scale: 1.0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: DTSpacing.md, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: ink.lime,
-                        borderRadius: BorderRadius.circular(DTRadius.pill),
-                      ),
-                      child: Text('Saved ✓',
-                          style: theme.textTheme.labelLarge
-                              ?.copyWith(color: ink.onLime)),
-                    ),
+    // v10.1: floats over the content (above the floating menu),
+    // lifting above the keyboard when it opens. Reserves no
+    // layout space in the page.
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+    final bottom = keyboard > 0 ? keyboard + K.s8 : 88 + safeBottom;
+    return Positioned(
+      left: K.s12,
+      right: K.s12,
+      bottom: bottom,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (state._flashVisible)
+            Padding(
+              padding: const EdgeInsets.only(bottom: K.s8, right: K.s8),
+              child: SpringPop(
+                key: ValueKey(state._flashCount),
+                popped: true,
+                scale: 1.0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: DTSpacing.md, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: ink.lime,
+                    borderRadius: BorderRadius.circular(DTRadius.pill),
                   ),
-                ),
-              AnimatedSize(
-                duration: DTMotion.entrance,
-                curve: DTMotion.pageCurve,
-                alignment: Alignment.bottomCenter,
-                child: !(expanded && showCard)
-                    ? const SizedBox.shrink()
-                    : _reviewCard(context, drafts, draftTotal),
-              ),
-              // v9.1 (Salman): round floating AI button; click morphs
-              // it open into a completely redesigned text expand box,
-              // growing upward from the button's corner.
-              AnimatedSize(
-                duration: DTMotion.entrance,
-                curve: DTMotion.pageCurve,
-                alignment: Alignment.bottomRight,
-                child: AnimatedSwitcher(
-                  duration: DTMotion.medium,
-                  switchInCurve: DTMotion.pageCurve,
-                  switchOutCurve: K.exit,
-                  transitionBuilder: (child, animation) => ScaleTransition(
-                    scale: Tween(begin: 0.82, end: 1.0).animate(animation),
-                    alignment: Alignment.bottomRight,
-                    child: FadeTransition(opacity: animation, child: child),
-                  ),
-                  child: expanded
-                      ? _expandedBox(context, suggestions, text)
-                      : _roundButton(context, text, drafts.isNotEmpty),
+                  child: Text('Saved ✓',
+                      style: theme.textTheme.labelLarge
+                          ?.copyWith(color: ink.onLime)),
                 ),
               ),
-            ],
+            ),
+          AnimatedSize(
+            duration: DTMotion.entrance,
+            curve: DTMotion.pageCurve,
+            alignment: Alignment.bottomCenter,
+            child: !(expanded && showCard)
+                ? const SizedBox.shrink()
+                : _reviewCard(context, drafts, draftTotal),
           ),
-        ),
+          // v9.1 (Salman): round floating AI button; click morphs
+          // it open into a completely redesigned text expand box,
+          // growing upward from the button's corner.
+          AnimatedSwitcher(
+            duration: DTMotion.medium,
+            switchInCurve: DTMotion.pageCurve,
+            switchOutCurve: K.exit,
+            transitionBuilder: (child, animation) => ScaleTransition(
+              scale: Tween(begin: 0.82, end: 1.0).animate(animation),
+              alignment: Alignment.bottomRight,
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+            child: expanded
+                ? _expandedBox(context, suggestions, text)
+                : _roundButton(context, text, drafts.isNotEmpty),
+          ),
+        ],
       ),
     );
   }
 
   /// Collapsed: one round floating AI button above the bottom nav.
   Widget _roundButton(BuildContext context, String text, bool hasDraft) {
-    return Semantics(
-      button: true,
-      label: 'Open Khoroch AI',
-      child: Stack(
-        key: const ValueKey('ai-round-button-wrap'),
-        clipBehavior: Clip.none,
-        children: [
-          PressScale(
-            key: const ValueKey('ai-round-button'),
-            onTap: _open,
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: ink.forest,
-                shape: BoxShape.circle,
-                border: Border.all(color: ink.lime, width: 1.6),
-                boxShadow: DTElevation.hero,
+    // v10.1 (Salman): smaller AI button, Settings gear pashapashi
+    // (side by side) — both float over the content.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Semantics(
+          button: true,
+          label: 'Settings',
+          child: Floaty(
+            phase: 0.5,
+            child: PressScale(
+              key: const ValueKey('settings-floating-button'),
+              onTap: () => Navigator.of(context).push(
+                KPageRoute(builder: (_) => SettingsPage(store: state.store)),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Pulse(
-                    child:
-                        AppIcon(Icons.auto_awesome, size: 24, color: ink.lime),
-                  ),
-                  Text(
-                    'AI',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: ink.onForest,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                      height: 1.1,
-                    ),
-                  ),
-                ],
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: ink.surface,
+                  shape: BoxShape.circle,
+                  boxShadow: DTElevation.hero,
+                ),
+                child:
+                    AppIcon(Icons.settings_outlined, size: 24, color: ink.text),
               ),
             ),
           ),
-          const Positioned(top: -7, right: -5, child: NewBadge()),
-          if (text.isNotEmpty || hasDraft)
-            Positioned(
-              bottom: 2,
-              right: 2,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: ink.lime,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: ink.bg, width: 2),
+        ),
+        const SizedBox(width: 10),
+        Floaty(
+          child: Semantics(
+            button: true,
+            label: 'Open Khoroch AI',
+            child: Stack(
+              key: const ValueKey('ai-round-button-wrap'),
+              clipBehavior: Clip.none,
+              children: [
+                PressScale(
+                  key: const ValueKey('ai-round-button'),
+                  onTap: _open,
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: ink.forest,
+                      shape: BoxShape.circle,
+                      boxShadow: DTElevation.hero,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Pulse(
+                          child: AiMark(size: 24, color: ink.lime),
+                        ),
+                        Text(
+                          'AI',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: ink.onForest,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                const Positioned(
+                    top: -7, right: -5, child: NewBadge('ai-button')),
+                if (text.isNotEmpty || hasDraft)
+                  Positioned(
+                    bottom: 2,
+                    right: 2,
+                    child: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: ink.lime,
+                        shape: BoxShape.circle,
+                        boxShadow: DTElevation.card,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1629,7 +1568,6 @@ class _AiBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: ink.surfaceRaised,
         borderRadius: BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
-        border: Border.all(color: ink.borderStrong),
         boxShadow: DTElevation.raised,
       ),
       child: Column(
@@ -1645,8 +1583,7 @@ class _AiBar extends StatelessWidget {
                   color: ink.limeSoft,
                   shape: BoxShape.circle,
                 ),
-                child: AppIcon(Icons.auto_awesome,
-                    size: DTIcon.md, color: ink.lime),
+                child: AiMark(size: 24, color: ink.lime),
               ),
               const SizedBox(width: K.s12),
               Expanded(
@@ -1657,7 +1594,7 @@ class _AiBar extends StatelessWidget {
                       children: [
                         Text('Khoroch AI', style: theme.textTheme.titleMedium),
                         const SizedBox(width: DTSpacing.sm),
-                        const NewBadge(),
+                        NewBadge('ai-box'),
                       ],
                     ),
                     Text('Type it like you say it',
@@ -1715,7 +1652,7 @@ class _AiBar extends StatelessWidget {
               focusedBorder: OutlineInputBorder(
                 borderRadius:
                     BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
-                borderSide: BorderSide(color: ink.lime, width: 1.6),
+                borderSide: BorderSide.none,
               ),
               contentPadding: const EdgeInsets.all(K.s16),
             ),
@@ -1747,7 +1684,7 @@ class _AiBar extends StatelessWidget {
                               color: ink.surface,
                               borderRadius:
                                   BorderRadius.circular(DTRadius.pill),
-                              border: Border.all(color: ink.line),
+                              boxShadow: DTElevation.card,
                             ),
                             child: Text(s,
                                 style: theme.textTheme.labelMedium
@@ -1810,7 +1747,6 @@ class _AiBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: ink.surface,
         borderRadius: BorderRadius.circular(K.r32),
-        border: Border.all(color: ink.line),
         boxShadow: DTElevation.raised,
       ),
       child: SingleChildScrollView(
@@ -1826,11 +1762,11 @@ class _AiBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'AI bujhse — edit kore Save dao',
+                      'AI understood — edit, then Save',
                       style: theme.textTheme.labelLarge,
                     ),
                   ),
-                  const NewBadge(),
+                  NewBadge('ai-review'),
                 ],
               ),
             ),
@@ -1846,7 +1782,7 @@ class _AiBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: ink.surface2.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(DTRadius.lg),
-                    border: Border.all(color: ink.line),
+                    boxShadow: DTElevation.card,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1887,7 +1823,7 @@ class _AiBar extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 18, vertical: 13),
                     decoration: BoxDecoration(
-                      border: Border.all(color: ink.line),
+                      boxShadow: DTElevation.card,
                       borderRadius: BorderRadius.circular(DTRadius.pill),
                     ),
                     child: Text('Cancel',

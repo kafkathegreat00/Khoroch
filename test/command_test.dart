@@ -43,8 +43,7 @@ void main() {
         createdAt: DateTime.now(),
       ),
     ];
-    final result =
-        interpretLocalCommand(store, 'Rahim er debt settle koro');
+    final result = interpretLocalCommand(store, 'Rahim er debt settle koro');
     expect(result.actions.first.type, 'settle_debt');
     expect(result.actions.first.args['person'], 'Rahim');
   });
@@ -71,7 +70,8 @@ void main() {
 
   test('local command: long story adds split entries', () {
     final store = Store();
-    final result = interpretLocalCommand(store,
+    final result = interpretLocalCommand(
+        store,
         'ajke ami 599 taka shirt kine pore clg e gechi 20 tk vara '
         'diye tarpor singara puri khaisi 40 tk');
     final entries = result.actions
@@ -82,8 +82,7 @@ void main() {
 
   test('local command: tarikh number is date, not amount', () {
     final store = Store();
-    final result =
-        interpretLocalCommand(store, '3 tarikh e 200 taka cha');
+    final result = interpretLocalCommand(store, '3 tarikh e 200 taka cha');
     expect(result.actions.length, 1);
     expect(result.actions.first.type, 'add_entries');
     final entries = result.actions.first.args['entries'] as List;
@@ -95,15 +94,12 @@ void main() {
 
   test('local command: gotokal dates the entry yesterday', () {
     final store = Store();
-    final result =
-        interpretLocalCommand(store, 'gotokal 200 taka cha');
+    final result = interpretLocalCommand(store, 'gotokal 200 taka cha');
     final entries = result.actions.first.args['entries'] as List;
     final now = DateTime.now();
-    final yesterday =
-        DateTime(now.year, now.month, now.day)
-            .subtract(const Duration(days: 1));
+    final yesterday = DateTime(now.year, now.month, now.day)
+        .subtract(const Duration(days: 1));
     expect(entries.first['amount'], 200);
-    expect(entries.first['date'],
-        yesterday.toIso8601String().substring(0, 10));
+    expect(entries.first['date'], yesterday.toIso8601String().substring(0, 10));
   });
 }

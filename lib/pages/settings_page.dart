@@ -1,6 +1,9 @@
 // ignore_for_file: type=lint, deprecated_member_use
 import 'package:flutter/material.dart';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../services/groq.dart';
 import '../services/store.dart';
@@ -8,10 +11,9 @@ import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/kit.dart';
 import '../widgets/motion.dart';
-import 'categories_page.dart';
 
 /// Settings — calm standard register (hero screens expressive,
-/// settings calm). Name, budget, theme, AI key, categories,
+/// settings calm). Name, profile pic, budget, theme, AI key,
 /// export, replay landing, credit.
 class SettingsPage extends StatefulWidget {
   final Store store;
@@ -41,6 +43,23 @@ class _SettingsPageState extends State<SettingsPage> {
     _budget.dispose();
     _key.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickProfilePic() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      await store.setProfilePic(base64Encode(bytes));
+      _snack('Profile pic saved');
+    } catch (_) {
+      _snack('Upload failed — try again');
+    }
   }
 
   void _snack(String message) {
@@ -124,15 +143,15 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (ok != true) return;
     if (pin.text.length != 4 || int.tryParse(pin.text) == null) {
-      _snack('PIN 4 digit hote hobe');
+      _snack('PIN must be 4 digits');
       return;
     }
     if (pin.text != confirm.text) {
-      _snack('PIN mile nai — abar try koro');
+      _snack('PINs do not match — try again');
       return;
     }
     await store.setPin(pin.text);
-    _snack('PIN set — next open e lock thakbe');
+    _snack('PIN set — the app will lock on next open');
   }
 
   @override
@@ -144,13 +163,50 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: const Text('Settings')),
         body: ListView(
-          padding: const EdgeInsets.only(bottom: 40),
+          padding: const EdgeInsets.only(bottom: 96), // clear floating menu
           children: [
             FadeUp(
               child: _card(
                 context,
                 children: [
                   Text('You', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: DTSpacing.xl),
+                  Row(
+                    children: [
+                      ProfileAvatar(
+                          base64: store.profilePicBase64,
+                          name: store.userName,
+                          size: 64),
+                      const SizedBox(width: K.s16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _rowButton(
+                              context,
+                              Icons.photo_camera_outlined,
+                              store.profilePicBase64.isEmpty
+                                  ? 'Upload profile pic'
+                                  : 'Change profile pic',
+                              _pickProfilePic,
+                            ),
+                            if (store.profilePicBase64.isNotEmpty) ...[
+                              const SizedBox(height: DTSpacing.sm),
+                              _rowButton(
+                                context,
+                                Icons.delete_outline,
+                                'Remove pic',
+                                () async {
+                                  await store.setProfilePic('');
+                                  _snack('Profile pic removed');
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: DTSpacing.xl),
                   Text('Name', style: theme.textTheme.labelLarge),
                   const SizedBox(height: DTSpacing.sm),
@@ -308,37 +364,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             FadeUp(
-              index: 3,
-              child: _card(
-                context,
-                children: [
-                  Row(
-                    children: [
-                      Text('Categories', style: theme.textTheme.titleLarge),
-                      const SizedBox(width: DTSpacing.sm),
-                      const NewBadge(),
-                    ],
-                  ),
-                  const SizedBox(height: DTSpacing.sm),
-                  Text(
-                    '${store.categories.length} categories, with totals, '
-                    'add / edit / delete on their own page.',
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: ink.textMuted),
-                  ),
-                  const SizedBox(height: DTSpacing.xl),
-                  _rowButton(
-                    context,
-                    Icons.category_outlined,
-                    'Open Categories',
-                    () => Navigator.of(context).push(
-                      KPageRoute(builder: (_) => CategoriesPage(store: store)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            FadeUp(
               index: 4,
               child: _card(
                 context,
@@ -349,14 +374,14 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(width: K.s8),
                       Text('App lock', style: theme.textTheme.titleLarge),
                       const SizedBox(width: DTSpacing.sm),
-                      const NewBadge(),
+                      NewBadge('settings-lock'),
                     ],
                   ),
                   const SizedBox(height: DTSpacing.sm),
                   Text(
                     store.pinSet
-                        ? 'PIN set ache. App khulle PIN lagbe.'
-                        : '4-digit PIN set koro, app khulle lock thakbe.',
+                        ? 'PIN is set. Opening the app needs your PIN.'
+                        : 'Set a 4-digit PIN to lock the app.',
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
                   ),
@@ -419,11 +444,57 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
               ),
             ),
-            const SizedBox(height: K.s24),
-            Center(
-              child: Text(
-                'Khoroch v10.0 · by Naimur Rahman',
-                style: theme.textTheme.labelMedium,
+            // Credit card (Salman): designed, not a plain line.
+            FadeUp(
+              index: 6,
+              child: Container(
+                key: const ValueKey('credit-card'),
+                margin: const EdgeInsets.fromLTRB(K.margin, K.s24, K.margin, 0),
+                padding: const EdgeInsets.all(K.s24),
+                decoration: BoxDecoration(
+                  color: ink.forest,
+                  borderRadius: BorderRadius.circular(K.r32),
+                  boxShadow: DTElevation.hero,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        AiMark(size: 30, color: ink.lime),
+                        const SizedBox(width: K.s12),
+                        Text('KHOROCH',
+                            style: theme.textTheme.headlineSmall
+                                ?.copyWith(color: ink.onForest)),
+                        const Spacer(),
+                        Text('v10.1',
+                            style: theme.textTheme.labelLarge
+                                ?.copyWith(color: ink.lime)),
+                      ],
+                    ),
+                    const SizedBox(height: K.s24),
+                    Text('MADE BY',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                            color: ink.onForestMuted, letterSpacing: 2)),
+                    const SizedBox(height: DTSpacing.xs),
+                    Text('Naimur Rahman',
+                        style: theme.textTheme.headlineMedium
+                            ?.copyWith(color: ink.onForest)),
+                    const SizedBox(height: K.s12),
+                    Container(
+                      height: 4,
+                      width: 64,
+                      decoration: BoxDecoration(
+                        color: ink.lime,
+                        borderRadius: BorderRadius.circular(DTRadius.pill),
+                      ),
+                    ),
+                    const SizedBox(height: K.s12),
+                    Text('Type it like you say it. Know what\'s left.',
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: ink.onForestMuted)),
+                  ],
+                ),
               ),
             ),
           ],
@@ -440,6 +511,7 @@ class _SettingsPageState extends State<SettingsPage> {
       decoration: BoxDecoration(
         color: ink.surface,
         borderRadius: BorderRadius.circular(K.r24),
+        boxShadow: DTElevation.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,7 +534,7 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.all(K.s16),
         decoration: BoxDecoration(
           color: ink.surface2,
-          borderRadius: BorderRadius.circular(K.r16),
+          borderRadius: BorderRadius.circular(DTRadius.lg),
         ),
         child: Row(
           children: [

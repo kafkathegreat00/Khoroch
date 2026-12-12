@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch design tokens — v10.0 MAIN version palette (2026-12-12).
+/// Khoroch design tokens — v10.1 orange / cream / dark navy palette (2026-12-12).
 ///
 /// Salman asked for a real token system BEFORE building screens:
 /// "design token add kore ... Muse AI er design token niye
@@ -11,13 +11,13 @@ import 'package:google_fonts/google_fonts.dart';
 /// or via the compatibility layer in tokens.dart) — no hard-coded
 /// colours, font sizes, radii or spacing scattered in pages.
 ///
-/// Salman's palette, exactly as given: Charcoal #111827 (header /
-/// main button), Mint Teal #14B8A6 (income/savings), Coral Rose
-/// #FB7185 (expense), Background #F9FAFB, Card #FFFFFF, Border
-/// #E5E7EB, Text main #111827, Text light #6B7280, Amber #F59E0B
-/// (budget near limit), Blue #3B82F6 (links/info), Crimson
-/// #E11D48 (errors/over budget), chart Indigo/Amber/Teal/Coral/
-/// Violet/Slate. Dark mode is derived from the same hues.
+/// Salman's v10.1 colours: orange, cream, dark navy and white.
+/// Cream #FAF3E7 canvas (soft warm, never pure white), dark
+/// navy #0E2242 hero/header/nav/ink, professional orange
+/// #D96C27 accent/expense. Income, status and chart colours
+/// are navy/orange weights and muted variants of the same
+/// three hues — nothing outside the family. Dark mode is a
+/// deep-navy derivation with cream ink.
 /// Display/verdict/headlines use Anton (tall, skinny, bold
 /// condensed — the Forever Freedom type Salman picked); body and
 /// amounts use Inter with tabular figures. No geometric
@@ -43,7 +43,7 @@ class DTColorTokens {
   /// Quiet fill (chips, tracks, grouped rows).
   final Color surfaceMuted;
 
-  /// Primary text/icon ink — warm charcoal, never pure black.
+  /// Primary text/icon ink — dark navy.
   final Color ink;
 
   /// Secondary text.
@@ -52,14 +52,14 @@ class DTColorTokens {
   /// Faint text / placeholders / disabled.
   final Color inkFaint;
 
-  /// The one accent: clay/terracotta. CTA, active state, progress.
+  /// The one accent: orange. CTA, active state, progress.
   /// Sparing (5-10% of screen), never on an amount itself.
   final Color accent;
 
   /// Text/icon colour that sits ON [accent].
   final Color onAccent;
 
-  /// Soft clay tint for selected chips, badges, highlights.
+  /// Soft orange tint for selected chips, badges, highlights.
   final Color accentSoft;
 
   /// Dark hero canvas (verdict card, AI bar, filled shapes).
@@ -114,104 +114,113 @@ class DTColorTokens {
 
   static const transparent = Color(0x00000000);
 
-  /// Light — Salman's exact v10 palette.
+  /// Light — cream canvas, dark navy, orange (v10.1).
   static const light = DTColorTokens(
-    bg: Color(0xFFF9FAFB),
-    surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFF3F4F6),
-    ink: Color(0xFF111827),
-    inkMuted: Color(0xFF6B7280),
-    inkFaint: Color(0xFF9CA3AF),
-    accent: Color(0xFFFB7185),
-    onAccent: Color(0xFF111827),
-    accentSoft: Color(0xFFFFE4E6),
-    hero: Color(0xFF111827),
-    onHero: Color(0xFFFFFFFF),
-    onHeroMuted: Color(0xFFD1D5DB),
-    success: Color(0xFF14B8A6),
-    successSoft: Color(0xFFCCFBF1),
-    danger: Color(0xFFE11D48),
-    dangerSoft: Color(0xFFFFF1F2),
-    warning: Color(0xFFF59E0B),
-    warningSoft: Color(0xFFFEF3C7),
-    border: Color(0xFFE5E7EB),
-    borderStrong: Color(0xFFD1D5DB),
-    scrim: Color(0x66111827),
+    bg: Color(0xFFFAF3E7), // cream
+    surface: Color(0xFFFFFFFF), // white card on cream
+    surfaceRaised: Color(0xFFFFFFFF), // white
+    surfaceMuted: Color(0xFFF3E9D7),
+    ink: Color(0xFF0E2242), // dark navy
+    inkMuted: Color(0xFF5B6B82), // muted navy
+    inkFaint: Color(0xFF93A0B3),
+    accent: Color(0xFFD96C27), // professional orange
+    onAccent: Color(0xFFFFF7EA), // cream on orange
+    accentSoft: Color(0xFFFBE3CC),
+    hero: Color(0xFF0E2242), // dark navy hero/nav
+    onHero: Color(0xFFFAF3E7), // cream
+    onHeroMuted: Color(0xFFC7D2E3),
+    success: Color(0xFF2F5D7A), // steel-navy income
+    successSoft: Color(0xFFDCE7EF),
+    danger: Color(0xFFC2410C), // burnt orange
+    dangerSoft: Color(0xFFFDE8D7),
+    warning: Color(0xFFD97706), // amber-orange
+    warningSoft: Color(0xFFFEF0D5),
+    border: Color(0xFFE8DCC8),
+    borderStrong: Color(0xFFD8C7A8),
+    scrim: Color(0x660E2242),
   );
 
-  /// Dark — derived from the same palette: charcoal surfaces,
-  /// #F9FAFB ink, mint/coral/amber keep their roles.
+  /// Dark — deep navy surfaces, cream ink, orange accent.
   static const dark = DTColorTokens(
-    bg: Color(0xFF0B1220),
-    surface: Color(0xFF111827),
-    surfaceRaised: Color(0xFF1F2937),
-    surfaceMuted: Color(0xFF1F2937),
-    ink: Color(0xFFF9FAFB),
-    inkMuted: Color(0xFF9CA3AF),
-    inkFaint: Color(0xFF6B7280),
-    accent: Color(0xFFFB7185),
-    onAccent: Color(0xFF111827),
-    accentSoft: Color(0xFF4C1D2A),
-    hero: Color(0xFF111827),
-    onHero: Color(0xFFF9FAFB),
-    onHeroMuted: Color(0xFF9CA3AF),
-    success: Color(0xFF14B8A6),
-    successSoft: Color(0xFF134E4A),
-    danger: Color(0xFFF43F5E),
-    dangerSoft: Color(0xFF4C0519),
-    warning: Color(0xFFF59E0B),
-    warningSoft: Color(0xFF451A03),
-    border: Color(0xFF374151),
-    borderStrong: Color(0xFF4B5563),
-    scrim: Color(0x990B1220),
+    bg: Color(0xFF0A1930), // deep navy
+    surface: Color(0xFF12294B),
+    surfaceRaised: Color(0xFF18335C),
+    surfaceMuted: Color(0xFF1D3A66),
+    ink: Color(0xFFFAF3E7), // cream
+    inkMuted: Color(0xFFC7D2E3),
+    inkFaint: Color(0xFF8FA3BE),
+    accent: Color(0xFFF08A3C), // lighter orange on navy
+    onAccent: Color(0xFF0E2242),
+    accentSoft: Color(0xFF4A2E17),
+    hero: Color(0xFF081830),
+    onHero: Color(0xFFFAF3E7),
+    onHeroMuted: Color(0xFFC7D2E3),
+    success: Color(0xFF7FB3D5), // pale steel-navy
+    successSoft: Color(0xFF1D3A55),
+    danger: Color(0xFFE85D26),
+    dangerSoft: Color(0xFF4A2410),
+    warning: Color(0xFFF5B04C),
+    warningSoft: Color(0xFF45300F),
+    border: Color(0xFF27436E),
+    borderStrong: Color(0xFF365A8A),
+    scrim: Color(0x990A1930),
   );
 }
 
 /// Category ink primitives (ARGB ints, persisted in saved data).
-/// Salman's chart palette: Indigo, Amber, Teal, Coral, Violet,
-/// Slate (+ Blue for links/info categories).
+/// Navy/orange weights only.
 class DTCategoryInk {
-  static const indigo = 0xFF6366F1;
-  static const amber = 0xFFF59E0B;
-  static const teal = 0xFF14B8A6;
-  static const coral = 0xFFFB7185;
-  static const violet = 0xFF8B5CF6;
-  static const slate = 0xFF64748B;
-  static const blue = 0xFF3B82F6;
+  // Navy/orange weights only (v10.1).
+  static const navy = 0xFF16345E;
+  static const orange = 0xFFD96C27;
+  static const steelNavy = 0xFF4A7396;
+  static const burntOrange = 0xFFB45309;
+  static const slateNavy = 0xFF5B6B82;
+  static const amberOrange = 0xFFD97706;
+  static const lightOrange = 0xFFF0A35E;
+  static const deepNavy = 0xFF0E2242;
 
-  static const transport = indigo;
-  static const food = coral;
-  static const groceries = teal;
-  static const home = amber;
-  static const mobile = blue;
-  static const study = violet;
-  static const health = teal;
-  static const gaming = violet;
-  static const hangout = coral;
-  static const salary = teal;
-  static const gift = amber;
-  static const other = slate;
+  static const transport = navy;
+  static const food = orange;
+  static const groceries = steelNavy;
+  static const home = amberOrange;
+  static const mobile = steelNavy;
+  static const study = deepNavy;
+  static const health = steelNavy;
+  static const gaming = burntOrange;
+  static const hangout = lightOrange;
+  static const salary = steelNavy;
+  static const gift = amberOrange;
+  static const other = slateNavy;
 
   /// Handed out to AI/user-created categories, in order.
-  static const palette = <int>[indigo, amber, teal, coral, violet, slate, blue];
+  static const palette = <int>[
+    navy,
+    orange,
+    steelNavy,
+    burntOrange,
+    slateNavy,
+    amberOrange,
+    lightOrange,
+  ];
 }
 
-/// Brand/status primitives exactly as Salman specified (v10).
+/// Brand primitives: orange, cream, dark navy, white (v10.1).
 class DTBrand {
-  static const charcoal = Color(0xFF111827);
-  static const mintTeal = Color(0xFF14B8A6);
-  static const coralRose = Color(0xFFFB7185);
-  static const amber = Color(0xFFF59E0B);
-  static const blue = Color(0xFF3B82F6);
-  static const crimson = Color(0xFFE11D48);
+  static const cream = Color(0xFFFAF3E7);
+  static const white = Color(0xFFFFFFFF);
+  static const darkNavy = Color(0xFF0E2242);
+  static const orange = Color(0xFFD96C27);
+  static const steelNavy = Color(0xFF2F5D7A);
+  static const burntOrange = Color(0xFFC2410C);
+  static const amberOrange = Color(0xFFD97706);
   static const chart = <Color>[
-    Color(0xFF6366F1),
-    Color(0xFFF59E0B),
-    Color(0xFF14B8A6),
-    Color(0xFFFB7185),
-    Color(0xFF8B5CF6),
-    Color(0xFF64748B),
+    Color(0xFF16345E),
+    Color(0xFFD96C27),
+    Color(0xFF4A7396),
+    Color(0xFFB45309),
+    Color(0xFF5B6B82),
+    Color(0xFFF0A35E),
   ];
 }
 
@@ -263,18 +272,18 @@ class DTIcon {
   static const double touch = 44;
 }
 
-/// Light elevation (v10 performance pass): small blur, low alpha
-/// charcoal — big soft shadows are expensive on Helio 150.
+/// Halka soft shadows (Salman): gentle navy depth, low alpha,
+/// navy — big soft shadows are expensive on Helio 150.
 class DTElevation {
   static const List<BoxShadow> none = [];
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x14111827), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x120E2242), blurRadius: 14, offset: Offset(0, 3)),
   ];
   static const List<BoxShadow> raised = [
-    BoxShadow(color: Color(0x1A111827), blurRadius: 12, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x1A0E2242), blurRadius: 18, offset: Offset(0, 5)),
   ];
   static const List<BoxShadow> hero = [
-    BoxShadow(color: Color(0x24111827), blurRadius: 16, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x220E2242), blurRadius: 22, offset: Offset(0, 7)),
   ];
 }
 
@@ -289,12 +298,12 @@ class DTMotion {
   static const Duration pageReverse = Duration(milliseconds: 240);
   static const Duration opening = Duration(milliseconds: 900);
   static const Duration splashHold = Duration(milliseconds: 1600);
-  static const Duration entrance = Duration(milliseconds: 420);
-  static const Duration scaleIn = Duration(milliseconds: 360);
-  static const Duration pressRelease = Duration(milliseconds: 200);
-  static const Duration tab = Duration(milliseconds: 280);
-  static const Duration chart = Duration(milliseconds: 420);
-  static const Duration bar = Duration(milliseconds: 450);
+  static const Duration entrance = Duration(milliseconds: 540);
+  static const Duration scaleIn = Duration(milliseconds: 460);
+  static const Duration pressRelease = Duration(milliseconds: 340);
+  static const Duration tab = Duration(milliseconds: 380);
+  static const Duration chart = Duration(milliseconds: 560);
+  static const Duration bar = Duration(milliseconds: 600);
   static const Duration donut = Duration(milliseconds: 550);
   static const Duration ripple = Duration(milliseconds: 950);
   static const Duration thinking = Duration(milliseconds: 900);
@@ -304,8 +313,8 @@ class DTMotion {
   static const int barStaggerMs = 30;
 
   /// Stagger step for entrances, capped so groups land ~500ms.
-  static const Duration stagger = Duration(milliseconds: 45);
-  static const int staggerCap = 5;
+  static const Duration stagger = Duration(milliseconds: 55);
+  static const int staggerCap = 6;
 
   /// Entering: emphasized decelerate.
   static const Curve ease = Cubic(0.05, 0.7, 0.1, 1);
@@ -315,17 +324,18 @@ class DTMotion {
 
   /// Spatial spring approximation (mild overshoot) for implicit
   /// animations. Never drive opacity with it.
-  static const Curve springCurve = Cubic(0.22, 1.32, 0.36, 1);
-  static const Curve pageCurve = Cubic(0.22, 1.18, 0.36, 1);
+  static const Curve springCurve =
+      Cubic(0.34, 1.56, 0.64, 1); // spongy overshoot
+  static const Curve pageCurve = Cubic(0.34, 1.30, 0.64, 1);
 
   /// Real spring physics for entrances (motion.dart).
-  static const double springStiffness = 190;
-  static const double springDamping = 24;
-  static const double springSoftStiffness = 150;
-  static const double springSoftDamping = 22;
+  static const double springStiffness = 170;
+  static const double springDamping = 15; // under-damped: jelly settle
+  static const double springSoftStiffness = 140;
+  static const double springSoftDamping = 14;
 
   /// Press feedback scale — small actions still move.
-  static const double pressScale = 0.97;
+  static const double pressScale = 0.94; // squash
 }
 
 /// Font-size scale. Pages reference these, never raw numbers.

@@ -175,7 +175,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('AI Suggestions'), findsOneWidget);
-    expect(find.textContaining('Sobcheye beshi khoroch'), findsWidgets);
+    expect(find.textContaining('Biggest spending'), findsWidgets);
   });
 
   test('PIN hashed, verify, remove', () async {

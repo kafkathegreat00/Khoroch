@@ -6,29 +6,29 @@ import 'package:khoroch/theme/tokens.dart';
 import 'package:khoroch/widgets/app_icons.dart';
 import 'package:khoroch/widgets/kit.dart';
 
-/// Khoroch v10 MAIN palette via design_tokens.dart.
+/// Khoroch v10.1 palette via design_tokens.dart.
 void main() {
-  test('light palette is Salman v10 palette', () {
+  test('light palette is Salman v10.1 palette', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFF9FAFB));
-    expect(ink.surface, const Color(0xFFFFFFFF));
-    expect(ink.text, const Color(0xFF111827));
-    expect(ink.forest, const Color(0xFF111827)); // charcoal hero
-    expect(ink.lime, const Color(0xFFFB7185)); // coral expense
-    expect(ink.onLime, const Color(0xFF111827)); // charcoal on coral
+    expect(ink.bg, const Color(0xFFFAF3E7));
+    expect(ink.surface, const Color(0xFFFFFFFF)); // white card on cream
+    expect(ink.text, const Color(0xFF0E2242));
+    expect(ink.forest, const Color(0xFF0E2242)); // dark navy hero
+    expect(ink.lime, const Color(0xFFD96C27)); // orange expense
+    expect(ink.onLime, const Color(0xFFFFF7EA)); // cream on orange
   });
 
-  test('dark palette derived from v10 palette', () {
+  test('dark palette derived from v10.1 palette', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF0B1220));
+    expect(ink.bg, const Color(0xFF0A1930));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF111827));
+    expect(ink.onPrimary, const Color(0xFF0E2242)); // navy on light orange
   });
 
-  test('coral accent, charcoal hero (v10)', () {
-    expect(InkTone.light.lime, const Color(0xFFFB7185));
-    expect(InkTone.dark.lime, const Color(0xFFFB7185));
-    expect(InkTone.light.success, const Color(0xFF14B8A6));
+  test('orange accent, dark navy hero (v10.1)', () {
+    expect(InkTone.light.lime, const Color(0xFFD96C27));
+    expect(InkTone.dark.lime, const Color(0xFFF08A3C));
+    expect(InkTone.light.success, const Color(0xFF2F5D7A));
   });
 
   test('category icons are Material, distinct for main categories', () {

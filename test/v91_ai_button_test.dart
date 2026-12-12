@@ -6,23 +6,23 @@ import 'package:khoroch/services/store.dart';
 import 'package:khoroch/theme/tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Round floating AI button + expand box; v10 palette and
+/// Round floating AI button + expand box; v10.1 palette and
 /// OK-button-before-cards flow.
 void main() {
-  test('palette is Salman v10 palette', () {
+  test('palette is Salman v10.1 palette', () {
     const l = DTColorTokens.light;
-    expect(l.bg, const Color(0xFFF9FAFB));
-    expect(l.surface, const Color(0xFFFFFFFF)); // card white
-    expect(l.ink, const Color(0xFF111827)); // charcoal
-    expect(l.hero, const Color(0xFF111827));
-    expect(l.accent, const Color(0xFFFB7185)); // coral
+    expect(l.bg, const Color(0xFFFAF3E7));
+    expect(l.surface, const Color(0xFFFFFFFF)); // white card
+    expect(l.ink, const Color(0xFF0E2242)); // dark navy
+    expect(l.hero, const Color(0xFF0E2242));
+    expect(l.accent, const Color(0xFFD96C27)); // orange
     const d = DTColorTokens.dark;
-    expect(d.bg, const Color(0xFF0B1220));
-    expect(d.ink, const Color(0xFFF9FAFB));
-    expect(d.accent, const Color(0xFFFB7185));
+    expect(d.bg, const Color(0xFF0A1930));
+    expect(d.ink, const Color(0xFFFAF3E7));
+    expect(d.accent, const Color(0xFFF08A3C));
     // Category inks are the chart palette.
-    expect(DTCategoryInk.palette, contains(0xFF6366F1));
-    expect(DTCategoryInk.palette, contains(0xFF14B8A6));
+    expect(DTCategoryInk.palette, contains(0xFF16345E)); // navy
+    expect(DTCategoryInk.palette, contains(0xFFD96C27)); // orange
   });
 
   testWidgets('round AI button expands to new box and collapses back',

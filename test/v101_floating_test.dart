@@ -1,0 +1,147 @@
+// ignore_for_file: type=lint
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:khoroch/pages/home_page.dart';
+import 'package:khoroch/pages/lock_page.dart';
+import 'package:khoroch/services/pdf_report.dart';
+import 'package:khoroch/pages/settings_page.dart';
+import 'package:khoroch/services/store.dart';
+import 'package:khoroch/theme/tokens.dart';
+import 'package:khoroch/widgets/kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// v10.1: orange/cream/dark navy; AI button + menu float over
+/// the screen (no reserved blank space); hero = Today + Safe to use.
+void main() {
+  test('palette is orange, cream, dark navy only', () {
+    const l = DTColorTokens.light;
+    expect(l.bg, const Color(0xFFFAF3E7)); // cream, not pure white
+    expect(l.surface, const Color(0xFFFFFFFF)); // white card on cream
+    expect(l.hero, const Color(0xFF0E2242)); // dark navy
+    expect(l.accent, const Color(0xFFD96C27)); // professional orange
+    const d = DTColorTokens.dark;
+    expect(d.ink, const Color(0xFFFAF3E7)); // cream ink on navy
+    expect(d.accent, const Color(0xFFF08A3C));
+  });
+
+  testWidgets('menu + AI float over content, hero clean', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    SeenNew.instance.debugReset();
+    final store = Store();
+    await store.load();
+    store.onboarded = true;
+    await store.setBudget(15000);
+    await tester.pumpWidget(MaterialApp(
+      theme: khorochTheme(Brightness.light),
+      home: HomePage(store: store),
+    ));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    // No reserved bottom bars anywhere in the shell.
+    for (final s in tester.widgetList<Scaffold>(find.byType(Scaffold))) {
+      expect(s.bottomNavigationBar, isNull);
+    }
+    // Floating menu + AI button are overlays (Positioned).
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-round-button')), findsOneWidget);
+    final navY = tester.getTopLeft(find.text('Home')).dy;
+    final aiY =
+        tester.getTopLeft(find.byKey(const ValueKey('ai-round-button'))).dy;
+    expect(aiY, lessThan(navY)); // AI floats above the menu
+
+    // Hero keeps ONLY Today + Safe to use (Salman).
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Safe to use'), findsOneWidget);
+    expect(find.text('This week'), findsNothing);
+    expect(find.text('Safe / day'), findsNothing);
+    expect(find.text('Budget'), findsNothing);
+
+    // Nav: Home / Debts / Insights / Categories; no Settings tab,
+    // no homepage Categories row (only the nav label).
+    for (final label in ['Home', 'Debts', 'Insights', 'Categories']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text('Settings'), findsNothing);
+
+    // Floating pair side by side: smaller AI (52) + Settings gear.
+    expect(find.byKey(const ValueKey('plus-add-button')), findsNothing);
+    final aiSize =
+        tester.getSize(find.byKey(const ValueKey('ai-round-button')));
+    expect(aiSize.width, 52);
+    final gear = find.byKey(const ValueKey('settings-floating-button'));
+    expect(gear, findsOneWidget);
+    final gearX = tester.getTopLeft(gear).dx;
+    final aiX =
+        tester.getTopLeft(find.byKey(const ValueKey('ai-round-button'))).dx;
+    expect(gearX, lessThan(aiX)); // pashapashi, gear left of AI
+
+    // NEW label: tap removes it, persistently.
+    final badge = find.byKey(const ValueKey('new-badge-home-hero'));
+    expect(badge, findsOneWidget);
+    await tester.tap(badge);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('new-badge-home-hero')), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('seen_new_ids_v1'), contains('home-hero'));
+    // Restart: still gone.
+    SeenNew.instance.debugReset();
+    await SeenNew.instance.load();
+    expect(SeenNew.instance.isSeen('home-hero'), isTrue);
+
+    // Settings gear opens Settings.
+    await tester.tap(gear);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('no border lines anywhere in lib (Salman: kokhono na)', () {
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is File && f.path.endsWith('.dart')) {
+        final src = f.readAsStringSync();
+        expect(src.contains('Border.all'), isFalse, reason: f.path);
+        expect(src.contains('Divider('), isFalse, reason: f.path);
+      }
+    }
+  });
+
+  test('insights PDF builds real bytes', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = Store();
+    await store.load();
+    final bytes = await buildInsightsPdf(store);
+    expect(bytes.length, greaterThan(1000));
+    expect(insightsPdfFilename(), startsWith('khoroch-'));
+  });
+
+  test('profile pic stores and clears', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = Store();
+    await store.load();
+    await store.setProfilePic(base64Encode([1, 2, 3]));
+    expect(store.profilePicBase64, isNotEmpty);
+    await store.setProfilePic('');
+    expect(store.profilePicBase64, isEmpty);
+  });
+
+  testWidgets('PIN zero centred under 2', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final store = Store();
+    await store.load();
+    await tester.pumpWidget(MaterialApp(
+      theme: khorochTheme(Brightness.light),
+      home: LockPage(store: store, onUnlocked: () {}),
+    ));
+    await tester.pump(const Duration(milliseconds: 600));
+    final two = tester.getCenter(find.text('2'));
+    final zero = tester.getCenter(find.text('0'));
+    expect((two.dx - zero.dx).abs(), lessThan(2));
+  });
+}

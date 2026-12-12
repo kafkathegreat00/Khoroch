@@ -5,13 +5,13 @@ import 'design_tokens.dart';
 
 export 'design_tokens.dart';
 
-/// Khoroch v10.0 MAIN — Charcoal/Mint/Coral palette (2026-12-12).
+/// Khoroch v10.1 — orange / cream / dark navy palette (2026-12-12).
 ///
 /// The single source of truth is design_tokens.dart, created
 /// BEFORE the screens were touched: semantic colour, typography,
 /// spacing, radius, elevation, icon and motion tokens in a
-/// Salman's palette (charcoal header/main button, mint income,
-/// coral expense) with Anton display + Inter body.
+/// Salman's palette (cream canvas, dark navy hero/nav,
+/// orange accent/expense, steel-navy income) with Anton display + Inter body.
 ///
 /// This file is only a compatibility layer: older page code reads
 /// `K.*` scale constants and `InkTone` role colours, and every one
@@ -47,7 +47,7 @@ class K {
 }
 
 /// Role colours, backed 1:1 by [DTColorTokens].
-/// Legacy role names: forest = charcoal hero, lime = coral accent.
+/// Legacy role names: forest = dark navy hero, lime = orange accent.
 class InkTone {
   final DTColorTokens c;
   final bool isDark;
@@ -63,7 +63,7 @@ class InkTone {
   Color get line => c.border;
   Color get borderStrong => c.borderStrong;
 
-  /// Primary action = charcoal in light, coral in dark.
+  /// Primary action = dark navy in light, orange in dark.
   Color get primary => isDark ? c.accent : c.ink;
   Color get onPrimary => isDark ? c.onAccent : c.onHero;
 
@@ -80,7 +80,7 @@ class InkTone {
   Color get onHero => c.onHero;
   Color get onForestMuted => c.onHeroMuted;
 
-  /// Coral Rose accent (expense/highlight).
+  /// Orange accent (expense/highlight).
   Color get lime => c.accent;
   Color get onLime => c.onAccent;
   Color get limeSoft => c.accentSoft;
@@ -152,20 +152,20 @@ ThemeData khorochTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: c.surface,
+      fillColor: c.surfaceMuted,
       hintStyle: DTTypography.body(c.inkFaint),
       labelStyle: DTTypography.label(c.inkMuted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DTRadius.sm),
-        borderSide: BorderSide(color: c.border),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DTRadius.sm),
-        borderSide: BorderSide(color: c.border),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DTRadius.sm),
-        borderSide: BorderSide(color: c.accent, width: 1.6),
+        borderSide: BorderSide.none,
       ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: DTSpacing.lg,
@@ -186,7 +186,8 @@ ThemeData khorochTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DTRadius.lg)),
     ),
-    dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
+    dividerTheme: const DividerThemeData(
+        color: DTColorTokens.transparent, thickness: 0, space: 0),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: c.surface,
       shape: RoundedRectangleBorder(
@@ -196,7 +197,7 @@ ThemeData khorochTheme(Brightness brightness) {
       backgroundColor: c.surfaceMuted,
       selectedColor: c.accentSoft,
       labelStyle: DTTypography.label(c.ink),
-      side: BorderSide(color: c.border),
+      side: BorderSide.none,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DTRadius.pill)),
     ),

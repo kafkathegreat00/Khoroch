@@ -30,7 +30,12 @@ class CategoryDef {
   Color get ink => Color(inkValue);
   IconData get icon => iconForCategory(iconName);
 
-  CategoryDef copyWith({String? label, String? iconName, int? inkValue, double? monthlyLimit, bool? archived}) =>
+  CategoryDef copyWith(
+          {String? label,
+          String? iconName,
+          int? inkValue,
+          double? monthlyLimit,
+          bool? archived}) =>
       CategoryDef(
         id: id,
         label: label ?? this.label,

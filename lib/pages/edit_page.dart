@@ -155,7 +155,7 @@ class _EditPageState extends State<EditPage> {
                     children: [
                       Text('Type', style: theme.textTheme.labelLarge),
                       const SizedBox(width: DTSpacing.sm),
-                      const NewBadge(),
+                      NewBadge('edit-type'),
                     ],
                   ),
                   const SizedBox(height: DTSpacing.sm),
@@ -270,7 +270,7 @@ class _EditPageState extends State<EditPage> {
                           decoration: BoxDecoration(
                             color: ink.limeSoft,
                             borderRadius: BorderRadius.circular(DTRadius.pill),
-                            border: Border.all(color: ink.lime),
+                            boxShadow: DTElevation.card,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -280,7 +280,7 @@ class _EditPageState extends State<EditPage> {
                               Text('+ New category',
                                   style: theme.textTheme.labelLarge),
                               const SizedBox(width: 6),
-                              const NewBadge(),
+                              NewBadge('edit-new-category'),
                             ],
                           ),
                         ),
@@ -302,7 +302,7 @@ class _EditPageState extends State<EditPage> {
                                   : ink.surface,
                               borderRadius:
                                   BorderRadius.circular(DTRadius.pill),
-                              border: Border.all(color: ink.line),
+                              boxShadow: DTElevation.card,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -356,7 +356,7 @@ class _EditPageState extends State<EditPage> {
                               color: _wallet == w ? ink.forest : ink.surface,
                               borderRadius:
                                   BorderRadius.circular(DTRadius.pill),
-                              border: Border.all(color: ink.line),
+                              boxShadow: DTElevation.card,
                             ),
                             child: Text(
                               w,
@@ -383,7 +383,7 @@ class _EditPageState extends State<EditPage> {
                       decoration: BoxDecoration(
                         color: ink.surface,
                         borderRadius: BorderRadius.circular(K.r16),
-                        border: Border.all(color: ink.line),
+                        boxShadow: DTElevation.card,
                       ),
                       child: Row(
                         children: [
@@ -413,7 +413,7 @@ class _EditPageState extends State<EditPage> {
                       decoration: BoxDecoration(
                         color: ink.surface,
                         borderRadius: BorderRadius.circular(K.r16),
-                        border: Border.all(color: ink.line),
+                        boxShadow: DTElevation.card,
                       ),
                       child: Row(
                         children: [
@@ -483,7 +483,7 @@ class _EditPageState extends State<EditPage> {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         decoration: BoxDecoration(
-                          border: Border.all(color: ink.danger),
+                          boxShadow: DTElevation.card,
                           borderRadius: BorderRadius.circular(DTRadius.pill),
                         ),
                         alignment: Alignment.center,

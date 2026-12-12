@@ -19,6 +19,7 @@ class Store extends ChangeNotifier {
   static const _budgetKey = 'monthly_budget';
   static const _themeKey = 'theme_mode';
   static const _nameKey = 'user_name';
+  static const _profilePicKey = 'profile_pic_b64';
   // v6: fresh key so everyone who never saw the landing (incl.
   // restored backups carrying the old flag) sees it once, with Skip.
   static const _onboardedKey = 'onboarded_v6_landing';
@@ -36,6 +37,7 @@ class Store extends ChangeNotifier {
   double monthlyBudget = 0;
   ThemeMode themeMode = ThemeMode.system;
   String userName = 'Salman';
+  String profilePicBase64 = '';
   bool onboarded = false;
   String _pinHash = '';
   String _pinSalt = '';
@@ -106,6 +108,7 @@ class Store extends ChangeNotifier {
     userName = prefs.getString(_nameKey)?.trim().isNotEmpty == true
         ? prefs.getString(_nameKey)!.trim()
         : 'Salman';
+    profilePicBase64 = prefs.getString(_profilePicKey) ?? '';
     onboarded = prefs.getBool(_onboardedKey) ?? false;
     _pinHash = prefs.getString(_pinHashKey) ?? '';
     _pinSalt = prefs.getString(_pinSaltKey) ?? '';
@@ -353,6 +356,17 @@ class Store extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_nameKey, userName);
     notifyListeners();
+  }
+
+  Future<void> setProfilePic(String base64) async {
+    profilePicBase64 = base64;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    if (base64.isEmpty) {
+      await prefs.remove(_profilePicKey);
+    } else {
+      await prefs.setString(_profilePicKey, base64);
+    }
   }
 
   Future<void> completeOnboarding(String name) async {
