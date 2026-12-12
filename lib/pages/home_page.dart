@@ -14,6 +14,7 @@ import '../widgets/app_icons.dart';
 import '../widgets/kit.dart';
 import '../widgets/motion.dart';
 import 'categories_page.dart';
+import 'day_history_page.dart';
 import 'debts_page.dart';
 import 'edit_page.dart';
 import 'settings_page.dart';
@@ -52,6 +53,7 @@ class _HomePageState extends State<HomePage> {
       (icon: KIconKind.debts, label: 'Debts'),
       (icon: KIconKind.insights, label: 'Insights'),
       (icon: KIconKind.categories, label: 'Categories'),
+      (icon: KIconKind.settings, label: 'Settings'),
     ];
     // v10.1 (Salman): menu floats OVER the screen — it must not
     // reserve/block view space. Content scrolls underneath it.
@@ -89,6 +91,10 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox.shrink(),
                   if (_visited.contains(3))
                     CategoriesPage(store: store)
+                  else
+                    const SizedBox.shrink(),
+                  if (_visited.contains(4))
+                    SettingsPage(store: store)
                   else
                     const SizedBox.shrink(),
                 ],
@@ -146,12 +152,17 @@ class _HomePageState extends State<HomePage> {
                                 borderRadius: BorderRadius.circular(26),
                               ),
                               alignment: Alignment.center,
-                              child: KIcon(
-                                tabs[i].icon,
-                                size: 24,
-                                color: _tab == i
-                                    ? ink.onLime
-                                    : ink.onForestMuted,
+                              child: AnimatedScale(
+                                scale: _tab == i ? 1.12 : 1.0,
+                                duration: DTMotion.medium,
+                                curve: Curves.easeOutCubic,
+                                child: KIcon(
+                                  tabs[i].icon,
+                                  size: 24,
+                                  color: _tab == i
+                                      ? ink.onLime
+                                      : ink.onForestMuted,
+                                ),
                               ),
                             ),
                           ),
@@ -427,15 +438,7 @@ class _DashboardState extends State<_Dashboard> {
 
   void _snack(String message, {VoidCallback? onUndo}) {
     if (!mounted) return;
-    final m = ScaffoldMessenger.of(context);
-    m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(
-      content: Text(message),
-      duration: const Duration(seconds: 6),
-      action: onUndo == null
-          ? null
-          : SnackBarAction(label: 'Undo', onPressed: onUndo),
-    ));
+    showBakshoToast(context, message, onUndo: onUndo);
   }
 
   void _flashSaved() {
@@ -719,19 +722,10 @@ class _DashboardState extends State<_Dashboard> {
       _pendingDeletes.remove(e.id);
       await store.removeExpense(e.id);
     });
-    final m = ScaffoldMessenger.of(context);
-    m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(
-      content: Text('${e.note} deleted'),
-      duration: const Duration(seconds: 5),
-      action: SnackBarAction(
-        label: 'Undo',
-        onPressed: () {
-          _deleteTimers[e.id]?.cancel();
-          if (mounted) setState(() => _pendingDeletes.remove(e.id));
-        },
-      ),
-    ));
+    showBakshoToast(context, '${e.note} deleted', onUndo: () {
+      _deleteTimers[e.id]?.cancel();
+      if (mounted) setState(() => _pendingDeletes.remove(e.id));
+    });
   }
 
   Future<void> _setBudgetDialog() async {
@@ -847,8 +841,7 @@ class _DashboardState extends State<_Dashboard> {
                     // wordmark left, profile picture right, same
                     // row and same height (46) — wordmark
                     // letterforms stretched wide so it spans much
-                    // of the screen. Greeting below, a bit lower
-                    // with breathing space, huge typography.
+                    // of the screen. No greeting (v10.3.1).
                     FadeUp(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -881,35 +874,27 @@ class _DashboardState extends State<_Dashboard> {
                                 const SizedBox(width: K.s12),
                                 DiamondDot(size: 7, color: ink.lime),
                                 const SizedBox(width: K.s12),
-                                // Tap profile picture -> Settings
-                                // (Salman v10.2.1).
+                                // Tap profile picture -> ONLY
+                                // profile pic customization
+                                // (v10.3.1 supersede). Settings
+                                // is in the floating menu.
                                 Semantics(
                                   button: true,
-                                  label: 'Open settings',
+                                  label: 'Customize profile picture',
                                   child: PressScale(
                                     key: const ValueKey(
-                                        'profile-avatar-settings'),
-                                    onTap: () => Navigator.of(context).push(
-                                      KPageRoute(
-                                          builder: (_) =>
-                                              SettingsPage(store: store)),
-                                    ),
+                                        'profile-avatar-customize'),
+                                    onTap: () =>
+                                        showProfilePicCustomizer(context, store),
                                     child: ProfileAvatar(
                                         base64: store.profilePicBase64,
-                                        name: store.userName),
+                                        name: store.userName,
+                                        scale: store.profilePicScale,
+                                        dx: store.profilePicDx,
+                                        dy: store.profilePicDy),
                                   ),
                                 ),
                               ],
-                            ),
-                            const SizedBox(height: K.s32),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '${greetingFor(now)},\n${store.userName}',
-                                key: const ValueKey('home-greeting'),
-                                style: DTTypography.greeting(ink.text),
-                              ),
                             ),
                           ],
                         ),
@@ -1107,7 +1092,7 @@ class _DashboardState extends State<_Dashboard> {
                                       decoration: BoxDecoration(
                                         color: _wallet == w
                                             ? ink.forest
-                                            : ink.surface,
+                                            : ink.surface2,
                                         borderRadius: DTShape.chip,
                                       ),
                                       child: Text(
@@ -1223,78 +1208,17 @@ class _DashboardState extends State<_Dashboard> {
                               selected: _calSelectedDay,
                               onMonthChanged: (m) =>
                                   setState(() => _calMonth = m),
-                              onDaySelected: (d) =>
-                                  setState(() => _calSelected = d),
+                              onDaySelected: (d) {
+                                setState(() => _calSelected = d);
+                                Navigator.of(context).push(
+                                  KPageRoute(
+                                    builder: (_) => DayHistoryPage(
+                                        store: store, date: d),
+                                  ),
+                                );
+                              },
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                                K.margin, K.s12, K.margin, 0),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(dayLabel(_calSelectedDay),
-                                      style: theme.textTheme.titleMedium),
-                                ),
-                                MoneyText(store.totalOn(_calSelectedDay),
-                                    style: theme.textTheme.headlineSmall),
-                              ],
-                            ),
-                          ),
-                          // Selected day's entries — real content
-                          // below the calendar, never blank space.
-                          Builder(builder: (context) {
-                            final dayEntries = visible
-                                .where((e) =>
-                                    e.date.year == _calSelectedDay.year &&
-                                    e.date.month == _calSelectedDay.month &&
-                                    e.date.day == _calSelectedDay.day)
-                                .toList();
-                            if (dayEntries.isEmpty) {
-                              return Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                    K.margin, K.s12, K.margin, 0),
-                                child: Text(
-                                  'No entries on this day.',
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(color: ink.textMuted),
-                                ),
-                              );
-                            }
-                            return Container(
-                              margin: const EdgeInsets.fromLTRB(
-                                  K.margin, K.s12, K.margin, 0),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: K.s16, vertical: K.s8),
-                              decoration: BoxDecoration(
-                                color: ink.surface,
-                                borderRadius:
-                                    BorderRadius.circular(DTRadius.xl),
-                                boxShadow: DTElevation.card,
-                              ),
-                              child: Column(
-                                children: [
-                                  for (var i = 0;
-                                      i < dayEntries.length;
-                                      i++) ...[
-                                    if (i > 0) SizedBox(height: DTSpacing.sm),
-                                    ExpenseRow(
-                                      expense: dayEntries[i],
-                                      category: store.categoryById(
-                                          dayEntries[i].categoryId),
-                                      onTap: () => Navigator.of(context).push(
-                                        KPageRoute(
-                                          builder: (_) => EditPage(
-                                              store: store,
-                                              existing: dayEntries[i]),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            );
-                          }),
                         ],
                       ),
                     ),
@@ -1428,7 +1352,6 @@ class _AiBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = state.store;
     final text = state._typed.text.trim();
     final drafts = state._drafts;
     // v10 (Salman): while typing, NO review cards show. Cards
@@ -1438,11 +1361,6 @@ class _AiBar extends StatelessWidget {
     // which restores it exactly as it was (see backToAiBox).
     final showCard = drafts.isNotEmpty && state._reviewOpen;
     final draftTotal = drafts.fold<double>(0, (s, d) => s + d.value);
-    final suggestions = text.isEmpty
-        ? (store.recentNotes.isNotEmpty
-            ? store.recentNotes.take(4).toList()
-            : const ['cha 50', 'rickshaw 80', 'salary 20000 pelam'])
-        : const <String>[];
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
     final expanded = state._aiExpanded;
 
@@ -1489,9 +1407,13 @@ class _AiBar extends StatelessWidget {
           // v10.2: buttery morph — one easeOutCubic, anchored at
           // the button corner, fade only in the first half so
           // content never looks broken mid-expand/close.
+          // v10.3.1 expand redo (Salman: ager animation khub
+          // baje): one continuous spring morph anchored at the
+          // floating pair corner — scale + rise + fade together
+          // on the same curve, no slide/fade mismatch, no break.
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 420),
-            reverseDuration: const Duration(milliseconds: 340),
+            duration: const Duration(milliseconds: 380),
+            reverseDuration: const Duration(milliseconds: 300),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeInCubic,
             layoutBuilder: (current, previous) => Stack(
@@ -1500,19 +1422,21 @@ class _AiBar extends StatelessWidget {
               children: [...previous, if (current != null) current],
             ),
             transitionBuilder: (child, animation) {
-              final fade = CurvedAnimation(
-                parent: animation,
-                curve: const Interval(0, 0.55, curve: Curves.easeOut),
-              );
               final curved = CurvedAnimation(
-                  parent: animation, curve: Curves.easeOutCubic);
-              return SlideTransition(
-                position: Tween(begin: const Offset(0, 0.04), end: Offset.zero)
-                    .animate(curved),
+                  parent: animation,
+                  curve: const Cubic(0.22, 1.0, 0.36, 1),
+                  reverseCurve: Curves.easeInCubic);
+              return FadeTransition(
+                opacity: curved,
                 child: ScaleTransition(
-                  scale: Tween(begin: 0.96, end: 1.0).animate(curved),
-                  alignment: Alignment.bottomCenter,
-                  child: FadeTransition(opacity: fade, child: child),
+                  scale: Tween(begin: 0.92, end: 1.0).animate(curved),
+                  alignment: Alignment.bottomRight,
+                  child: SlideTransition(
+                    position:
+                        Tween(begin: const Offset(0, 0.06), end: Offset.zero)
+                            .animate(curved),
+                    child: child,
+                  ),
                 ),
               );
             },
@@ -1522,7 +1446,7 @@ class _AiBar extends StatelessWidget {
             child: (expanded && showCard)
                 ? _reviewCard(context, drafts, draftTotal)
                 : expanded
-                    ? _expandedBox(context, suggestions, text, fieldLines)
+                    ? _expandedBox(context, text, fieldLines)
                     : _roundButton(context, text, drafts.isNotEmpty),
           ),
         ],
@@ -1555,12 +1479,12 @@ class _AiBar extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: ink.surface,
+                  // Orange plus (v10.3.1, Salman), no shadow.
+                  color: ink.lime,
                   shape: BoxShape.circle,
-                  // v10.2: no shadow on floating buttons.
                 ),
                 child: Center(
-                  child: KIcon(KIconKind.plus, size: 24, color: ink.text),
+                  child: KIcon(KIconKind.plus, size: 24, color: ink.onLime),
                 ),
               ),
             ),
@@ -1612,217 +1536,122 @@ class _AiBar extends StatelessWidget {
     );
   }
 
-  /// Expanded: large floating writing window (v10.2.2: almost
-  /// full width, above the keyboard, tall field). Typing
-  /// animates: the field grows smoothly as text wraps
-  /// (AnimatedSize), the AI mark pulses on every keystroke, and
-  /// the send button morphs disabled -> active. Close collapses
-  /// back to the floating pair, keeping the typed text/draft.
-  Widget _expandedBox(BuildContext context, List<String> suggestions,
-      String text, int fieldLines) {
-    return Container(
-      key: const ValueKey('ai-expand-box'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(K.s16),
-      decoration: BoxDecoration(
-        color: ink.surfaceRaised,
-        borderRadius: BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
-        boxShadow: DTElevation.raised,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // Typing pulse: restarts on every keystroke
-              // (_typeTick), a small spongy pop of the AI mark.
-              TweenAnimationBuilder<double>(
-                key: ValueKey('ai-typing-pulse-${state._typeTick}'),
-                tween: Tween(begin: 1.16, end: 1.0),
-                duration: const Duration(milliseconds: 240),
+  /// Expanded (v10.3.1, Salman): ONLY the text field and the
+  /// OK button — no header, no recent labels, no info text, no
+  /// chips. Large floating window above the keyboard; typing
+  /// grows the field smoothly and morphs the button. Swipe
+  /// down or system back collapses, keeping the typed text.
+  Widget _expandedBox(BuildContext context, String text, int fieldLines) {
+    return GestureDetector(
+      onVerticalDragEnd: (d) {
+        if ((d.primaryVelocity ?? 0) > 220) _close();
+      },
+      child: Container(
+        key: const ValueKey('ai-expand-box'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(K.s12),
+        decoration: BoxDecoration(
+          color: ink.surfaceRaised,
+          borderRadius: BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
+          boxShadow: DTElevation.raised,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: AnimatedSize(
+                key: const ValueKey('ai-field-animated-size'),
+                duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                builder: (context, v, child) =>
-                    Transform.scale(scale: v, child: child),
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: ink.limeSoft,
-                    borderRadius: DTShape.squircle(42),
-                  ),
-                  child: AiMark(size: 25, color: ink.lime),
-                ),
-              ),
-              const SizedBox(width: K.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text('Baksho AI', style: theme.textTheme.titleMedium),
-                        const SizedBox(width: DTSpacing.sm),
-                        NewBadge('ai-box'),
-                      ],
+                alignment: Alignment.bottomCenter,
+                child: TextField(
+                  controller: state._typed,
+                  focusNode: state._focus,
+                  scrollController: state._aiScroll,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  minLines: 4,
+                  maxLines: fieldLines < 4 ? 4 : fieldLines,
+                  onChanged: (_) => state.update(() {
+                    state._reviewOpen = false;
+                    state._typeTick++;
+                  }),
+                  style: theme.textTheme.bodyLarge?.copyWith(color: ink.text),
+                  cursorColor: ink.lime,
+                  decoration: InputDecoration(
+                    hintText: state._busy
+                        ? state._busyLabel
+                        : 'Type in Bangla\u2026 cha 50, rickshaw 80',
+                    hintStyle: theme.textTheme.bodyMedium
+                        ?.copyWith(color: ink.textFaint),
+                    filled: true,
+                    fillColor: ink.surface2,
+                    border: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                      borderSide: BorderSide.none,
                     ),
-                    Text('Type it like you say it',
-                        style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ),
-              PressScale(
-                key: const ValueKey('ai-close-button'),
-                onTap: _close,
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: ink.surface2,
-                    borderRadius: DTShape.squircle(38),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.all(K.s16),
                   ),
-                  child: AppIcon(Icons.keyboard_arrow_down,
-                      size: DTIcon.lg, color: ink.text),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: K.s12),
-          // Smooth height growth as text wraps/grows while typing.
-          AnimatedSize(
-            key: const ValueKey('ai-field-animated-size'),
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.bottomCenter,
-            child: TextField(
-              controller: state._typed,
-              focusNode: state._focus,
-              scrollController: state._aiScroll,
-              // Large writing area, growing UPWARD: full line
-              // always visible, never hidden sideways.
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              minLines: 4,
-              maxLines: fieldLines < 4 ? 4 : fieldLines,
-              onChanged: (_) => state.update(() {
-                state._reviewOpen = false;
-                state._typeTick++;
-              }),
-              style: theme.textTheme.bodyLarge?.copyWith(color: ink.text),
-              cursorColor: ink.lime,
-              decoration: InputDecoration(
-                hintText: state._busy
-                    ? state._busyLabel
-                    : 'Type in Bangla… cha 50, rickshaw 80',
-                hintStyle:
-                    theme.textTheme.bodyMedium?.copyWith(color: ink.textFaint),
-                filled: true,
-                fillColor: ink.surface2,
-                border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.all(K.s16),
-              ),
-            ),
-          ),
-          if (suggestions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: DTSpacing.md),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final s in suggestions)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: PressScale(
-                          onTap: () {
-                            state._typed.value = TextEditingValue(
-                              text: '$s ',
-                              selection:
-                                  TextSelection.collapsed(offset: s.length + 1),
-                            );
-                            state.update(() => state._typeTick++);
-                            state._focus.requestFocus();
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: DTSpacing.md, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: ink.surface,
-                              borderRadius: DTShape.chip,
-                              boxShadow: DTElevation.card,
-                            ),
-                            child: Text(s,
-                                style: theme.textTheme.labelMedium
-                                    ?.copyWith(color: ink.text)),
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
               ),
             ),
-          const SizedBox(height: K.s12),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Bangla · Banglish · English\nTap OK — then review before saving',
-                  style: theme.textTheme.labelMedium
-                      ?.copyWith(color: ink.textMuted),
-                ),
-              ),
-              state._busy
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 14),
-                      child: ThinkingDots(),
-                    )
-                  : Semantics(
-                      button: true,
-                      label: 'OK — review before saving',
-                      child: PressScale(
-                        key: const ValueKey('ai-send-button'),
-                        onTap: () => state._submit(state._typed.text),
-                        // Send morph: small quiet squircle while
-                        // empty, grows + turns orange with text.
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOutCubic,
-                          width: text.isEmpty ? 46 : 56,
-                          height: text.isEmpty ? 46 : 56,
-                          decoration: BoxDecoration(
-                            color: text.isEmpty ? ink.surface2 : ink.lime,
-                            borderRadius:
-                                DTShape.squircle(text.isEmpty ? 46 : 56),
-                          ),
-                          child: AnimatedScale(
+            const SizedBox(width: K.s12),
+            Semantics(
+              button: true,
+              label: 'OK \u2014 review before saving',
+              child: PressScale(
+                key: const ValueKey('ai-send-button'),
+                onTap: state._busy
+                    ? null
+                    : () => state._submit(state._typed.text),
+                // Typing morph: quiet cream circle while empty,
+                // springs to a bigger orange circle with text;
+                // keystroke tick gives a tiny spongy pop.
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('ai-typing-pulse-${state._typeTick}'),
+                  tween: Tween(begin: 1.07, end: 1.0),
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, child) =>
+                      Transform.scale(scale: v, child: child),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    width: text.isEmpty ? 46 : 56,
+                    height: text.isEmpty ? 46 : 56,
+                    decoration: BoxDecoration(
+                      color: text.isEmpty ? ink.surface2 : ink.lime,
+                      shape: BoxShape.circle,
+                    ),
+                    child: state._busy
+                        ? const Center(child: ThinkingDots())
+                        : AnimatedScale(
                             scale: text.isEmpty ? 0.9 : 1.0,
                             duration: const Duration(milliseconds: 300),
                             curve: Curves.easeOutCubic,
                             child: AppIcon(Icons.arrow_upward,
                                 size: 25,
-                                color:
-                                    text.isEmpty ? ink.textFaint : ink.onLime),
+                                color: text.isEmpty
+                                    ? ink.textFaint
+                                    : ink.onLime),
                           ),
-                        ),
-                      ),
-                    ),
-            ],
-          ),
-        ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

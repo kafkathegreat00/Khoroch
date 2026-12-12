@@ -208,7 +208,7 @@ class _EditPageState extends State<EditPage> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: DTSpacing.sm),
                             decoration: BoxDecoration(
-                              color: ink.limeSoft,
+                              color: ink.surface2,
                               borderRadius: DTShape.chip,
                             ),
                             child:
@@ -266,9 +266,8 @@ class _EditPageState extends State<EditPage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: ink.limeSoft,
+                            color: ink.surface2,
                             borderRadius: DTShape.chip,
-                            boxShadow: DTElevation.card,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -297,9 +296,8 @@ class _EditPageState extends State<EditPage> {
                             decoration: BoxDecoration(
                               color: _categoryId == c.id
                                   ? ink.forest
-                                  : ink.surface,
+                                  : ink.surface2,
                               borderRadius: DTShape.chip,
-                              boxShadow: DTElevation.card,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -350,9 +348,8 @@ class _EditPageState extends State<EditPage> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
-                              color: _wallet == w ? ink.forest : ink.surface,
+                              color: _wallet == w ? ink.forest : ink.surface2,
                               borderRadius: DTShape.chip,
-                              boxShadow: DTElevation.card,
                             ),
                             child: Text(
                               w,

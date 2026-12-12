@@ -65,7 +65,7 @@ void main() {
     expect(find.text('Budget'), findsNothing);
 
     // Nav icons only: no labels at all (v10.2 super minimal).
-    for (final label in ['Home', 'Debts', 'Insights', 'Categories']) {
+    for (final label in ['Home', 'Debts', 'Insights', 'Categories', 'Settings']) {
       expect(find.text(label), findsNothing, reason: label);
     }
     expect(find.text('Settings'), findsNothing);
@@ -96,14 +96,22 @@ void main() {
     await SeenNew.instance.load();
     expect(SeenNew.instance.isSeen('home-hero'), isTrue);
 
-    // Plus opens manual add; avatar opens Settings (v10.2.1).
+    // Plus opens manual add; avatar opens ONLY profile pic
+    // customization (v10.3.1), Settings is in floating menu.
     await tester.tap(gear);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(SettingsPage), findsNothing);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.byKey(const ValueKey('profile-avatar-settings')));
+    await tester.tap(find.byKey(const ValueKey('profile-avatar-customize')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(find.text('Profile picture'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(SettingsPage), findsOneWidget);

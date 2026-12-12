@@ -5,7 +5,6 @@ import '../models/expense.dart';
 import '../services/groq.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
-import '../widgets/app_icons.dart';
 import '../widgets/kit.dart';
 import '../widgets/motion.dart';
 
@@ -38,26 +37,16 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
   Store get store => widget.store;
 
   static const _alternatives = <String, String>{
-    'food':
-        'Cook at home or eat mess food instead of restaurants — skipping one outside meal saves a lot each month. Tea at home costs half of a tea stall.',
-    'transport':
-        'Take the bus instead of rickshaws, and walk short distances. Save CNG/Uber for when you truly need it.',
-    'mobile':
-        'Look for recharge offers; bigger packs cost less per GB. Turn data off on Wi-Fi.',
-    'hangout':
-        'Split hangout costs and set a fixed monthly hangout limit — when it ends, wait for next month.',
-    'gaming':
-        'One in-game purchase a month, amount fixed in advance. Try free events and rewards first.',
-    'groceries':
-        'Shop with a list and buy nothing outside it. One weekly grocery run costs less than daily trips.',
-    'shopping':
-        'Wait 24 hours before buying — if you do not need it, the urge passes. Wait for sales.',
-    'health':
-        'Generic medicine costs less — ask your doctor. Regular checkups prevent big bills.',
-    'study':
-        'Get books from the library or second-hand; read PDFs on your phone instead of printing.',
-    'home':
-        'Keep home costs clearly split with roommates and cut electricity/water waste.',
+    'food': 'Cook at home or mess food; skip one outside meal.',
+    'transport': 'Bus over rickshaw; walk short trips.',
+    'mobile': 'Bigger recharge pack, data off on Wi-Fi.',
+    'hangout': 'Split costs; fixed monthly hangout limit.',
+    'gaming': 'One fixed purchase a month; free events first.',
+    'groceries': 'List first, one weekly run.',
+    'shopping': 'Wait 24 hours before buying.',
+    'health': 'Ask for generic medicine.',
+    'study': 'Library / second-hand / PDF over print.',
+    'home': 'Split home costs clearly with roommates.',
   };
 
   List<_Suggestion> _local() {
@@ -71,46 +60,36 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
     final daysLeft = daysInMonth - now.day + 1;
 
     if (byCat.isNotEmpty) {
+      // One useful cut only — the biggest category (v10.3.1
+      // super minimal: no duplicate biggest + top-3 clutter).
       final top = byCat.first;
       final label = store.categoryById(top.key).label;
-      final pct = spent > 0 ? (top.value / spent * 100).round() : 0;
+      final cut = top.value * 0.2;
       out.add(_Suggestion(
-        Icons.trending_up,
-        'Biggest spending: $label',
-        'This month $label took ${taka(top.value)} — $pct% of all spending. '
-            'Cutting 20% here saves ${taka(top.value * 0.2)} a month.',
-        taka(top.value),
+        Icons.content_cut,
+        'Cut $label',
+        '${_alternatives[top.key] ?? 'Keep it within ${taka(top.value - cut)}.'} Saves ${taka(cut)}/month.',
+        '-${taka(cut)}',
+        top.key,
+        top.value - cut,
       ));
-      for (final e in byCat.take(3)) {
-        final l = store.categoryById(e.key).label;
-        final cut = e.value * 0.2;
-        out.add(_Suggestion(
-          Icons.content_cut,
-          'Cut $l: save ${taka(cut)}',
-          '${_alternatives[e.key] ?? 'This category takes ${taka(e.value)} a month. Target a 20% cut — keep it within ${taka(e.value - cut)}.'}',
-          '-${taka(cut)}',
-          e.key,
-          e.value - cut,
-        ));
-      }
     }
 
     if (budget > 0) {
       final left = budget - store.monthTotal;
       out.add(_Suggestion(
         Icons.calendar_month_outlined,
-        'How much to spend per day',
+        'Daily limit',
         left > 0
-            ? '${taka(left)} of budget left, $daysLeft days to go. Stay within ${taka(left / daysLeft)} a day and the budget holds. Weekly limit ${taka(left / daysLeft * 7)}.'
-            : 'Budget is over by ${taka(-left)}. For the next $daysLeft days spend only on essentials, or next month gets tight.',
+            ? '${taka(left)} left, $daysLeft days. Weekly limit ${taka(left / daysLeft * 7)}.'
+            : 'Over by ${taka(-left)}. Essentials only for $daysLeft days.',
         left > 0 ? '${taka(left / daysLeft)}/day' : taka(left),
       ));
     } else {
       out.add(_Suggestion(
         Icons.flag_outlined,
         'Set a monthly budget first',
-        'Without a budget you cannot tell if spending is too high. '
-            'You have spent ${taka(spent)} so far this month — start with a budget around ${taka(spent / now.day * daysInMonth)}.',
+        'Spent ${taka(spent)} so far. Start around ${taka(spent / now.day * daysInMonth)}.',
       ));
     }
 
@@ -118,17 +97,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       final save = income * 0.2;
       out.add(_Suggestion(
         Icons.savings_outlined,
-        'Saving plan: 20% of income',
-        'Income this month is ${taka(income)}. Move ${taka(save)} to a separate wallet/bank first, then live on the rest. '
-            'In 6 months that becomes ${taka(save * 6)}.',
+        'Save 20% of income',
+        'Move ${taka(save)} aside first. Six months: ${taka(save * 6)}.',
         taka(save),
-      ));
-    } else {
-      out.add(const _Suggestion(
-        Icons.savings_outlined,
-        'Add income to build a saving plan',
-        'Type salary or other income in the AI bar — "salary 20000 pelam" — '
-            'then I can work out how much you can save.',
       ));
     }
 
@@ -138,8 +109,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       out.add(_Suggestion(
         Icons.repeat,
         'Repeating: ${r.note}',
-        '${r.note} happened ${r.count} times, about ${taka(r.typical)} each. '
-            'Cutting or stopping it saves about ${taka(r.typical * 4)} a month.',
+        '${r.count} times, about ${taka(r.typical)} each. Cutting it saves ${taka(r.typical * 4)}/month.',
       ));
     }
 
@@ -148,18 +118,11 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       out.add(_Suggestion(
         Icons.warning_amber_outlined,
         'One big expense: ${biggest.note}',
-        '${biggest.note} cost ${taka(biggest.amount)} — a big share of the month. '
-            'Plan big purchases ahead and save separately instead of buying suddenly.',
+        '${taka(biggest.amount)} — plan big purchases ahead.',
         taka(biggest.amount),
       ));
     }
 
-    out.add(_Suggestion(
-      Icons.lightbulb_outline,
-      'How to spend — a simple rule',
-      '50% needs (home, food, transport), 30% wants (hangouts, gaming, shopping), '
-          '20% saving. Log spending in the AI bar daily — tracking alone reduces spending.',
-    ));
     return out;
   }
 
@@ -180,8 +143,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
       'You are a practical money coach for a Bangladeshi student. '
           'Reply ONLY JSON {"suggestions": "text"} with concrete suggestions '
           'in simple English only: where spending is high, '
-          'what to cut and by how many taka, daily/weekly limits, cheaper '
-          'alternatives per category, and a saving plan. Short paragraphs, '
+          'what to cut and by how many taka, daily limit, saving plan. Max 5 short lines, '
           'specific taka amounts, no generic lecture.',
       'This month spent ${store.monthSpent.round()} BDT, income '
           '${store.monthIncome.round()} BDT, budget ${store.monthlyBudget.round()} BDT. '
@@ -205,133 +167,37 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
         final hasData = store.expenses.isNotEmpty;
         final suggestions = hasData ? _local() : const <_Suggestion>[];
         return Scaffold(
-          appBar: AppBar(
-            title: Row(
-              children: [
-                const Text('AI Suggestions'),
-                const SizedBox(width: DTSpacing.sm),
-                NewBadge('suggestions-title'),
-              ],
-            ),
-          ),
+          appBar: AppBar(title: const Text('AI Suggestions')),
           body: !hasData
-              ? EmptyState(
+              ? const EmptyState(
                   icon: Icons.auto_awesome_outlined,
                   title: 'Add some expenses first',
-                  body:
-                      'Once you add expenses, this page shows where money goes, '
-                      'what to cut, and how much to spend daily — A to Z.',
+                  body: 'Suggestions appear here from your real spending.',
                 )
               : ListView(
                   padding:
-                      const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, 40),
+                      const EdgeInsets.fromLTRB(
+                          K.margin, K.s8, K.margin, DTSpacing.floatingClearance),
                   children: [
+                    // Super minimal (v10.3.1): one clean list,
+                    // no hero card, no badges, no icon tiles,
+                    // no section clutter. Title + amount + one
+                    // short line each.
                     FadeUp(
                       child: Container(
-                        padding: const EdgeInsets.all(K.s20),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: K.s20, vertical: K.s8),
                         decoration: BoxDecoration(
-                          color: ink.forest,
+                          color: ink.surface,
                           borderRadius: BorderRadius.circular(DTRadius.xl),
                         ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                AiMark(size: 26, color: ink.lime),
-                                const SizedBox(width: DTSpacing.sm),
-                                Text('This month at a glance',
-                                    style: theme.textTheme.titleLarge
-                                        ?.copyWith(color: ink.onForest)),
-                                const SizedBox(width: DTSpacing.sm),
-                                NewBadge('suggestions-summary'),
-                              ],
-                            ),
-                            const SizedBox(height: K.s12),
-                            AnimatedTaka(
-                              value: store.monthSpent,
-                              style: theme.textTheme.displaySmall
-                                  ?.copyWith(color: ink.onForest),
-                            ),
-                            Text(
-                              'spent · income +${taka(store.monthIncome)}'
-                              '${store.monthlyBudget > 0 ? ' · budget ${taka(store.monthlyBudget)}' : ''}',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: ink.onForest.withValues(alpha: 0.78)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: K.s16),
-                    if (store.groqApiKey.trim().isNotEmpty)
-                      FadeUp(
-                        index: 1,
-                        child: PressScale(
-                          onTap: _busy ? null : _askAi,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                            decoration: BoxDecoration(
-                              color: ink.lime,
-                              borderRadius: DTShape.button,
-                            ),
-                            alignment: Alignment.center,
-                            child: _busy
-                                ? const ThinkingDots()
-                                : Text('Ask the AI',
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(color: ink.onLime)),
-                          ),
-                        ),
-                      ),
-                    if (_aiText != null) ...[
-                      const SizedBox(height: K.s16),
-                      FadeUp(
-                        child: Container(
-                          padding: const EdgeInsets.all(K.s20),
-                          decoration: BoxDecoration(
-                            color: ink.limeSoft,
-                            borderRadius: BorderRadius.circular(DTRadius.xl),
-                          ),
-                          child:
-                              Text(_aiText!, style: theme.textTheme.bodyMedium),
-                        ),
-                      ),
-                    ],
-                    if (_aiError != null) ...[
-                      const SizedBox(height: K.s12),
-                      Text('AI is not responding — local analysis below.',
-                          style: theme.textTheme.bodySmall),
-                    ],
-                    const SectionHeader('Suggestions',
-                        isNew: true, newId: 'suggestions-list'),
-                    for (var i = 0; i < suggestions.length; i++)
-                      ScaleIn(
-                        index: i > 5 ? 5 : i,
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: K.s12),
-                          padding: const EdgeInsets.all(K.s16),
-                          decoration: BoxDecoration(
-                            color: ink.surface,
-                            borderRadius: BorderRadius.circular(DTRadius.xl),
-                            boxShadow: DTElevation.card,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: ink.limeSoft,
-                                  borderRadius:
-                                      BorderRadius.circular(DTRadius.sm),
-                                ),
-                                child: AppIcon(suggestions[i].icon,
-                                    size: 22, color: ink.forest),
-                              ),
-                              const SizedBox(width: K.s12),
-                              Expanded(
+                            for (var i = 0; i < suggestions.length; i++) ...[
+                              if (i > 0) const SizedBox(height: DTSpacing.lg),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -371,9 +237,45 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                                 ),
                               ),
                             ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (store.groqApiKey.trim().isNotEmpty) ...[
+                      const SizedBox(height: K.s16),
+                      FadeUp(
+                        index: 1,
+                        child: PressScale(
+                          onTap: _busy ? null : _askAi,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                              color: ink.surface2,
+                              borderRadius: DTShape.button,
+                            ),
+                            alignment: Alignment.center,
+                            child: _busy
+                                ? const ThinkingDots()
+                                : Text('Ask the AI',
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(color: ink.text)),
                           ),
                         ),
                       ),
+                    ],
+                    if (_aiText != null) ...[
+                      const SizedBox(height: K.s16),
+                      FadeUp(
+                        child: Text(_aiText!,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: ink.textMuted)),
+                      ),
+                    ],
+                    if (_aiError != null) ...[
+                      const SizedBox(height: K.s12),
+                      Text('AI is not responding right now.',
+                          style: theme.textTheme.bodySmall),
+                    ],
                   ],
                 ),
         );
@@ -410,8 +312,7 @@ class _ApplyLimitChipState extends State<_ApplyLimitChip> {
                   .setCategoryLimit(widget.categoryId, widget.limit);
               if (!mounted) return;
               setState(() => _applied = true);
-              ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Limit set: ${taka(widget.limit)}')));
+              showBakshoToast(context, 'Limit set: ${taka(widget.limit)}');
             },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 320),

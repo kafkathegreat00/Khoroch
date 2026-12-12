@@ -11,9 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// v10.3.0: rename to Baksho, clean floating nav pill (leaf
 /// shape looked broken/clipped on Salman's screenshot),
-/// floating plus+AI pair fully visible, Fraunces greeting.
+/// floating plus+AI pair fully visible. Greeting removed v10.3.1.
 void main() {
-  test('nav pill symmetric, segmented symmetric, greeting serif', () {
+  test('nav pill symmetric, segmented symmetric, no greeting', () {
     expect(DTShape.navPill.topLeft, DTShape.navPill.topRight);
     expect(DTShape.navPill.bottomLeft, DTShape.navPill.bottomRight);
     expect(DTShape.segmentedTrack.topLeft.x,
@@ -22,19 +22,18 @@ void main() {
     // to fetch the font over the network).
     final tokens =
         File('lib/theme/design_tokens.dart').readAsStringSync();
-    expect(tokens.contains('GoogleFonts.fraunces'), isTrue);
-    expect(tokens.contains('static TextStyle greeting'), isTrue);
+    expect(tokens.contains('static TextStyle greeting'), isFalse);
   });
 
   test('rename: Baksho user-visible, package/internal unchanged', () {
     final home = File('lib/pages/home_page.dart').readAsStringSync();
     expect(home.contains("'BAKSHO'"), isTrue);
     expect(home.contains("'KHOROCH'"), isFalse);
-    expect(home.contains('DTTypography.greeting'), isTrue);
+    expect(home.contains('home-greeting'), isFalse);
     final main = File('lib/main.dart').readAsStringSync();
     expect(main.contains("title: 'Baksho'"), isTrue);
     final pub = File('pubspec.yaml').readAsStringSync();
-    expect(pub.contains('version: 10.3.0+27'), isTrue);
+    expect(pub.contains('version: 10.3.1+28'), isTrue);
     expect(pub.contains('name: khoroch'), isTrue); // installs over
   });
 
@@ -64,7 +63,7 @@ void main() {
     final d = menu.decoration as BoxDecoration;
     expect(d.borderRadius, DTShape.navPill);
     expect(d.boxShadow, anyOf(isNull, isEmpty));
-    for (final label in ['Home', 'Debts', 'Insights', 'Categories']) {
+    for (final label in ['Home', 'Debts', 'Insights', 'Categories', 'Settings']) {
       expect(find.text(label), findsNothing, reason: label);
     }
 

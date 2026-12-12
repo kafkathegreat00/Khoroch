@@ -20,6 +20,7 @@ class Store extends ChangeNotifier {
   static const _themeKey = 'theme_mode';
   static const _nameKey = 'user_name';
   static const _profilePicKey = 'profile_pic_b64';
+  static const _profilePicCropKey = 'profile_pic_crop';
   // v6: fresh key so everyone who never saw the landing (incl.
   // restored backups carrying the old flag) sees it once, with Skip.
   static const _onboardedKey = 'onboarded_v6_landing';
@@ -42,6 +43,9 @@ class Store extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
   String userName = 'Salman';
   String profilePicBase64 = '';
+  double profilePicScale = 1;
+  double profilePicDx = 0;
+  double profilePicDy = 0;
   bool onboarded = false;
   String _pinHash = '';
   String _pinSalt = '';
@@ -123,6 +127,12 @@ class Store extends ChangeNotifier {
         ? prefs.getString(_nameKey)!.trim()
         : 'Salman';
     profilePicBase64 = prefs.getString(_profilePicKey) ?? '';
+    final crop = (prefs.getString(_profilePicCropKey) ?? '').split(',');
+    if (crop.length == 3) {
+      profilePicScale = double.tryParse(crop[0]) ?? 1;
+      profilePicDx = double.tryParse(crop[1]) ?? 0;
+      profilePicDy = double.tryParse(crop[2]) ?? 0;
+    }
     onboarded = prefs.getBool(_onboardedKey) ?? false;
     _pinHash = prefs.getString(_pinHashKey) ?? '';
     _pinSalt = prefs.getString(_pinSaltKey) ?? '';
@@ -385,6 +395,16 @@ class Store extends ChangeNotifier {
     } else {
       await prefs.setString(_profilePicKey, base64);
     }
+  }
+
+  Future<void> setProfilePicCrop(double scale, double dx, double dy) async {
+    profilePicScale = scale.clamp(1, 2.5);
+    profilePicDx = dx.clamp(-1, 1);
+    profilePicDy = dy.clamp(-1, 1);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_profilePicCropKey,
+        '$profilePicScale,$profilePicDx,$profilePicDy');
   }
 
   Future<void> completeOnboarding(String name) async {
@@ -710,17 +730,33 @@ class Store extends ChangeNotifier {
     return 'Over by ${taka(-left)} — keep the next $daysLeft days light and you are back on track.';
   }
 
-  /// Partial settle: reduce unsettled, keep a settled record.
-  Future<void> settlePartial(String person, double pay) async {
-    var remaining = pay;
+  /// Partial settle (v10.3.1): pay/receive PART of what is owed,
+  /// either direction. Only debts matching [person] AND
+  /// [direction] (when given) are reduced, oldest first; a
+  /// settled record keeps the amount actually paid/received.
+  /// Returns the amount applied (clamped to the open total).
+  Future<double> settlePartial(String person, double pay,
+      {DebtDirection? direction}) async {
+    if (pay <= 0) return 0;
+    final target = person.trim().toLowerCase();
+    final openTotal = debts
+        .where((d) =>
+            !d.settled &&
+            d.person.trim().toLowerCase() == target &&
+            (direction == null || d.direction == direction))
+        .fold<double>(0, (sum, d) => sum + d.amount);
+    if (openTotal <= 0) return 0;
+    final applied = pay > openTotal ? openTotal : pay;
+    var remaining = applied;
     final now = DateTime.now();
     final out = <Debt>[];
-    DebtDirection? dir;
+    DebtDirection? dir = direction;
     for (final d in debts) {
       if (!d.settled &&
-          d.person.toLowerCase() == person.toLowerCase() &&
+          d.person.trim().toLowerCase() == target &&
+          (direction == null || d.direction == direction) &&
           remaining > 0) {
-        dir = d.direction;
+        dir ??= d.direction;
         if (d.amount <= remaining) {
           remaining -= d.amount;
           out.add(d.copyWith(settled: true, settledAt: now));
@@ -732,13 +768,13 @@ class Store extends ChangeNotifier {
         out.add(d);
       }
     }
-    if (dir != null && pay > 0) {
+    if (dir != null) {
       out.insert(
           0,
           Debt(
               id: 's${now.microsecondsSinceEpoch}',
               person: person,
-              amount: pay,
+              amount: applied,
               direction: dir,
               note: 'Partial settlement',
               date: now,
@@ -750,6 +786,7 @@ class Store extends ChangeNotifier {
     _sortAll();
     notifyListeners();
     await _persist();
+    return applied;
   }
 
   String exportCsv() {

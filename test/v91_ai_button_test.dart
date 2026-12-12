@@ -49,7 +49,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ai-round-button')));
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const ValueKey('ai-expand-box')), findsOneWidget);
-    expect(find.text('Baksho AI'), findsOneWidget);
+    expect(find.text('Baksho AI'), findsNothing); // v10.3.1 field+button only
     expect(find.byType(TextField), findsOneWidget);
 
     // v10: typing shows NO cards until OK/send is clicked.

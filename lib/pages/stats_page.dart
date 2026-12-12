@@ -49,11 +49,8 @@ class StatsPage extends StatelessWidget {
                         bytes: bytes, filename: insightsPdfFilename());
                   } catch (_) {
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content:
-                                Text('Could not make the PDF — try again')),
-                      );
+                      showBakshoToast(
+                          context, 'Could not make the PDF — try again');
                     }
                   }
                 },
@@ -81,7 +78,7 @@ class StatsPage extends StatelessWidget {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 96), // clear floating menu
+            padding: const EdgeInsets.only(bottom: DTSpacing.floatingClearance),
             children: [
               FadeUp(
                 child: Container(

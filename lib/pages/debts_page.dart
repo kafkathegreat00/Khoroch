@@ -38,15 +38,7 @@ class _DebtsPageState extends State<DebtsPage> {
   }
 
   void _snack(String message, {VoidCallback? onUndo}) {
-    final m = ScaffoldMessenger.of(context);
-    m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(
-      content: Text(message),
-      duration: const Duration(seconds: 6),
-      action: onUndo == null
-          ? null
-          : SnackBarAction(label: 'Undo', onPressed: onUndo),
-    ));
+    showBakshoToast(context, message, onUndo: onUndo);
   }
 
   Future<void> _addDebt() async {
@@ -76,58 +68,151 @@ class _DebtsPageState extends State<DebtsPage> {
         : 'You owe $person ${taka(amount)}');
   }
 
-  Future<void> _settlePerson(String person, List<Debt> debts) async {
+  /// Partial OR full settle, both directions (v10.3.1, Salman):
+  /// "kew taka paile settle ashe kn sudhu, olpo olpo takao dite
+  /// pari" — amount field up front, quick amounts, remaining
+  /// shown live. Works when they owe him and when he owes them.
+  Future<void> _settlePerson(String person, List<Debt> debts,
+      {bool partial = false}) async {
     final ink = InkTone.of(context);
     final total = debts.fold<double>(0, (s, d) => s + d.amount);
-    final amountCtl = TextEditingController(text: '${total.round()}');
+    final owedToMe = debts.first.direction == DebtDirection.owedToMe;
+    final amountCtl =
+        TextEditingController(text: partial ? '' : '${total.round()}');
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Settle with $person?'),
-        content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                  '${taka(total)} across ${debts.length} ${debts.length == 1 ? 'entry' : 'entries'}. Full or partial — edit amount:'),
-              const SizedBox(height: DTSpacing.sm),
-              TextField(
-                  controller: amountCtl,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'Settle amount (৳)')),
-            ]),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: ink.primary,
-              foregroundColor: ink.onPrimary,
-              shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Settle'),
-          ),
-        ],
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) {
+          final pay =
+              double.tryParse(amountCtl.text.replaceAll(',', '')) ?? 0;
+          final valid = pay > 0 && pay <= total;
+          final remaining = total - (valid ? pay : 0);
+          return AlertDialog(
+            title: Text(owedToMe
+                ? 'Receive from $person'
+                : 'Pay $person'),
+            content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(owedToMe
+                      ? '$person owes you ${taka(total)}. Enter how much you received — full or a part:'
+                      : 'You owe $person ${taka(total)}. Enter how much you paid — full or a part:'),
+                  const SizedBox(height: DTSpacing.md),
+                  TextField(
+                      key: const ValueKey('partial-settle-amount'),
+                      controller: amountCtl,
+                      autofocus: true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true),
+                      onChanged: (_) => setLocal(() {}),
+                      decoration: InputDecoration(
+                          labelText:
+                              owedToMe ? 'Received (\u09f3)' : 'Paid (\u09f3)',
+                          hintText: 'e.g. 200')),
+                  const SizedBox(height: DTSpacing.md),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final v in [100, 200, 500])
+                        if (v < total)
+                          PressScale(
+                            onTap: () => setLocal(
+                                () => amountCtl.text = '$v'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 9),
+                              decoration: BoxDecoration(
+                                color: ink.surface2,
+                                borderRadius: DTShape.chip,
+                              ),
+                              child: Text(taka(v.toDouble())),
+                            ),
+                          ),
+                      PressScale(
+                        onTap: () => setLocal(
+                            () => amountCtl.text = '${total.round()}'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: ink.surface2,
+                            borderRadius: DTShape.chip,
+                          ),
+                          child: const Text('Full amount'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: DTSpacing.md),
+                  AnimatedSwitcher(
+                    duration: K.fast,
+                    child: Text(
+                      !valid
+                          ? 'Enter an amount up to ${taka(total)}.'
+                          : remaining > 0
+                              ? 'Remaining after this: ${taka(remaining)}'
+                              : 'This settles it fully.',
+                      key: ValueKey('$valid-${remaining.round()}'),
+                      style: TextStyle(color: ink.textMuted),
+                    ),
+                  ),
+                ]),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ink.primary,
+                  foregroundColor: ink.onPrimary,
+                  shape: const RoundedRectangleBorder(
+                      borderRadius: DTShape.button),
+                ),
+                onPressed: valid
+                    ? () => Navigator.of(context).pop(true)
+                    : null,
+                child: Text(owedToMe ? 'Receive' : 'Pay'),
+              ),
+            ],
+          );
+        },
       ),
     );
     if (ok != true) return;
     final pay = double.tryParse(amountCtl.text.replaceAll(',', '')) ?? total;
-    final snapshot = {for (final d in debts) d.id: d};
+    final snapshot = {for (final d in store.debts) d.id: d};
+    final beforeIds = store.debts.map((d) => d.id).toSet();
+    double applied;
     if (pay < total && pay > 0) {
-      await store.settlePartial(person, pay);
+      applied = await store.settlePartial(person, pay,
+          direction: debts.first.direction);
     } else {
-      await store.settleDebtsForPerson(person);
+      // Full settle only this direction's entries.
+      applied = total;
+      for (final d in debts) {
+        await store.updateDebt(
+            d.copyWith(settled: true, settledAt: DateTime.now()));
+      }
     }
     HapticFeedback.mediumImpact();
-    _snack('Settled with $person', onUndo: () async {
-      for (final d in snapshot.values) {
-        await store.updateDebt(d);
-      }
-    });
+    final remaining = total - applied;
+    _snack(
+        remaining > 0
+            ? '${owedToMe ? 'Received' : 'Paid'} ${taka(applied)} · ${taka(remaining)} left with $person'
+            : 'Settled with $person',
+        onUndo: () async {
+          for (final d in store.debts
+              .where((d) => !beforeIds.contains(d.id))
+              .toList()) {
+            await store.removeDebt(d.id);
+          }
+          for (final d in snapshot.values) {
+            await store.updateDebt(d);
+          }
+        });
   }
 
   @override
@@ -173,7 +258,7 @@ class _DebtsPageState extends State<DebtsPage> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 96), // clear floating menu
+            padding: const EdgeInsets.only(bottom: DTSpacing.floatingClearance),
             children: [
               FadeUp(
                 child: Container(
@@ -500,20 +585,48 @@ class _DebtsPageState extends State<DebtsPage> {
               ),
             ),
           const SizedBox(height: K.s12),
-          PressScale(
-            onTap: () => _settlePerson(first.person, debts),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              decoration: BoxDecoration(
-                color: ink.forest,
-                borderRadius: DTShape.button,
+          Row(
+            children: [
+              Expanded(
+                child: PressScale(
+                  key: ValueKey(
+                      'partial-settle-${first.person}-${first.direction.name}'),
+                  onTap: () =>
+                      _settlePerson(first.person, debts, partial: true),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    decoration: BoxDecoration(
+                      color: ink.surface2,
+                      borderRadius: DTShape.button,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                        owedToMe ? 'Receive part' : 'Pay part',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: ink.text)),
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              child: Text('Settle ${taka(total)}',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(color: ink.onForest)),
-            ),
+              const SizedBox(width: K.s12),
+              Expanded(
+                child: PressScale(
+                  key: ValueKey(
+                      'settle-all-${first.person}-${first.direction.name}'),
+                  onTap: () => _settlePerson(first.person, debts),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    decoration: BoxDecoration(
+                      color: ink.forest,
+                      borderRadius: DTShape.button,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text('Settle ${taka(total)}',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: ink.onForest)),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

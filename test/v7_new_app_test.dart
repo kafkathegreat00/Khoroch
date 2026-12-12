@@ -69,7 +69,7 @@ void main() {
     expect(find.textContaining('Type in Bangla'), findsOneWidget);
     // v10.2: icon-only floating menu, no labels.
     expect(find.byKey(const ValueKey('floating-menu')), findsOneWidget);
-    for (final label in ['Home', 'Debts', 'Insights', 'Categories']) {
+    for (final label in ['Home', 'Debts', 'Insights', 'Categories', 'Settings']) {
       expect(find.text(label), findsNothing);
     }
     // Wallet chips with month totals.

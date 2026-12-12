@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// window, OK -> cards only, back -> AI box as it was,
 /// segmented 'Immediately' fix, credit redesign.
 void main() {
-  test('shape system: diagonal-pair asymmetric, no slant', () {
+  test('shape system: clean symmetric pill/rect, no leaf (v10.3.1)', () {
     for (final r in [
       DTShape.button,
       DTShape.chip,
@@ -23,10 +23,10 @@ void main() {
       DTShape.avatar,
       DTShape.squircle(46),
     ]) {
-      // Generous diagonal, tighter other diagonal.
+      // Every corner equal — leaf diagonal gone.
+      expect(r.topLeft, r.topRight);
+      expect(r.topLeft, r.bottomLeft);
       expect(r.topLeft, r.bottomRight);
-      expect(r.topRight, r.bottomLeft);
-      expect(r.topLeft.x, greaterThan(r.topRight.x));
     }
     // Applied across the app, cards stay rectangular (other test).
     final home = File('lib/pages/home_page.dart').readAsStringSync();
@@ -225,7 +225,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('home header: BAKSHO wide, avatar-aligned, greeting below',
+  testWidgets('home header: BAKSHO wide, avatar-aligned, no greeting',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -242,20 +242,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1300));
     final word = tester.getRect(find.byKey(const ValueKey('home-wordmark')));
     final avatar =
-        tester.getRect(find.byKey(const ValueKey('profile-avatar-settings')));
-    final greeting =
-        tester.getRect(find.byKey(const ValueKey('home-greeting')));
-    // Same row, same height as profile picture, spans much of width.
+        tester.getRect(find.byKey(const ValueKey('profile-avatar-customize')));
     expect(word.height, closeTo(avatar.height, 1));
     expect(word.top, closeTo(avatar.top, 1));
     expect(word.width, greaterThan(200));
     expect(word.left, lessThan(avatar.left));
-    // Greeting below the wordmark row, with breathing space.
-    expect(greeting.top, greaterThan(word.bottom + 16));
-    expect(find.textContaining(store.userName), findsWidgets);
-    // Hero angled card still below greeting.
+    // Greeting removed (v10.3.1).
+    expect(find.byKey(const ValueKey('home-greeting')), findsNothing);
+    expect(find.textContaining('Good '), findsNothing);
     final hero = tester.getRect(find.byKey(const ValueKey('hero-angled-card')));
-    expect(hero.top, greaterThan(greeting.bottom));
+    expect(hero.top, greaterThan(word.bottom));
     expect(tester.takeException(), isNull);
   });
 }

@@ -8,6 +8,7 @@ import '../services/groq.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/credit_photo.dart';
 import '../widgets/kit.dart';
 import '../widgets/motion.dart';
 
@@ -44,67 +45,7 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
-  // Native gallery pick (MainActivity MethodChannel) — the
-  // image_picker plugin's Android lint crashed release builds.
-  static const _picChannel = MethodChannel('khoroch/profile_pic');
-
-  Future<void> _pickProfilePic() async {
-    try {
-      final bytes = await _picChannel.invokeMethod<Uint8List>('pickImage');
-      if (bytes == null || bytes.isEmpty) return;
-      await store.setProfilePic(base64Encode(bytes));
-      _snack('Profile pic saved');
-    } catch (_) {
-      _snack('Upload failed — try again');
-    }
-  }
-
-  /// Pencil on the profile pic: change or remove the photo.
-  Future<void> _editProfilePic() async {
-    if (store.profilePicBase64.isEmpty) {
-      await _pickProfilePic();
-      return;
-    }
-    final ink = InkTone.of(context);
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: ink.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(DTRadius.xl)),
-      ),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(K.margin, K.s20, K.margin, K.s20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Profile picture',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: DTSpacing.lg),
-              _rowButton(context, Icons.photo_camera_outlined, 'Change photo',
-                  () => Navigator.of(context).pop('change')),
-              const SizedBox(height: DTSpacing.sm),
-              _rowButton(context, Icons.delete_outline, 'Remove photo',
-                  () => Navigator.of(context).pop('remove')),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (choice == 'change') {
-      await _pickProfilePic();
-    } else if (choice == 'remove') {
-      await store.setProfilePic('');
-      _snack('Profile pic removed');
-    }
-  }
-
-  void _snack(String message) {
-    final m = ScaffoldMessenger.of(context);
-    m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(content: Text(message)));
-  }
+  void _snack(String message) => showBakshoToast(context, message);
 
   Future<void> _testKey() async {
     setState(() {
@@ -415,7 +356,7 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: const Text('Settings')),
         body: ListView(
-          padding: const EdgeInsets.only(bottom: 96), // clear floating menu
+          padding: const EdgeInsets.only(bottom: DTSpacing.floatingClearance),
           children: [
             FadeUp(
               child: _card(
@@ -434,12 +375,15 @@ class _SettingsPageState extends State<SettingsPage> {
                           ProfileAvatar(
                               base64: store.profilePicBase64,
                               name: store.userName,
-                              size: 72),
+                              size: 72,
+                              scale: store.profilePicScale,
+                              dx: store.profilePicDx,
+                              dy: store.profilePicDy),
                           Positioned(
                             right: -6,
                             bottom: -6,
                             child: PressScale(
-                              onTap: _editProfilePic,
+                              onTap: () => showProfilePicCustomizer(context, store),
                               child: Container(
                                 key: const ValueKey('profile-pencil'),
                                 width: 30,
@@ -765,21 +709,44 @@ class _SettingsPageState extends State<SettingsPage> {
                             color: ink.onForest.withValues(alpha: 0.12),
                             borderRadius: DTShape.badge,
                           ),
-                          child: Text('v10.3.0',
+                          child: Text('v10.3.1',
                               style: theme.textTheme.labelLarge
                                   ?.copyWith(color: ink.lime)),
                         ),
                       ],
                     ),
-                    const SizedBox(height: K.s32),
-                    Text('Dreamed, designed & built by',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                            color: ink.onForestMuted,
-                            fontStyle: FontStyle.italic)),
-                    const SizedBox(height: DTSpacing.xs),
-                    Text('Naimur Rahman',
-                        style: theme.textTheme.headlineLarge
-                            ?.copyWith(color: ink.onForest)),
+                    const SizedBox(height: K.s24),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        ClipRRect(
+                          key: const ValueKey('credit-photo'),
+                          borderRadius: BorderRadius.circular(DTRadius.lg),
+                          child: Image.memory(
+                            base64Decode(creditPhotoBase64),
+                            width: 92,
+                            height: 92,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(width: K.s16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Dreamed, designed & built by',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: ink.onForestMuted,
+                                      fontStyle: FontStyle.italic)),
+                              const SizedBox(height: DTSpacing.xs),
+                              Text('Naimur Rahman',
+                                  style: theme.textTheme.headlineLarge
+                                      ?.copyWith(color: ink.onForest)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: K.s16),
                     Row(
                       children: [

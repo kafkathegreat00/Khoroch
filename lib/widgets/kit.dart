@@ -3,12 +3,60 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/expense.dart';
+import '../services/store.dart';
 import '../theme/tokens.dart';
 import 'app_icons.dart';
 import 'motion.dart';
+
+/// In-app toast (v10.3.1, Salman): NEVER stuck. Root cause of
+/// stuck banners was SnackBar actions defaulting to persistent.
+/// Every toast here: persist:false, auto-dismisses in a few
+/// seconds, swipe (horizontal) or tap the message to dismiss,
+/// and a new toast replaces the old one instead of queueing up
+/// behind it. Undo toasts get a little longer, still finite.
+void showBakshoToast(BuildContext context, String message,
+    {VoidCallback? onUndo, Duration? duration}) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.clearSnackBars();
+  messenger.showSnackBar(
+    SnackBar(
+      key: const ValueKey('baksho-toast'),
+      persist: false,
+      duration: duration ??
+          (onUndo == null
+              ? const Duration(milliseconds: 3500)
+              : const Duration(seconds: 5)),
+      dismissDirection: DismissDirection.horizontal,
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.fromLTRB(K.margin, 0, K.margin, 176),
+      content: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => messenger.hideCurrentSnackBar(),
+        child: Row(
+          children: [
+            Expanded(child: Text(message)),
+            const SizedBox(width: DTSpacing.sm),
+            IconButton(
+              key: const ValueKey('baksho-toast-close'),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              onPressed: () => messenger.hideCurrentSnackBar(),
+              icon: const Icon(Icons.close, size: 18),
+            ),
+          ],
+        ),
+      ),
+      action: onUndo == null
+          ? null
+          : SnackBarAction(label: 'Undo', onPressed: onUndo),
+    ),
+  );
+}
 
 double budgetPercent(double spent, double budget) =>
     budget <= 0 ? 0 : (spent / budget).clamp(0.0, 1.0);
@@ -590,15 +638,19 @@ class CalendarMonth extends StatelessWidget {
         tapHaptic();
         onDaySelected(day);
       },
-      child: AnimatedContainer(
+      child: AnimatedScale(
+        scale: isSelected ? 1.06 : 1.0,
         duration: K.fast,
-        curve: K.spring,
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+        duration: K.fast,
+        curve: Curves.easeOutCubic,
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: isSelected
               ? ink.forest
               : total > 0
-                  ? ink.limeSoft
+                  ? ink.surface2
                   : DTColorTokens.transparent,
           borderRadius: BorderRadius.circular(DTRadius.sm),
         ),
@@ -626,6 +678,7 @@ class CalendarMonth extends StatelessWidget {
               softWrap: false,
             ),
           ],
+        ),
         ),
       ),
     );
@@ -661,7 +714,7 @@ class EmptyState extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: ink.limeSoft,
+              color: ink.surface2,
               borderRadius: DTShape.squircle(56),
             ),
             child: AppIcon(icon, size: DTIcon.xl, color: ink.forest),
@@ -764,12 +817,22 @@ class Segmented<T> extends StatelessWidget {
 }
 
 /// Profile picture avatar: uploaded image if set, else initial.
+/// Crop (zoom + pan) from the customizer is applied here.
 class ProfileAvatar extends StatelessWidget {
   final String base64;
   final String name;
   final double size;
+  final double scale;
+  final double dx;
+  final double dy;
   const ProfileAvatar(
-      {super.key, required this.base64, required this.name, this.size = 46});
+      {super.key,
+      required this.base64,
+      required this.name,
+      this.size = 46,
+      this.scale = 1,
+      this.dx = 0,
+      this.dy = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -777,8 +840,14 @@ class ProfileAvatar extends StatelessWidget {
     Widget child;
     if (base64.isNotEmpty) {
       try {
-        child = Image.memory(base64Decode(base64),
-            width: size, height: size, fit: BoxFit.cover);
+        child = Transform.translate(
+          offset: Offset(dx * size * 0.35, dy * size * 0.35),
+          child: Transform.scale(
+            scale: scale,
+            child: Image.memory(base64Decode(base64),
+                width: size, height: size, fit: BoxFit.cover),
+          ),
+        );
       } catch (_) {
         child = _initial(context, ink);
       }
@@ -802,4 +871,159 @@ class ProfileAvatar extends StatelessWidget {
               ?.copyWith(color: ink.onLime),
         ),
       );
+}
+
+/// Profile picture customization ONLY (v10.3.1, Salman
+/// supersede): tapping the profile pic opens this — change,
+/// remove, zoom/pan crop — NOT Settings. Settings lives in
+/// the floating menu now.
+Future<void> showProfilePicCustomizer(BuildContext context, Store store) async {
+  const channel = MethodChannel('khoroch/profile_pic');
+  var scale = store.profilePicScale;
+  var dx = store.profilePicDx;
+  var dy = store.profilePicDy;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: InkTone.of(context).surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(DTRadius.xl)),
+    ),
+    builder: (context) => StatefulBuilder(
+      builder: (context, setLocal) {
+        final ink = InkTone.of(context);
+        final theme = Theme.of(context);
+        Future<void> pick() async {
+          try {
+            final bytes = await channel.invokeMethod<Uint8List>('pickImage');
+            if (bytes == null || bytes.isEmpty) return;
+            await store.setProfilePic(base64Encode(bytes));
+            scale = 1;
+            dx = 0;
+            dy = 0;
+            await store.setProfilePicCrop(1, 0, 0);
+            setLocal(() {});
+          } catch (_) {
+            if (context.mounted) {
+              showBakshoToast(context, 'Upload failed — try again');
+            }
+          }
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding:
+                const EdgeInsets.fromLTRB(K.margin, K.s20, K.margin, K.s20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Profile picture', style: theme.textTheme.titleLarge),
+                const SizedBox(height: DTSpacing.lg),
+                Center(
+                  child: GestureDetector(
+                    key: const ValueKey('profile-crop-preview'),
+                    onPanUpdate: (d) => setLocal(() {
+                      dx = (dx + d.delta.dx / 90).clamp(-1, 1);
+                      dy = (dy + d.delta.dy / 90).clamp(-1, 1);
+                    }),
+                    child: ProfileAvatar(
+                      base64: store.profilePicBase64,
+                      name: store.userName,
+                      size: 160,
+                      scale: scale,
+                      dx: dx,
+                      dy: dy,
+                    ),
+                  ),
+                ),
+                if (store.profilePicBase64.isNotEmpty) ...[
+                  const SizedBox(height: DTSpacing.md),
+                  Row(
+                    children: [
+                      Text('Zoom', style: theme.textTheme.labelLarge),
+                      Expanded(
+                        child: Slider(
+                          key: const ValueKey('profile-crop-zoom'),
+                          value: scale,
+                          min: 1,
+                          max: 2.5,
+                          activeColor: ink.lime,
+                          onChanged: (v) => setLocal(() => scale = v),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text('Drag the photo to position it.',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: ink.textMuted)),
+                ],
+                const SizedBox(height: DTSpacing.lg),
+                PressScale(
+                  onTap: pick,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                        color: ink.lime, borderRadius: DTShape.button),
+                    alignment: Alignment.center,
+                    child: Text(
+                        store.profilePicBase64.isEmpty
+                            ? 'Choose photo'
+                            : 'Change photo',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: ink.onLime)),
+                  ),
+                ),
+                const SizedBox(height: DTSpacing.sm),
+                Row(
+                  children: [
+                    if (store.profilePicBase64.isNotEmpty)
+                      Expanded(
+                        child: PressScale(
+                          onTap: () async {
+                            await store.setProfilePic('');
+                            await store.setProfilePicCrop(1, 0, 0);
+                            if (context.mounted) Navigator.of(context).pop();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                                color: ink.surface2,
+                                borderRadius: DTShape.button),
+                            alignment: Alignment.center,
+                            child: Text('Remove',
+                                style: theme.textTheme.titleMedium
+                                    ?.copyWith(color: ink.danger)),
+                          ),
+                        ),
+                      ),
+                    if (store.profilePicBase64.isNotEmpty)
+                      const SizedBox(width: K.s12),
+                    Expanded(
+                      child: PressScale(
+                        key: const ValueKey('profile-crop-save'),
+                        onTap: () async {
+                          await store.setProfilePicCrop(scale, dx, dy);
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          decoration: BoxDecoration(
+                              color: ink.forest, borderRadius: DTShape.button),
+                          alignment: Alignment.center,
+                          child: Text('Save',
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(color: ink.onForest)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }

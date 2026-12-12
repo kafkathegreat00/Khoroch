@@ -9,15 +9,6 @@ import 'package:flutter/services.dart';
 import '../models/expense.dart';
 import '../theme/tokens.dart';
 
-String greetingFor(DateTime now) {
-  final h = now.hour;
-  if (h < 5) return 'Still up';
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  if (h < 21) return 'Good evening';
-  return 'Good night';
-}
-
 bool reducedMotion(BuildContext context) =>
     MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
@@ -127,7 +118,7 @@ class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
         builder: (context, child) => Opacity(
           opacity: _c.value.clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(0, 14 * (1 - _c.value)),
+            offset: Offset(0, 10 * (1 - _c.value)),
             // Spongy squash-and-stretch: spring overshoot
             // (value > 1) stretches past 1 then settles.
             child: Transform(
@@ -187,11 +178,12 @@ class _PressScaleState extends State<PressScale>
   late final AnimationController _c = AnimationController(
       vsync: this, value: 1, lowerBound: 0.8, upperBound: 1.2);
 
-  void _down() =>
-      _c.animateTo(DTMotion.pressScale, duration: K.micro, curve: K.ease);
+  void _down() => _c.animateTo(DTMotion.pressScale,
+      duration: const Duration(milliseconds: 90), curve: Curves.easeOutCubic);
   void _up() {
-    // Spongy release: real spring, overshoots past 1, settles.
-    _c.animateWith(SpringSimulation(khorochSpring, _c.value, 1, 0));
+    // Spongy release: real spring with a little launch velocity,
+    // overshoots past 1 a touch, then settles — no hard stop.
+    _c.animateWith(SpringSimulation(khorochSpring, _c.value, 1, 1.6));
   }
 
   @override

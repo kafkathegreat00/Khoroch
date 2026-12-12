@@ -62,12 +62,12 @@ void main() {
     }
   });
 
-  test('v10.3.0 version in pubspec + settings label', () {
+  test('v10.3.1 version in pubspec + settings label', () {
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 10.3.0+27'));
+        contains('version: 10.3.1+28'));
     final s = File('lib/pages/settings_page.dart').readAsStringSync();
-    expect(s.contains("Text('v10.3.0'"), isTrue);
-    expect(s.contains("Text('v10.2.2'"), isFalse);
+    expect(s.contains("Text('v10.3.1'"), isTrue);
+    expect(s.contains("Text('v10.3.0'"), isFalse);
   });
 
   testWidgets('EmptyState icon box is rectangular rounded, no border',
@@ -123,7 +123,7 @@ void main() {
     expect(s.contains('Remove pic'), isFalse);
   });
 
-  testWidgets('avatar opens Settings, plus opens manual add', (tester) async {
+  testWidgets('avatar opens pic customizer, gear opens Settings, plus add', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -149,13 +149,21 @@ void main() {
     expect(find.byKey(const ValueKey('plus-floating-button')), findsOneWidget);
     expect(
         find.byKey(const ValueKey('settings-floating-button')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('profile-avatar-settings')));
+    await tester.tap(find.byKey(const ValueKey('profile-avatar-customize')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Profile picture'), findsOneWidget);
+    expect(find.text('Settings'), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Settings'), findsWidgets);
     expect(find.byKey(const ValueKey('profile-pencil')), findsOneWidget);
     expect(find.text('Upload profile pic'), findsNothing);
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    // Back to Home tab via floating menu.
+    await tester.tap(find.bySemanticsLabel('Home'));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.tap(find.byKey(const ValueKey('plus-floating-button')));
     await tester.pump();

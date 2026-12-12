@@ -244,6 +244,11 @@ class DTSpacing {
   /// Gap between sibling cards/rows.
   static const double gutter = 12;
 
+  /// Bottom scroll clearance so the last item/button scrolls
+  /// fully clear of the floating menu (nav pill + margin +
+  /// safe area + breathing gap). Shell pages use this.
+  static const double floatingClearance = 132;
+
   // Form spacing system.
   static const double formLabelGap = 8;
   static const double formInputGap = 20;
@@ -262,80 +267,47 @@ class DTRadius {
   static const double pill = 999;
 }
 
-/// Geometric shape play (Salman v10.2.2): angled aka-baka boxes
-/// everywhere looked bad, so cards are clean rectangular rounded
-/// again and the hero is the ONLY angled shape. Buttons and
-/// small elements instead share ONE quiet geometric language:
-/// diagonal-pair asymmetric radius — top-left + bottom-right
-/// corners generous, top-right + bottom-left tighter (a leaf /
-/// petal read), squircle-leaf icon tiles, a cut-corner badge and
-/// a small diamond dot accent. Subtle, premium, consistent;
-/// never slanted, never a border line.
+/// Clean symmetric shapes (v10.3.1, Salman): leaf/petal
+/// diagonal shapes are gone app-wide. Buttons/chips/badges are
+/// plain pills like the Save key / Test key buttons; tiles and
+/// avatars are clean rounded rectangles. The angled hero card
+/// on Home is the only angled shape left.
 class DTShape {
-  /// Primary button: pill whose tight diagonal corners read as
-  /// one cut-corner accent pair.
-  static const BorderRadius button = BorderRadius.only(
-    topLeft: Radius.circular(28),
-    topRight: Radius.circular(12),
-    bottomRight: Radius.circular(28),
-    bottomLeft: Radius.circular(12),
-  );
+  /// Primary button: plain pill (Save key / Test key style).
+  static const BorderRadius button =
+      BorderRadius.all(Radius.circular(DTRadius.pill));
 
-  /// Chip: leaf pill (round diagonal, tighter other diagonal).
-  static const BorderRadius chip = BorderRadius.only(
-    topLeft: Radius.circular(DTRadius.pill),
-    topRight: Radius.circular(12),
-    bottomRight: Radius.circular(DTRadius.pill),
-    bottomLeft: Radius.circular(12),
-  );
+  /// Chip: plain pill, never leaf.
+  static const BorderRadius chip =
+      BorderRadius.all(Radius.circular(DTRadius.pill));
 
-  /// Tiny badge (NEW): leaf pill with a sharper cut corner.
-  static const BorderRadius badge = BorderRadius.only(
-    topLeft: Radius.circular(DTRadius.pill),
-    topRight: Radius.circular(4),
-    bottomRight: Radius.circular(DTRadius.pill),
-    bottomLeft: Radius.circular(4),
-  );
+  /// Tiny badge (NEW): plain pill.
+  static const BorderRadius badge =
+      BorderRadius.all(Radius.circular(DTRadius.pill));
 
-  /// Icon container tile: squircle-leaf.
-  static const BorderRadius iconTile = BorderRadius.only(
-    topLeft: Radius.circular(16),
-    topRight: Radius.circular(7),
-    bottomRight: Radius.circular(16),
-    bottomLeft: Radius.circular(7),
-  );
+  /// Icon container tile: clean rounded rectangle.
+  static const BorderRadius iconTile =
+      BorderRadius.all(Radius.circular(DTRadius.md));
 
-  /// Avatar: same leaf language, a touch softer.
-  static const BorderRadius avatar = BorderRadius.only(
-    topLeft: Radius.circular(18),
-    topRight: Radius.circular(8),
-    bottomRight: Radius.circular(18),
-    bottomLeft: Radius.circular(8),
-  );
+  /// Avatar: clean rounded rectangle.
+  static const BorderRadius avatar =
+      BorderRadius.all(Radius.circular(DTRadius.lg - DTSpacing.xs));
 
-  /// Segmented track / thumb: clean symmetric pill (v10.3 —
-  /// the leaf-pill diagonal read as a broken/clipped bar on
-  /// Salman's phone, so tracks are plain pills now).
+  /// Segmented track / thumb: clean symmetric pill.
   static const BorderRadius segmentedTrack =
       BorderRadius.all(Radius.circular(DTRadius.pill));
   static const BorderRadius segmentedThumb =
       BorderRadius.all(Radius.circular(DTRadius.pill));
 
-  /// Floating menu bar: one clean premium pill, symmetric on
-  /// every corner, never leaf/clipped (v10.3, Salman screenshot).
+  /// Floating menu bar: one clean premium pill.
   static const BorderRadius navPill =
       BorderRadius.all(Radius.circular(DTRadius.pill));
 
-  /// Squircle-leaf for a square element of [size] (floating AI
-  /// button, nav active indicator, AI send button): generous
-  /// diagonal, tighter other diagonal. Circle+bar/squircle combos
-  /// come from pairing this with a plain circle neighbour.
-  static BorderRadius squircle(double size) => BorderRadius.only(
-        topLeft: Radius.circular(size * 0.42),
-        topRight: Radius.circular(size * 0.18),
-        bottomRight: Radius.circular(size * 0.42),
-        bottomLeft: Radius.circular(size * 0.18),
-      );
+  /// Uniform rounded square for a square element of [size]
+  /// (icon tiles, AI send/close, empty-state box). Symmetric
+  /// on every corner — no leaf diagonal.
+  static BorderRadius squircle(double size) =>
+      BorderRadius.all(Radius.circular(size * 0.32));
 }
 
 /// Icon sizes + minimum touch target.
@@ -455,18 +427,6 @@ class DTTypography {
         fontWeight: FontWeight.w400,
         letterSpacing: 0.2,
         height: 1.05,
-      ));
-
-  /// Greeting (v10.3, Salman: change the greeting font):
-  /// elegant Fraunces serif, deliberately different from the
-  /// Anton wordmark/verdict so the hello feels warm, not loud.
-  static TextStyle greeting(Color color, {double size = 54}) =>
-      _fb(GoogleFonts.fraunces(
-        color: color,
-        fontSize: size,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.5,
-        height: 1.04,
       ));
 
   static TextStyle headline(Color color, {double size = DTFontSize.headline}) =>

@@ -222,7 +222,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             decoration: const InputDecoration(hintText: 'Salman'),
           ),
           const SizedBox(height: DTSpacing.xs),
-          Text('Only for the greeting. Change it anytime in Settings.',
+          Text('Shown in Settings. Change it anytime.',
               style: theme.textTheme.bodySmall),
           const SizedBox(height: DTSpacing.xl),
           Text('Monthly income / limit (৳, optional)',

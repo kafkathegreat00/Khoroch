@@ -49,7 +49,7 @@ class CategoriesPage extends StatelessWidget {
             children: [
               ListView(
                 padding: const EdgeInsets.fromLTRB(
-                    K.margin, K.s8, K.margin, 96), // clear floating menu
+                    K.margin, K.s8, K.margin, DTSpacing.floatingClearance),
                 children: [
                   FadeUp(
                     child: Text(
@@ -459,9 +459,8 @@ Future<void> editCategorySheet(
                   await store.deleteCategory(existing.id);
                   if (context.mounted) Navigator.of(context).pop(false);
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(
-                            '${existing.label} deleted — its expenses moved to Other')));
+                    showBakshoToast(context,
+                        '${existing.label} deleted — its expenses moved to Other');
                   }
                 },
                 child: Container(

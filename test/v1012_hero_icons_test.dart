@@ -10,10 +10,10 @@ import 'package:khoroch/widgets/app_icons.dart';
 import 'package:khoroch/widgets/kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// v10.2: angled espresso hero card back, huge greeting,
+/// v10.2: angled espresso hero card back, no greeting (v10.3.1),
 /// matching icons, premium AI mark, no floating shadow.
 void main() {
-  testWidgets('angled hero card + huge greeting, pair shadowless',
+  testWidgets('angled hero card, no greeting, pair shadowless',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -30,8 +30,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 1600));
 
-    // Huge greeting typography, then angled edge-to-edge card.
-    expect(find.textContaining('Salman'), findsWidgets);
+    expect(find.byKey(const ValueKey('home-greeting')), findsNothing);
     expect(find.text('LEFT TO SPEND'), findsOneWidget);
     final card = find.byKey(const ValueKey('hero-angled-card'));
     expect(card, findsOneWidget);
