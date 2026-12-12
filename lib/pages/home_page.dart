@@ -526,7 +526,10 @@ class _DashboardState extends State<_Dashboard> {
       if (preview.isNotEmpty) {
         // Visible, editable review card BEFORE anything is saved.
         syncDrafts(text, preview);
-        setState(() => _reviewOpen = true);
+        setState(() {
+          _reviewOpen = true;
+          _aiExpanded = true;
+        });
         return;
       }
     }
@@ -560,7 +563,10 @@ class _DashboardState extends State<_Dashboard> {
       final entries = parseLocallyAll(text);
       if (entries.isNotEmpty) {
         syncDrafts(text, entries);
-        setState(() => _reviewOpen = true);
+        setState(() {
+          _reviewOpen = true;
+          _aiExpanded = true;
+        });
         return;
       }
       if (error != null && error.trim().isNotEmpty) {
@@ -585,7 +591,10 @@ class _DashboardState extends State<_Dashboard> {
       ];
       if (entries.isNotEmpty) {
         syncDrafts('ai:$text', entries);
-        setState(() => _reviewOpen = true);
+        setState(() {
+          _reviewOpen = true;
+          _aiExpanded = true;
+        });
         return;
       }
     }
@@ -823,23 +832,29 @@ class _DashboardState extends State<_Dashboard> {
                             children: [
                               Row(
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: ink.lime,
-                                      borderRadius:
-                                          BorderRadius.circular(DTRadius.pill),
-                                    ),
-                                    child: Text(
-                                      budget > 0
-                                          ? 'LEFT TO SPEND'
-                                          : 'SPENT THIS MONTH',
-                                      style:
-                                          theme.textTheme.labelMedium?.copyWith(
-                                        color: ink.onLime,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.8,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: ink.lime,
+                                          borderRadius: BorderRadius.circular(
+                                              DTRadius.pill),
+                                        ),
+                                        child: Text(
+                                          budget > 0
+                                              ? 'LEFT TO SPEND'
+                                              : 'SPENT THIS MONTH',
+                                          style: theme.textTheme.labelMedium
+                                              ?.copyWith(
+                                            color: ink.onLime,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -934,7 +949,7 @@ class _DashboardState extends State<_Dashboard> {
                                 child: Text(
                                   store.recoveryPlan ??
                                       (safe != null && store.todayTotal <= safe
-                                          ? 'Kantha ledger: today is inside your safe line.'
+                                          ? 'Today is inside your safe line.'
                                           : 'Type it like you say it — cha 20, rickshaw ৬০.'),
                                   style: theme.textTheme.bodyMedium
                                       ?.copyWith(fontStyle: FontStyle.italic),
@@ -1370,6 +1385,16 @@ class _AiBar extends StatelessWidget {
   final ThemeData theme;
   const _AiBar({required this.state, required this.ink, required this.theme});
 
+  void _open() {
+    state.update(() => state._aiExpanded = true);
+    state._focus.requestFocus();
+  }
+
+  void _close() {
+    state._focus.unfocus();
+    state.update(() => state._aiExpanded = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = state.store;
@@ -1385,12 +1410,16 @@ class _AiBar extends StatelessWidget {
     final showCard =
         drafts.isNotEmpty && (preview.isNotEmpty || state._reviewOpen);
     final draftTotal = drafts.fold<double>(0, (s, d) => s + d.value);
-    final suggestions =
-        text.isEmpty ? store.recentNotes.take(4).toList() : const <String>[];
+    final suggestions = text.isEmpty
+        ? (store.recentNotes.isNotEmpty
+            ? store.recentNotes.take(4).toList()
+            : const ['cha 50', 'rickshaw 80', 'salary 20000 pelam'])
+        : const <String>[];
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
+    final expanded = state._aiExpanded;
 
     return Padding(
-      // Lift above the keyboard: review card always visible.
+      // Lift above the keyboard: box + review card always visible.
       padding: EdgeInsets.only(bottom: keyboard),
       child: SafeArea(
         top: false,
@@ -1398,11 +1427,11 @@ class _AiBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(K.s12, K.s8, K.s12, K.s8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (state._flashVisible)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: K.s8, left: K.s8),
+                  padding: const EdgeInsets.only(bottom: K.s8, right: K.s8),
                   child: SpringPop(
                     key: ValueKey(state._flashCount),
                     popped: true,
@@ -1424,157 +1453,277 @@ class _AiBar extends StatelessWidget {
                 duration: DTMotion.entrance,
                 curve: DTMotion.pageCurve,
                 alignment: Alignment.bottomCenter,
-                child: !showCard
+                child: !(expanded && showCard)
                     ? const SizedBox.shrink()
                     : _reviewCard(context, drafts, draftTotal),
               ),
-              if (suggestions.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: K.s8),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final s in suggestions)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: PressScale(
-                              onTap: () {
-                                state._typed.value = TextEditingValue(
-                                  text: '$s ',
-                                  selection: TextSelection.collapsed(
-                                      offset: s.length + 1),
-                                );
-                                state.refresh();
-                                state._focus.requestFocus();
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: DTSpacing.md, vertical: 7),
-                                decoration: BoxDecoration(
-                                  color: ink.surface,
-                                  borderRadius:
-                                      BorderRadius.circular(DTRadius.pill),
-                                  border: Border.all(color: ink.line),
-                                ),
-                                child: Text(s,
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(color: ink.text)),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              AnimatedContainer(
+              // v9.1 (Salman): round floating AI button; click morphs
+              // it open into a completely redesigned text expand box,
+              // growing upward from the button's corner.
+              AnimatedSize(
                 duration: DTMotion.entrance,
                 curve: DTMotion.pageCurve,
-                padding: const EdgeInsets.fromLTRB(K.s16, 6, 6, 6),
-                decoration: BoxDecoration(
-                  color: ink.forest,
-                  // Morphs from pill to panel as it expands upward.
-                  borderRadius: BorderRadius.circular(
-                      state._aiExpanded ? DTRadius.panel : DTRadius.pill),
-                  boxShadow: DTElevation.hero,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    // Tap the AI button: composer expands upward.
-                    PressScale(
-                      onTap: () {
-                        state.update(
-                            () => state._aiExpanded = !state._aiExpanded);
-                        if (state._aiExpanded) state._focus.requestFocus();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: DTSpacing.md),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Pulse(
-                              child: AppIcon(Icons.auto_awesome,
-                                  size: 22, color: ink.lime),
-                            ),
-                            const SizedBox(width: K.s8),
-                            const NewBadge(),
-                            const SizedBox(width: 2),
-                            AnimatedRotation(
-                              turns: state._aiExpanded ? 0.5 : 0,
-                              duration: DTMotion.page,
-                              curve: DTMotion.pageCurve,
-                              child: AppIcon(Icons.keyboard_arrow_up,
-                                  size: DTIcon.md, color: ink.onForest),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: K.s8),
-                    Expanded(
-                      child: TextField(
-                        controller: state._typed,
-                        focusNode: state._focus,
-                        // Multiline, growing UPWARD: the full line
-                        // stays visible, never hidden sideways.
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        minLines: 1,
-                        maxLines: state._aiExpanded ? 6 : 3,
-                        onTap: () {
-                          if (!state._aiExpanded) {
-                            state.update(() => state._aiExpanded = true);
-                          }
-                        },
-                        onChanged: (_) => state.refresh(),
-                        style: theme.textTheme.bodyLarge
-                            ?.copyWith(color: ink.onForest),
-                        cursorColor: ink.lime,
-                        decoration: InputDecoration(
-                          hintText: state._busy
-                              ? state._busyLabel
-                              : 'Type in Bangla… cha 50, rickshaw 80',
-                          hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                            color: ink.onForest.withValues(alpha: 0.55),
-                          ),
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                              vertical: DTSpacing.md),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: K.s8),
-                    state._busy
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 14),
-                            child: ThinkingDots(),
-                          )
-                        : Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
-                            child: PressScale(
-                              onTap: () => state._submit(state._typed.text),
-                              child: Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: ink.lime,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: AppIcon(Icons.arrow_upward,
-                                    size: 22, color: ink.onLime),
-                              ),
-                            ),
-                          ),
-                  ],
+                alignment: Alignment.bottomRight,
+                child: AnimatedSwitcher(
+                  duration: DTMotion.medium,
+                  switchInCurve: DTMotion.pageCurve,
+                  switchOutCurve: K.exit,
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: Tween(begin: 0.82, end: 1.0).animate(animation),
+                    alignment: Alignment.bottomRight,
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: expanded
+                      ? _expandedBox(context, suggestions, text)
+                      : _roundButton(context, text, drafts.isNotEmpty),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Collapsed: one round floating AI button above the bottom nav.
+  Widget _roundButton(BuildContext context, String text, bool hasDraft) {
+    return Semantics(
+      button: true,
+      label: 'Open Khoroch AI',
+      child: Stack(
+        key: const ValueKey('ai-round-button-wrap'),
+        clipBehavior: Clip.none,
+        children: [
+          PressScale(
+            key: const ValueKey('ai-round-button'),
+            onTap: _open,
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: ink.forest,
+                shape: BoxShape.circle,
+                border: Border.all(color: ink.lime, width: 1.6),
+                boxShadow: DTElevation.hero,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Pulse(
+                    child:
+                        AppIcon(Icons.auto_awesome, size: 24, color: ink.lime),
+                  ),
+                  Text(
+                    'AI',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: ink.onForest,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Positioned(top: -7, right: -5, child: NewBadge()),
+          if (text.isNotEmpty || hasDraft)
+            Positioned(
+              bottom: 2,
+              right: 2,
+              child: Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: ink.lime,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: ink.bg, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Expanded: brand-new text box (v9.1). Header + close, big
+  /// multiline field growing upward, example chips, footer with
+  /// round send button in thumb reach. Close collapses back to
+  /// the round button, keeping the typed text/draft.
+  Widget _expandedBox(
+      BuildContext context, List<String> suggestions, String text) {
+    return Container(
+      key: const ValueKey('ai-expand-box'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(K.s16),
+      decoration: BoxDecoration(
+        color: ink.surfaceRaised,
+        borderRadius: BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
+        border: Border.all(color: ink.borderStrong),
+        boxShadow: DTElevation.raised,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: ink.limeSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: AppIcon(Icons.auto_awesome,
+                    size: DTIcon.md, color: ink.lime),
+              ),
+              const SizedBox(width: K.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text('Khoroch AI', style: theme.textTheme.titleMedium),
+                        const SizedBox(width: DTSpacing.sm),
+                        const NewBadge(),
+                      ],
+                    ),
+                    Text('Type it like you say it',
+                        style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              PressScale(
+                key: const ValueKey('ai-close-button'),
+                onTap: _close,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: ink.surface2,
+                    shape: BoxShape.circle,
+                  ),
+                  child: AppIcon(Icons.keyboard_arrow_down,
+                      size: DTIcon.lg, color: ink.text),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: K.s12),
+          TextField(
+            controller: state._typed,
+            focusNode: state._focus,
+            // Multiline, growing UPWARD: full line always visible,
+            // never hidden sideways.
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            minLines: 2,
+            maxLines: 6,
+            onChanged: (_) => state.refresh(),
+            style: theme.textTheme.bodyLarge?.copyWith(color: ink.text),
+            cursorColor: ink.lime,
+            decoration: InputDecoration(
+              hintText: state._busy
+                  ? state._busyLabel
+                  : 'Type in Bangla… cha 50, rickshaw 80',
+              hintStyle:
+                  theme.textTheme.bodyMedium?.copyWith(color: ink.textFaint),
+              filled: true,
+              fillColor: ink.surface2,
+              border: OutlineInputBorder(
+                borderRadius:
+                    BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius:
+                    BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius:
+                    BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                borderSide: BorderSide(color: ink.lime, width: 1.6),
+              ),
+              contentPadding: const EdgeInsets.all(K.s16),
+            ),
+          ),
+          if (suggestions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: DTSpacing.md),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final s in suggestions)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: PressScale(
+                          onTap: () {
+                            state._typed.value = TextEditingValue(
+                              text: '$s ',
+                              selection:
+                                  TextSelection.collapsed(offset: s.length + 1),
+                            );
+                            state.refresh();
+                            state._focus.requestFocus();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: DTSpacing.md, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: ink.surface,
+                              borderRadius:
+                                  BorderRadius.circular(DTRadius.pill),
+                              border: Border.all(color: ink.line),
+                            ),
+                            child: Text(s,
+                                style: theme.textTheme.labelMedium
+                                    ?.copyWith(color: ink.text)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: K.s12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Bangla · Banglish · English\nReview before anything saves',
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: ink.textMuted),
+                ),
+              ),
+              state._busy
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: ThinkingDots(),
+                    )
+                  : PressScale(
+                      key: const ValueKey('ai-send-button'),
+                      onTap: () => state._submit(state._typed.text),
+                      child: AnimatedContainer(
+                        duration: K.fast,
+                        curve: K.spring,
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: text.isEmpty ? ink.surface2 : ink.lime,
+                          shape: BoxShape.circle,
+                        ),
+                        child: AppIcon(Icons.arrow_upward,
+                            size: 24,
+                            color: text.isEmpty ? ink.textFaint : ink.onLime),
+                      ),
+                    ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1685,7 +1834,8 @@ class _AiBar extends StatelessWidget {
                 d.isTransfer
                     ? 'Transfer ${d.wallet} → ${d.counterWallet ?? 'Cash'} · not counted as spending'
                     : 'Check this one — AI is not fully sure',
-                style: theme.textTheme.labelMedium?.copyWith(color: ink.warning),
+                style:
+                    theme.textTheme.labelMedium?.copyWith(color: ink.warning),
               ),
             ),
           Row(

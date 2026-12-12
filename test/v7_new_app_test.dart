@@ -59,7 +59,12 @@ void main() {
     expect(find.text('LEFT TO SPEND'), findsOneWidget); // digit-roll odometer
     expect(find.text('Recent'), findsOneWidget);
     expect(find.text('Cha'), findsWidgets);
-    // Dominant AI bar, always visible.
+    // v9.1: round floating AI button; tap expands the text box.
+    expect(find.byKey(const ValueKey('ai-round-button')), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('ai-round-button')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('ai-expand-box')), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.textContaining('Type in Bangla'), findsOneWidget);
     // Labelled nav, all four.
@@ -74,6 +79,8 @@ void main() {
   testWidgets('typing shows review restate with Save total', (tester) async {
     final store = await seededStore();
     await tester.pumpWidget(app(store));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('ai-round-button')));
     await tester.pump(const Duration(milliseconds: 600));
 
     await tester.enterText(find.byType(TextField), 'cha 50 rickshaw 80');

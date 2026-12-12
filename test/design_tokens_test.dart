@@ -7,21 +7,21 @@ import 'package:khoroch/theme/tokens.dart';
 /// v7.2 design-token system: semantic tokens are the source of
 /// truth; InkTone/K are compatibility views over them.
 void main() {
-  test('light tokens are warm mist + indigo + moon gold', () {
+  test('light tokens are off-white + soft black + muted orange', () {
     const c = DTColorTokens.light;
-    expect(c.bg, const Color(0xFFFBF3E4));
-    expect(c.surface, const Color(0xFFFFFBF0));
-    expect(c.ink, const Color(0xFF1B2A4A));
-    expect(c.accent, const Color(0xFFD9552C)); // clay
-    expect(c.hero, const Color(0xFF1B2A4A)); // indigo night
-    expect(c.onHero, const Color(0xFFFBF3E4));
+    expect(c.bg, const Color(0xFFF6F3EE));
+    expect(c.surface, const Color(0xFFFCFAF6));
+    expect(c.ink, const Color(0xFF161412));
+    expect(c.accent, const Color(0xFFC75B2B)); // clay
+    expect(c.hero, const Color(0xFF161412)); // indigo night
+    expect(c.onHero, const Color(0xFFF6F3EE));
   });
 
-  test('dark tokens are indigo night with moon gold', () {
+  test('dark tokens are soft black with muted orange', () {
     const c = DTColorTokens.dark;
-    expect(c.bg, const Color(0xFF121A2E));
-    expect(c.accent, const Color(0xFFE9A426));
-    expect(c.ink, const Color(0xFFFBF3E4));
+    expect(c.bg, const Color(0xFF161412));
+    expect(c.accent, const Color(0xFFD97A4A));
+    expect(c.ink, const Color(0xFFF6F3EE));
   });
 
   test('InkTone resolves to tokens, no second palette', () {
@@ -54,8 +54,8 @@ void main() {
     expect(categoryInkPalette, DTCategoryInk.palette);
   });
 
-  test('moon-gold accent, indigo hero (Sahu style)', () {
-    expect(InkTone.light.lime, const Color(0xFFD9552C));
-    expect(InkTone.dark.lime, const Color(0xFFE9A426));
+  test('muted orange accent, soft black hero (v9.1)', () {
+    expect(InkTone.light.lime, const Color(0xFFC75B2B));
+    expect(InkTone.dark.lime, const Color(0xFFD97A4A));
   });
 }

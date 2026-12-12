@@ -100,6 +100,8 @@ void main() {
     expect(find.text('৳36,220'), findsWidgets);
     expect(find.byType(NewBadge), findsWidgets);
 
+    await tester.tap(find.byKey(const ValueKey('ai-round-button')));
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.enterText(find.byType(TextField).first, 'cha 50 rickshaw 80');
     await tester.pump(const Duration(milliseconds: 500));
     // Card visible with editable fields + Cancel, nothing saved yet.
@@ -127,6 +129,8 @@ void main() {
     final store = await seeded();
     await tester.pumpWidget(app(store));
     await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.byKey(const ValueKey('ai-round-button')));
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.enterText(find.byType(TextField).first, 'salary 20000 pelam');
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('Save income'), findsOneWidget);

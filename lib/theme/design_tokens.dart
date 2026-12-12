@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch design tokens — v9.0 Kantha Ledger (2026-12-12).
+/// Khoroch design tokens — v9.1 three-colour palette (2026-12-12).
 ///
 /// Salman asked for a real token system BEFORE building screens:
 /// "design token add kore ... Muse AI er design token niye
@@ -108,88 +108,92 @@ class DTColorTokens {
 
   static const transparent = Color(0x00000000);
 
-  /// Light: warm ivory paper, cream surfaces, warm charcoal ink,
-  /// clay accent. Calm, book-like, premium.
+  /// Light (Salman, v9.1): ONLY three colours — soft off-white
+  /// (not clear/pure white), soft black, muted professional
+  /// orange (not full/proper orange). Everything else is a
+  /// tint/shade of these three.
   static const light = DTColorTokens(
-    bg: Color(0xFFFBF3E4),
-    surface: Color(0xFFFFFBF0),
-    surfaceRaised: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFF3E7CF),
-    ink: Color(0xFF1B2A4A),
-    inkMuted: Color(0xFF5D6478),
-    inkFaint: Color(0xFF9A8F76),
-    accent: Color(0xFFD9552C),
-    onAccent: Color(0xFFFFFFFF),
-    accentSoft: Color(0xFFFBE3D3),
-    hero: Color(0xFF1B2A4A),
-    onHero: Color(0xFFFBF3E4),
-    onHeroMuted: Color(0xFFC9C2AE),
-    success: Color(0xFF147A6E),
-    successSoft: Color(0xFFD6ECE6),
-    danger: Color(0xFFB3261E),
-    dangerSoft: Color(0xFFF9DEDC),
-    warning: Color(0xFF9A6B00),
-    warningSoft: Color(0xFFFCEFC7),
-    border: Color(0xFFE7DCC8),
-    borderStrong: Color(0xFFD8C6A3),
-    scrim: Color(0x661B2A4A),
+    bg: Color(0xFFF6F3EE),
+    surface: Color(0xFFFCFAF6),
+    surfaceRaised: Color(0xFFFDFBF7),
+    surfaceMuted: Color(0xFFECE7DF),
+    ink: Color(0xFF161412),
+    inkMuted: Color(0xFF5C5751),
+    inkFaint: Color(0xFF8A847C),
+    accent: Color(0xFFC75B2B),
+    onAccent: Color(0xFFF6F3EE),
+    accentSoft: Color(0xFFF3DDD0),
+    hero: Color(0xFF161412),
+    onHero: Color(0xFFF6F3EE),
+    onHeroMuted: Color(0xFFB8B1A8),
+    success: Color(0xFF161412),
+    successSoft: Color(0xFFE8E3DA),
+    danger: Color(0xFFA63E1B),
+    dangerSoft: Color(0xFFF6D9CC),
+    warning: Color(0xFFB46A32),
+    warningSoft: Color(0xFFF1E2D3),
+    border: Color(0xFFE3DDD3),
+    borderStrong: Color(0xFFCFC7B9),
+    scrim: Color(0x66161412),
   );
 
-  /// Dark: warm charcoal canvas (not blue-black), lifted warm
-  /// surfaces, cream ink, lighter clay so it stays readable.
+  /// Dark: soft-black canvas, off-white ink, lighter muted
+  /// orange so it stays readable. Same three colours only.
   static const dark = DTColorTokens(
-    bg: Color(0xFF121A2E),
-    surface: Color(0xFF1B2A4A),
-    surfaceRaised: Color(0xFF24365E),
-    surfaceMuted: Color(0xFF182540),
-    ink: Color(0xFFFBF3E4),
-    inkMuted: Color(0xFFC9C2AE),
-    inkFaint: Color(0xFF8E97B0),
-    accent: Color(0xFFE9A426),
-    onAccent: Color(0xFF2A1D00),
-    accentSoft: Color(0xFF4A3517),
-    hero: Color(0xFF0D1526),
-    onHero: Color(0xFFFBF3E4),
-    onHeroMuted: Color(0xFFB9C0D4),
-    success: Color(0xFF5FC4B2),
-    successSoft: Color(0xFF173D38),
-    danger: Color(0xFFF2B8B5),
-    dangerSoft: Color(0xFF4A2320),
-    warning: Color(0xFFE9A426),
-    warningSoft: Color(0xFF4A3517),
-    border: Color(0xFF2A3550),
-    borderStrong: Color(0xFF3D4E73),
-    scrim: Color(0x99000000),
+    bg: Color(0xFF161412),
+    surface: Color(0xFF211E1B),
+    surfaceRaised: Color(0xFF2A2622),
+    surfaceMuted: Color(0xFF1D1A17),
+    ink: Color(0xFFF6F3EE),
+    inkMuted: Color(0xFFC4BDB2),
+    inkFaint: Color(0xFF8A847C),
+    accent: Color(0xFFD97A4A),
+    onAccent: Color(0xFF161412),
+    accentSoft: Color(0xFF3D2A20),
+    hero: Color(0xFF100F0E),
+    onHero: Color(0xFFF6F3EE),
+    onHeroMuted: Color(0xFFB8B1A8),
+    success: Color(0xFFF6F3EE),
+    successSoft: Color(0xFF2E2A26),
+    danger: Color(0xFFE08A5F),
+    dangerSoft: Color(0xFF40271C),
+    warning: Color(0xFFD97A4A),
+    warningSoft: Color(0xFF3D2A20),
+    border: Color(0xFF332E29),
+    borderStrong: Color(0xFF4A443D),
+    scrim: Color(0x99161412),
   );
 }
 
 /// Category ink primitives (ARGB ints, persisted in saved data).
-/// Warm, muted, equal-prominence; no blue, never the clay CTA.
+/// Orange/black/grey scale only (v9.1 three-colour rule).
 class DTCategoryInk {
-  static const transport = 0xFF2F6F8F;
-  static const food = 0xFFD9552C;
-  static const groceries = 0xFF147A6E;
-  static const home = 0xFF7A5C8F;
-  static const mobile = 0xFF3E7CB1;
-  static const study = 0xFF5D6478;
-  static const health = 0xFFB84A6B;
-  static const gaming = 0xFF6A5ACD;
-  static const hangout = 0xFFE9A426;
-  static const salary = 0xFF147A6E;
-  static const gift = 0xFFB84A6B;
-  static const other = 0xFF8A7D63;
+  // Tints/shades of the three v9.1 colours only: orange scale,
+  // soft-black/grey scale. No teal/plum/turmeric/indigo.
+  static const transport = 0xFF3A3631;
+  static const food = 0xFFC75B2B;
+  static const groceries = 0xFF7A6A5C;
+  static const home = 0xFF8C4A2D;
+  static const mobile = 0xFF5C5751;
+  static const study = 0xFF2E2A26;
+  static const health = 0xFFD97A4A;
+  static const gaming = 0xFF161412;
+  static const hangout = 0xFFE0A173;
+  static const salary = 0xFF161412;
+  static const gift = 0xFFB46A32;
+  static const other = 0xFF8A847C;
 
   /// Handed out to AI/user-created categories, in order.
   static const palette = <int>[
     food,
     transport,
-    groceries,
     health,
-    hangout,
     study,
-    mobile,
     home,
-    gaming,
+    mobile,
+    hangout,
+    groceries,
+    gift,
     other,
   ];
 }
@@ -247,13 +251,13 @@ class DTIcon {
 class DTElevation {
   static const List<BoxShadow> none = [];
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x1A141B36), blurRadius: 18, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x1A161412), blurRadius: 18, offset: Offset(0, 6)),
   ];
   static const List<BoxShadow> raised = [
-    BoxShadow(color: Color(0x24141B36), blurRadius: 28, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x24161412), blurRadius: 28, offset: Offset(0, 12)),
   ];
   static const List<BoxShadow> hero = [
-    BoxShadow(color: Color(0x38141B36), blurRadius: 36, offset: Offset(0, 16)),
+    BoxShadow(color: Color(0x38161412), blurRadius: 36, offset: Offset(0, 16)),
   ];
 }
 
@@ -329,13 +333,18 @@ class DTFontSize {
 /// Typography tokens: elegant serif display (Fraunces) for
 /// headlines/hero words, clean sans (Inter) for body, tabular
 /// figures for every amount so columns align perfectly.
-TextStyle _fb(TextStyle s) => s.copyWith(fontFamilyFallback: DTTypography.banglaFallback);
+TextStyle _fb(TextStyle s) =>
+    s.copyWith(fontFamilyFallback: DTTypography.banglaFallback);
 
 class DTTypography {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
-  static const List<String> banglaFallback = ['Hind Siliguri', 'Noto Sans Bengali'];
+  static const List<String> banglaFallback = [
+    'Hind Siliguri',
+    'Noto Sans Bengali'
+  ];
 
-  static TextStyle display(Color color, {double size = DTFontSize.displayLg}) => _fb(GoogleFonts.fraunces(
+  static TextStyle display(Color color, {double size = DTFontSize.displayLg}) =>
+      _fb(GoogleFonts.fraunces(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -344,7 +353,8 @@ class DTTypography {
         fontFeatures: tabular,
       ));
 
-  static TextStyle headline(Color color, {double size = DTFontSize.headline}) => _fb(GoogleFonts.fraunces(
+  static TextStyle headline(Color color, {double size = DTFontSize.headline}) =>
+      _fb(GoogleFonts.fraunces(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -352,7 +362,8 @@ class DTTypography {
         height: 1.08,
       ));
 
-  static TextStyle title(Color color, {double size = DTFontSize.title}) => _fb(GoogleFonts.inter(
+  static TextStyle title(Color color, {double size = DTFontSize.title}) =>
+      _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
@@ -361,7 +372,8 @@ class DTTypography {
         fontFeatures: tabular,
       ));
 
-  static TextStyle body(Color color, {double size = DTFontSize.body}) => _fb(GoogleFonts.inter(
+  static TextStyle body(Color color, {double size = DTFontSize.body}) =>
+      _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w400,
@@ -369,7 +381,8 @@ class DTTypography {
         fontFeatures: tabular,
       ));
 
-  static TextStyle bodyStrong(Color color, {double size = DTFontSize.body}) => _fb(GoogleFonts.inter(
+  static TextStyle bodyStrong(Color color, {double size = DTFontSize.body}) =>
+      _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -377,7 +390,8 @@ class DTTypography {
         fontFeatures: tabular,
       ));
 
-  static TextStyle label(Color color, {double size = DTFontSize.label}) => _fb(GoogleFonts.inter(
+  static TextStyle label(Color color, {double size = DTFontSize.label}) =>
+      _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -396,7 +410,8 @@ class DTTypography {
       ));
 
   /// Money: sans, tabular, tight tracking — amounts align.
-  static TextStyle amount(Color color, {double size = DTFontSize.titleSm}) => _fb(GoogleFonts.inter(
+  static TextStyle amount(Color color, {double size = DTFontSize.titleSm}) =>
+      _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
@@ -406,7 +421,8 @@ class DTTypography {
       ));
 
   static TextStyle amountLarge(Color color,
-          {double size = DTFontSize.displayLg}) => _fb(GoogleFonts.inter(
+          {double size = DTFontSize.displayLg}) =>
+      _fb(GoogleFonts.inter(
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
@@ -432,12 +448,13 @@ class DesignTokens {
 /// Short alias used across pages.
 typedef DT = DesignTokens;
 
-/// Kantha Ledger extras: stitch + turmeric/plum roles.
+/// Geometric stitch extras, recoloured into the v9.1
+/// three-colour family (muted orange / soft black / off-white).
 class DTKantha {
-  static const turmeric = Color(0xFFE9A426);
-  static const plum = Color(0xFF7A5C8F);
-  static const terracotta = Color(0xFFD9552C);
-  static const teal = Color(0xFF147A6E);
+  static const turmeric = Color(0xFFD97A4A);
+  static const plum = Color(0xFF5C5751);
+  static const terracotta = Color(0xFFC75B2B);
+  static const teal = Color(0xFF161412);
   static const stitchGap = 9.0;
   static const stitchDash = 5.0;
   static const latticeStep = 44.0;

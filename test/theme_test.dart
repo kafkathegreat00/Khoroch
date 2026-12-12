@@ -9,26 +9,26 @@ import 'package:khoroch/widgets/kit.dart';
 /// Khoroch v7.2 design tokens: mist lilac, indigo night, moon gold
 /// accent (Claude-AI-inspired, via design_tokens.dart).
 void main() {
-  test('light palette is mist + indigo + moon gold', () {
+  test('light palette is off-white + soft black + muted orange', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFFBF3E4));
-    expect(ink.surface, const Color(0xFFFFFBF0));
-    expect(ink.text, const Color(0xFF1B2A4A));
-    expect(ink.forest, const Color(0xFF1B2A4A)); // indigo night hero
-    expect(ink.lime, const Color(0xFFD9552C)); // moon-gold accent
-    expect(ink.onLime, const Color(0xFFFFFFFF)); // dark ink on moon gold
+    expect(ink.bg, const Color(0xFFF6F3EE));
+    expect(ink.surface, const Color(0xFFFCFAF6));
+    expect(ink.text, const Color(0xFF161412));
+    expect(ink.forest, const Color(0xFF161412)); // soft black hero
+    expect(ink.lime, const Color(0xFFC75B2B)); // muted orange accent
+    expect(ink.onLime, const Color(0xFFF6F3EE)); // off-white on muted orange
   });
 
-  test('dark palette is indigo night with moon-gold primary', () {
+  test('dark palette is soft black with muted-orange primary', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF121A2E));
+    expect(ink.bg, const Color(0xFF161412));
     expect(ink.primary, ink.lime);
-    expect(ink.onPrimary, const Color(0xFF2A1D00));
+    expect(ink.onPrimary, const Color(0xFF161412));
   });
 
-  test('moon-gold accent, indigo hero (Sahu style)', () {
-    expect(InkTone.light.lime, const Color(0xFFD9552C));
-    expect(InkTone.dark.lime, const Color(0xFFE9A426));
+  test('muted orange accent, soft black hero (v9.1)', () {
+    expect(InkTone.light.lime, const Color(0xFFC75B2B));
+    expect(InkTone.dark.lime, const Color(0xFFD97A4A));
   });
 
   test('category icons are Material, distinct for main categories', () {
