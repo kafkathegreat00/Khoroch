@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,14 +40,10 @@ jobs:
           import pathlib
           p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
+          # v5.0: voice removed — no mic permission, no speech
+          # recogniser query. Internet only (Groq chat for typed AI).
           perms = (
-              '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
               '    <uses-permission android:name="android.permission.INTERNET"/>\n'
-              '    <queries>\n'
-              '        <intent>\n'
-              '            <action android:name="android.speech.RecognitionService" />\n'
-              '        </intent>\n'
-              '    </queries>\n'
           )
           if 'RECORD_AUDIO' not in s:
               s = s.replace('<application', perms + '    <application', 1)
@@ -81,4 +80,13 @@ jobs:
         with:
           name: khoroch-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
+
+      # Direct APK download (no zip): publish Khoroch.apk as a
+      # GitHub Release asset. Salman taps the .apk link and installs.
+      - name: Publish direct APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk Khoroch.apk
+          tag="apk-${{ github.run_number }}"
+          gh release create "$tag" Khoroch.apk --title "Khoroch APK $tag" --notes "Direct APK download. Tap Khoroch.apk to install." || gh release upload "$tag" Khoroch.apk --clobber
