@@ -70,17 +70,18 @@ void main() {
     }
     expect(find.text('Settings'), findsNothing);
 
-    // Floating pair side by side: smaller AI (46) + Settings gear.
-    expect(find.byKey(const ValueKey('plus-add-button')), findsNothing);
+    // Floating pair side by side: smaller AI (46) + plus (v10.2.1).
+    expect(
+        find.byKey(const ValueKey('settings-floating-button')), findsNothing);
     final aiSize =
         tester.getSize(find.byKey(const ValueKey('ai-round-button')));
     expect(aiSize.width, 46);
-    final gear = find.byKey(const ValueKey('settings-floating-button'));
+    final gear = find.byKey(const ValueKey('plus-floating-button'));
     expect(gear, findsOneWidget);
     final gearX = tester.getTopLeft(gear).dx;
     final aiX =
         tester.getTopLeft(find.byKey(const ValueKey('ai-round-button'))).dx;
-    expect(gearX, lessThan(aiX)); // pashapashi, gear left of AI
+    expect(gearX, lessThan(aiX)); // pashapashi, plus left of AI
 
     // NEW label: tap removes it, persistently.
     final badge = find.byKey(const ValueKey('new-badge-home-hero'));
@@ -95,8 +96,14 @@ void main() {
     await SeenNew.instance.load();
     expect(SeenNew.instance.isSeen('home-hero'), isTrue);
 
-    // Settings gear opens Settings.
+    // Plus opens manual add; avatar opens Settings (v10.2.1).
     await tester.tap(gear);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(SettingsPage), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('profile-avatar-settings')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(SettingsPage), findsOneWidget);

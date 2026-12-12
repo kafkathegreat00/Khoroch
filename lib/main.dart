@@ -92,14 +92,23 @@ class _SplashGateState extends State<_SplashGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      _backgroundedAt = DateTime.now();
-    } else if (state == AppLifecycleState.resumed &&
-        widget.store.pinSet &&
-        _backgroundedAt != null &&
-        DateTime.now().difference(_backgroundedAt!) >
-            const Duration(seconds: 20)) {
-      setState(() => _unlocked = false);
+    // PIN behaviour (Salman v10.2.1): lock on app open; while
+    // using the app it stays unlocked; going to background
+    // re-locks after the chosen timeout (immediately / 1 min
+    // default / 5 min).
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _backgroundedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final at = _backgroundedAt;
+      _backgroundedAt = null;
+      if (widget.store.pinSet && at != null && _unlocked) {
+        final away = DateTime.now().difference(at);
+        final limit = Duration(minutes: widget.store.lockTimeoutMinutes);
+        if (widget.store.lockTimeoutMinutes == 0 || away >= limit) {
+          setState(() => _unlocked = false);
+        }
+      }
     }
   }
 

@@ -25,6 +25,10 @@ class Store extends ChangeNotifier {
   static const _onboardedKey = 'onboarded_v6_landing';
   static const _pinHashKey = 'app_pin_hash';
   static const _pinSaltKey = 'app_pin_salt';
+  static const _lockTimeoutKey = 'lock_timeout_minutes';
+  static const _secQuestionKey = 'security_question';
+  static const _secAnswerHashKey = 'security_answer_hash';
+  static const _secAnswerSaltKey = 'security_answer_salt';
 
   List<Expense> expenses = [];
   List<Debt> debts = [];
@@ -42,6 +46,16 @@ class Store extends ChangeNotifier {
   String _pinHash = '';
   String _pinSalt = '';
   bool get pinSet => _pinHash.isNotEmpty;
+
+  /// Minutes in background before re-locking: 0 = immediately,
+  /// 1 (default), or 5. Unlocking once stays unlocked while
+  /// the app is in use.
+  int lockTimeoutMinutes = 1;
+  String securityQuestion = '';
+  String _secAnswerHash = '';
+  String _secAnswerSalt = '';
+  bool get hasSecurityQuestion =>
+      securityQuestion.isNotEmpty && _secAnswerHash.isNotEmpty;
   bool loaded = false;
 
   Future<void> load() async {
@@ -112,6 +126,10 @@ class Store extends ChangeNotifier {
     onboarded = prefs.getBool(_onboardedKey) ?? false;
     _pinHash = prefs.getString(_pinHashKey) ?? '';
     _pinSalt = prefs.getString(_pinSaltKey) ?? '';
+    lockTimeoutMinutes = prefs.getInt(_lockTimeoutKey) ?? 1;
+    securityQuestion = prefs.getString(_secQuestionKey) ?? '';
+    _secAnswerHash = prefs.getString(_secAnswerHashKey) ?? '';
+    _secAnswerSalt = prefs.getString(_secAnswerSaltKey) ?? '';
     themeMode = switch (prefs.getString(_themeKey)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -400,13 +418,47 @@ class Store extends ChangeNotifier {
   Future<void> removePin() async {
     _pinHash = '';
     _pinSalt = '';
+    securityQuestion = '';
+    _secAnswerHash = '';
+    _secAnswerSalt = '';
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_pinHashKey);
     await prefs.remove(_pinSaltKey);
+    await prefs.remove(_secQuestionKey);
+    await prefs.remove(_secAnswerHashKey);
+    await prefs.remove(_secAnswerSaltKey);
     notifyListeners();
   }
 
   bool verifyPin(String pin) => pinSet && _hashPin(pin, _pinSalt) == _pinHash;
+
+  Future<void> setLockTimeoutMinutes(int minutes) async {
+    lockTimeoutMinutes = minutes;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_lockTimeoutKey, minutes);
+    notifyListeners();
+  }
+
+  static String normalizeAnswer(String a) =>
+      a.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Security question for forgot-PIN recovery. The answer is
+  /// stored hashed with a salt, never plain; checking is
+  /// case-insensitive and ignores extra spaces.
+  Future<void> setSecurityQuestion(String question, String answer) async {
+    securityQuestion = question.trim();
+    _secAnswerSalt = DateTime.now().microsecondsSinceEpoch.toString();
+    _secAnswerHash = _hashPin(normalizeAnswer(answer), _secAnswerSalt);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_secQuestionKey, securityQuestion);
+    await prefs.setString(_secAnswerHashKey, _secAnswerHash);
+    await prefs.setString(_secAnswerSaltKey, _secAnswerSalt);
+    notifyListeners();
+  }
+
+  bool verifySecurityAnswer(String answer) =>
+      hasSecurityQuestion &&
+      _hashPin(normalizeAnswer(answer), _secAnswerSalt) == _secAnswerHash;
 
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode = mode;

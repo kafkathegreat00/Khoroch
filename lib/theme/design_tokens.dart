@@ -238,7 +238,8 @@ class DTSpacing {
   static const double huge = 48;
 
   /// Screen side margin.
-  static const double margin = 28; // v10.2: generous side spacing, modern
+  static const double margin =
+      22; // v10.2.1: side spacing eased back (28 was too much)
 
   /// Gap between sibling cards/rows.
   static const double gutter = 12;

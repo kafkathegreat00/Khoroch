@@ -181,9 +181,9 @@ class _DebtsPageState extends State<DebtsPage> {
                   margin:
                       const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, 0),
                   padding: const EdgeInsets.all(K.s24),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: ink.forest,
-                    borderRadius: BorderRadius.circular(K.r32),
+                    shape: const AngledBoxShape(radius: 28, slant: 16),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,9 +258,9 @@ class _DebtsPageState extends State<DebtsPage> {
                         margin: const EdgeInsets.fromLTRB(
                             K.margin, K.s16, K.margin, 0),
                         padding: const EdgeInsets.all(K.s20),
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: ink.surface,
-                          borderRadius: BorderRadius.circular(K.r24),
+                          shape: const AngledBoxShape(radius: 24),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,9 +384,9 @@ class _DebtsPageState extends State<DebtsPage> {
                   margin: const EdgeInsets.symmetric(horizontal: K.margin),
                   padding: const EdgeInsets.symmetric(
                       horizontal: K.s16, vertical: K.s8),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: ink.surface,
-                    borderRadius: BorderRadius.circular(K.r24),
+                    shape: const AngledBoxShape(radius: 24),
                   ),
                   child: Column(
                     children: [
@@ -433,9 +433,9 @@ class _DebtsPageState extends State<DebtsPage> {
     return Container(
       margin: const EdgeInsets.fromLTRB(K.margin, 0, K.margin, K.s12),
       padding: const EdgeInsets.all(K.s20),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ink.surface,
-        borderRadius: BorderRadius.circular(K.r24),
+        shape: const AngledBoxShape(radius: 24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

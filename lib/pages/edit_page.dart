@@ -380,10 +380,10 @@ class _EditPageState extends State<EditPage> {
                     onTap: _pickDate,
                     child: Container(
                       padding: const EdgeInsets.all(K.s16),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: ink.surface,
-                        borderRadius: BorderRadius.circular(K.r16),
-                        boxShadow: DTElevation.card,
+                        shape: const AngledBoxShape(radius: 16, slant: 10),
+                        shadows: DTElevation.card,
                       ),
                       child: Row(
                         children: [
@@ -410,10 +410,10 @@ class _EditPageState extends State<EditPage> {
                     },
                     child: Container(
                       padding: const EdgeInsets.all(K.s16),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: ink.surface,
-                        borderRadius: BorderRadius.circular(K.r16),
-                        boxShadow: DTElevation.card,
+                        shape: const AngledBoxShape(radius: 16, slant: 10),
+                        shadows: DTElevation.card,
                       ),
                       child: Row(
                         children: [

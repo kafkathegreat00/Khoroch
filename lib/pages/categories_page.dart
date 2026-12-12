@@ -149,10 +149,10 @@ class _CategoryTile extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: K.s12),
         padding: const EdgeInsets.all(K.s16),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ink.surface,
-          borderRadius: BorderRadius.circular(K.r24),
-          boxShadow: DTElevation.card,
+          shape: const AngledBoxShape(radius: 24),
+          shadows: DTElevation.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,9 +251,9 @@ class CategoryDetailPage extends StatelessWidget {
                   FadeUp(
                     child: Container(
                       padding: const EdgeInsets.all(K.s20),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: ink.forest,
-                        borderRadius: BorderRadius.circular(K.r24),
+                        shape: const AngledBoxShape(radius: 24),
                       ),
                       child: Row(
                         children: [
@@ -303,9 +303,9 @@ class CategoryDetailPage extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: K.s16, vertical: K.s8),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: ink.surface,
-                        borderRadius: BorderRadius.circular(K.r24),
+                        shape: const AngledBoxShape(radius: 24),
                       ),
                       child: Column(
                         children: [

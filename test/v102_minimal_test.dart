@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:khoroch/theme/tokens.dart';
 
 /// v10.2: NO blue/navy anywhere, espresso + orange + cream +
-/// white, generous 28 side margin, smooth spring tokens.
+/// white, 22 side margin, smooth spring tokens.
 void main() {
   test('palette has no blue hue', () {
     for (final c in [DTColorTokens.light, DTColorTokens.dark]) {
@@ -33,7 +33,7 @@ void main() {
     }
     expect(DTColorTokens.light.hero, const Color(0xFF2A1D16)); // espresso
     expect(DTBrand.espresso, const Color(0xFF2A1D16));
-    expect(DTSpacing.margin, 28);
+    expect(DTSpacing.margin, 22);
   });
 
   test('no navy/blue hex left in lib or widget xml', () {

@@ -50,12 +50,12 @@ void main() {
           KIconKind.debts,
           KIconKind.insights,
           KIconKind.categories,
-          KIconKind.settings,
+          KIconKind.plus,
           KIconKind.ai,
         ]));
 
     // Floating pair: 46px, no box shadow anywhere on them or nav.
-    for (final key in ['ai-round-button', 'settings-floating-button']) {
+    for (final key in ['ai-round-button', 'plus-floating-button']) {
       final w = find.byKey(ValueKey(key));
       expect(tester.getSize(w).width, 46, reason: key);
       final container = tester.widget<Container>(

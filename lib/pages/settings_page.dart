@@ -59,6 +59,47 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// Pencil on the profile pic: change or remove the photo.
+  Future<void> _editProfilePic() async {
+    if (store.profilePicBase64.isEmpty) {
+      await _pickProfilePic();
+      return;
+    }
+    final ink = InkTone.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: ink.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(DTRadius.xl)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(K.margin, K.s20, K.margin, K.s20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Profile picture',
+                  style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: DTSpacing.lg),
+              _rowButton(context, Icons.photo_camera_outlined, 'Change photo',
+                  () => Navigator.of(context).pop('change')),
+              const SizedBox(height: DTSpacing.sm),
+              _rowButton(context, Icons.delete_outline, 'Remove photo',
+                  () => Navigator.of(context).pop('remove')),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choice == 'change') {
+      await _pickProfilePic();
+    } else if (choice == 'remove') {
+      await store.setProfilePic('');
+      _snack('Profile pic removed');
+    }
+  }
+
   void _snack(String message) {
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
@@ -85,70 +126,284 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
+  /// Set/change PIN. Changing needs the current PIN first.
+  /// First-time setup also sets the security question used
+  /// for forgot-PIN recovery.
   Future<void> _pinDialog(BuildContext context) async {
+    final current = TextEditingController();
     final pin = TextEditingController();
     final confirm = TextEditingController();
+    final question = TextEditingController(text: store.securityQuestion);
+    final answer = TextEditingController();
     final ink = InkTone.of(context);
+    final needQuestion = !store.hasSecurityQuestion;
+    String? error;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(store.pinSet ? 'Change PIN' : 'Set PIN'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('New 4-digit PIN',
-                style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: DTSpacing.sm),
-            TextField(
-              controller: pin,
-              keyboardType: TextInputType.number,
-              obscureText: true,
-              maxLength: 4,
-              autofocus: true,
-              decoration: const InputDecoration(hintText: '••••'),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text(store.pinSet ? 'Change PIN' : 'Set PIN'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (store.pinSet) ...[
+                  Text('Current PIN',
+                      style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: DTSpacing.sm),
+                  TextField(
+                    controller: current,
+                    keyboardType: TextInputType.number,
+                    obscureText: true,
+                    maxLength: 4,
+                    autofocus: true,
+                    decoration: const InputDecoration(hintText: '••••'),
+                  ),
+                  const SizedBox(height: DTSpacing.xl),
+                ],
+                Text('New 4-digit PIN',
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: DTSpacing.sm),
+                TextField(
+                  controller: pin,
+                  keyboardType: TextInputType.number,
+                  obscureText: true,
+                  maxLength: 4,
+                  autofocus: !store.pinSet,
+                  decoration: const InputDecoration(hintText: '••••'),
+                ),
+                const SizedBox(height: DTSpacing.xl),
+                Text('Confirm PIN',
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: DTSpacing.sm),
+                TextField(
+                  controller: confirm,
+                  keyboardType: TextInputType.number,
+                  obscureText: true,
+                  maxLength: 4,
+                  decoration: const InputDecoration(hintText: '••••'),
+                ),
+                if (needQuestion) ...[
+                  const SizedBox(height: DTSpacing.xl),
+                  Text('Security question (for forgot PIN)',
+                      style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: DTSpacing.sm),
+                  TextField(
+                    controller: question,
+                    decoration: const InputDecoration(
+                        hintText: 'e.g. My first school name?'),
+                  ),
+                  const SizedBox(height: DTSpacing.xl),
+                  Text('Answer', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: DTSpacing.sm),
+                  TextField(
+                    controller: answer,
+                    decoration: const InputDecoration(
+                        hintText: 'Only you should know this'),
+                  ),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: DTSpacing.md),
+                  Text(error!,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: ink.danger)),
+                ],
+              ],
             ),
-            const SizedBox(height: DTSpacing.xl),
-            Text('Confirm PIN', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: DTSpacing.sm),
-            TextField(
-              controller: confirm,
-              keyboardType: TextInputType.number,
-              obscureText: true,
-              maxLength: 4,
-              decoration: const InputDecoration(hintText: '••••'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ink.lime,
+                foregroundColor: ink.onLime,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+              ),
+              onPressed: () {
+                String? e;
+                if (store.pinSet && !store.verifyPin(current.text)) {
+                  e = 'Current PIN is wrong.';
+                } else if (pin.text.length != 4 ||
+                    int.tryParse(pin.text) == null) {
+                  e = 'PIN must be 4 digits.';
+                } else if (pin.text != confirm.text) {
+                  e = 'PINs do not match.';
+                } else if (needQuestion &&
+                    (question.text.trim().isEmpty ||
+                        answer.text.trim().isEmpty)) {
+                  e = 'Add a security question and answer.';
+                }
+                if (e != null) {
+                  setLocal(() => error = e);
+                } else {
+                  Navigator.of(context).pop(true);
+                }
+              },
+              child: const Text('Save PIN'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: ink.lime,
-              foregroundColor: ink.onLime,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DTRadius.pill)),
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save PIN'),
-          ),
-        ],
       ),
     );
     if (ok != true) return;
-    if (pin.text.length != 4 || int.tryParse(pin.text) == null) {
-      _snack('PIN must be 4 digits');
-      return;
-    }
-    if (pin.text != confirm.text) {
-      _snack('PINs do not match — try again');
-      return;
-    }
     await store.setPin(pin.text);
-    _snack('PIN set — the app will lock on next open');
+    if (needQuestion) {
+      await store.setSecurityQuestion(question.text, answer.text);
+    }
+    _snack('PIN saved — it locks when you open the app.');
+  }
+
+  /// Ask for the current PIN; returns true when correct.
+  Future<bool> _confirmCurrentPin(String title) async {
+    final current = TextEditingController();
+    final ink = InkTone.of(context);
+    String? error;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Enter your current PIN to continue.',
+                  style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: DTSpacing.md),
+              TextField(
+                controller: current,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 4,
+                autofocus: true,
+                decoration: const InputDecoration(hintText: '••••'),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: DTSpacing.md),
+                Text(error!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: ink.danger)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ink.lime,
+                foregroundColor: ink.onLime,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+              ),
+              onPressed: () {
+                if (store.verifyPin(current.text)) {
+                  Navigator.of(context).pop(true);
+                } else {
+                  setLocal(() => error = 'Wrong PIN.');
+                }
+              },
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _removePin() async {
+    if (!await _confirmCurrentPin('Remove PIN')) return;
+    await store.removePin();
+    _snack('PIN removed — the app will not lock.');
+  }
+
+  Future<void> _changeSecurityQuestion() async {
+    if (!await _confirmCurrentPin('Security question')) return;
+    if (!mounted) return;
+    final question = TextEditingController(text: store.securityQuestion);
+    final answer = TextEditingController();
+    final ink = InkTone.of(context);
+    String? error;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Security question'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Used on the lock screen if you forget your PIN.',
+                  style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: DTSpacing.md),
+              Text('Question', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: DTSpacing.sm),
+              TextField(
+                controller: question,
+                autofocus: true,
+                decoration: const InputDecoration(
+                    hintText: 'e.g. My first school name?'),
+              ),
+              const SizedBox(height: DTSpacing.xl),
+              Text('Answer', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: DTSpacing.sm),
+              TextField(
+                controller: answer,
+                decoration: const InputDecoration(
+                    hintText: 'Only you should know this'),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: DTSpacing.md),
+                Text(error!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: ink.danger)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ink.lime,
+                foregroundColor: ink.onLime,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+              ),
+              onPressed: () {
+                if (question.text.trim().isEmpty ||
+                    answer.text.trim().isEmpty) {
+                  setLocal(() => error = 'Add a security question and answer.');
+                } else {
+                  Navigator.of(context).pop(true);
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      await store.setSecurityQuestion(question.text, answer.text);
+      _snack('Security question saved.');
+    }
   }
 
   @override
@@ -170,36 +425,41 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: DTSpacing.xl),
                   Row(
                     children: [
-                      ProfileAvatar(
-                          base64: store.profilePicBase64,
-                          name: store.userName,
-                          size: 64),
+                      // Profile pic with a small pencil overlay
+                      // (Salman v10.2.1): no edit buttons around
+                      // it — tap the pencil to change/remove.
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ProfileAvatar(
+                              base64: store.profilePicBase64,
+                              name: store.userName,
+                              size: 72),
+                          Positioned(
+                            right: -6,
+                            bottom: -6,
+                            child: PressScale(
+                              onTap: _editProfilePic,
+                              child: Container(
+                                key: const ValueKey('profile-pencil'),
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: ink.lime,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: AppIcon(Icons.edit,
+                                    size: 15, color: ink.onLime),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(width: K.s16),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _rowButton(
-                              context,
-                              Icons.photo_camera_outlined,
-                              store.profilePicBase64.isEmpty
-                                  ? 'Upload profile pic'
-                                  : 'Change profile pic',
-                              _pickProfilePic,
-                            ),
-                            if (store.profilePicBase64.isNotEmpty) ...[
-                              const SizedBox(height: DTSpacing.sm),
-                              _rowButton(
-                                context,
-                                Icons.delete_outline,
-                                'Remove pic',
-                                () async {
-                                  await store.setProfilePic('');
-                                  _snack('Profile pic removed');
-                                },
-                              ),
-                            ],
-                          ],
+                        child: Text(
+                          store.userName.isEmpty ? 'Salman' : store.userName,
+                          style: theme.textTheme.titleLarge,
                         ),
                       ),
                     ],
@@ -377,10 +637,28 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: DTSpacing.sm),
                   Text(
                     store.pinSet
-                        ? 'PIN is set. Opening the app needs your PIN.'
-                        : 'Set a 4-digit PIN to lock the app.',
+                        ? 'PIN is on. It locks when you open the app, '
+                            'and again after the app stays in the '
+                            'background for the time below. While you '
+                            'are using the app, it stays unlocked.'
+                        : 'Set a 4-digit PIN. It will lock when you '
+                            'open the app, and again after the app '
+                            'stays in the background for the time below.',
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: ink.textMuted),
+                  ),
+                  const SizedBox(height: DTSpacing.xl),
+                  Text('Lock again after background',
+                      style: theme.textTheme.labelLarge),
+                  const SizedBox(height: DTSpacing.sm),
+                  Segmented<int>(
+                    options: const [
+                      (value: 0, label: 'Immediately'),
+                      (value: 1, label: '1 minute'),
+                      (value: 5, label: '5 minutes'),
+                    ],
+                    selected: store.lockTimeoutMinutes,
+                    onChanged: (m) => store.setLockTimeoutMinutes(m),
                   ),
                   const SizedBox(height: DTSpacing.xl),
                   _rowButton(
@@ -393,12 +671,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: DTSpacing.md),
                     _rowButton(
                       context,
+                      Icons.help_outline,
+                      store.hasSecurityQuestion
+                          ? 'Change security question'
+                          : 'Set security question',
+                      _changeSecurityQuestion,
+                    ),
+                    const SizedBox(height: DTSpacing.md),
+                    _rowButton(
+                      context,
                       Icons.lock_open_outlined,
                       'Remove PIN',
-                      () async {
-                        await store.removePin();
-                        _snack('PIN removed');
-                      },
+                      _removePin,
                     ),
                   ],
                 ],
@@ -448,10 +732,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 key: const ValueKey('credit-card'),
                 margin: const EdgeInsets.fromLTRB(K.margin, K.s24, K.margin, 0),
                 padding: const EdgeInsets.all(K.s24),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: ink.forest,
-                  borderRadius: BorderRadius.circular(K.r32),
-                  boxShadow: DTElevation.hero,
+                  shape: const AngledBoxShape(radius: 28, slant: 16),
+                  shadows: DTElevation.hero,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,7 +748,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             style: theme.textTheme.headlineSmall
                                 ?.copyWith(color: ink.onForest)),
                         const Spacer(),
-                        Text('v10.2',
+                        Text('v10.2.1',
                             style: theme.textTheme.labelLarge
                                 ?.copyWith(color: ink.lime)),
                       ],
@@ -505,10 +789,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Container(
       margin: const EdgeInsets.fromLTRB(K.margin, K.s16, K.margin, 0),
       padding: const EdgeInsets.all(K.s20),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ink.surface,
-        borderRadius: BorderRadius.circular(K.r24),
-        boxShadow: DTElevation.card,
+        shape: const AngledBoxShape(radius: 24),
+        shadows: DTElevation.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,9 +813,9 @@ class _SettingsPageState extends State<SettingsPage> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(K.s16),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ink.surface2,
-          borderRadius: BorderRadius.circular(DTRadius.lg),
+          shape: const AngledBoxShape(radius: 20),
         ),
         child: Row(
           children: [

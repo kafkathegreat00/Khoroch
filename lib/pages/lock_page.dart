@@ -1,10 +1,13 @@
 // ignore_for_file: type=lint, deprecated_member_use
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/kit.dart';
 import '../widgets/motion.dart';
 import 'dart:math' as _math;
 
@@ -23,16 +26,148 @@ class _LockPageState extends State<LockPage>
     with SingleTickerProviderStateMixin {
   String _pin = '';
   String? _error;
+  int _wrong = 0;
+  int _cooldown = 0; // seconds left after 5 wrong tries
+  Timer? _cooldownTimer;
   late final AnimationController _shake =
       AnimationController(vsync: this, duration: DTMotion.entrance);
 
   @override
   void dispose() {
     _shake.dispose();
+    _cooldownTimer?.cancel();
     super.dispose();
   }
 
+  void _startCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _cooldown = 30);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      setState(() => _cooldown--);
+      if (_cooldown <= 0) {
+        t.cancel();
+        setState(() {
+          _wrong = 0;
+          _error = null;
+        });
+      }
+    });
+  }
+
+  /// Forgot PIN: answer the security question, then set a
+  /// new PIN and unlock.
+  Future<void> _forgotPin() async {
+    final store = widget.store;
+    final ink = InkTone.of(context);
+    if (!store.hasSecurityQuestion) {
+      setState(() => _error =
+          'No security question set — set one in Settings after unlocking.');
+      return;
+    }
+    final answer = TextEditingController();
+    final newPin = TextEditingController();
+    final confirm = TextEditingController();
+    var stage = 0; // 0 = answer, 1 = new PIN
+    String? dialogError;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text(stage == 0 ? 'Forgot PIN?' : 'Set a new PIN'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (stage == 0) ...[
+                Text(store.securityQuestion,
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: DTSpacing.sm),
+                TextField(
+                  controller: answer,
+                  autofocus: true,
+                  decoration: const InputDecoration(hintText: 'Your answer'),
+                ),
+              ] else ...[
+                Text('New 4-digit PIN',
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: DTSpacing.sm),
+                TextField(
+                  controller: newPin,
+                  keyboardType: TextInputType.number,
+                  obscureText: true,
+                  maxLength: 4,
+                  autofocus: true,
+                  decoration: const InputDecoration(hintText: '••••'),
+                ),
+                const SizedBox(height: DTSpacing.xl),
+                Text('Confirm PIN',
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: DTSpacing.sm),
+                TextField(
+                  controller: confirm,
+                  keyboardType: TextInputType.number,
+                  obscureText: true,
+                  maxLength: 4,
+                  decoration: const InputDecoration(hintText: '••••'),
+                ),
+              ],
+              if (dialogError != null) ...[
+                const SizedBox(height: DTSpacing.md),
+                Text(dialogError!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: ink.danger)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ink.lime,
+                foregroundColor: ink.onLime,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+              ),
+              onPressed: () {
+                if (stage == 0) {
+                  if (store.verifySecurityAnswer(answer.text)) {
+                    setLocal(() {
+                      stage = 1;
+                      dialogError = null;
+                    });
+                  } else {
+                    setLocal(() => dialogError =
+                        'Wrong answer — check spelling and try again.');
+                  }
+                } else if (newPin.text.length != 4 ||
+                    int.tryParse(newPin.text) == null) {
+                  setLocal(() => dialogError = 'PIN must be 4 digits.');
+                } else if (newPin.text != confirm.text) {
+                  setLocal(() => dialogError = 'PINs do not match.');
+                } else {
+                  Navigator.of(context).pop(true);
+                }
+              },
+              child: Text(stage == 0 ? 'Check answer' : 'Save new PIN'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      await store.setPin(newPin.text);
+      if (mounted) widget.onUnlocked();
+    }
+  }
+
   void _digit(String d) {
+    if (_cooldown > 0) return;
     if (_pin.length >= 4) return;
     HapticFeedback.selectionClick();
     setState(() {
@@ -46,10 +181,14 @@ class _LockPageState extends State<LockPage>
       } else {
         HapticFeedback.heavyImpact();
         _shake.forward(from: 0);
+        _wrong++;
         setState(() {
           _pin = '';
-          _error = 'Wrong PIN — try again';
+          _error = _wrong >= 5
+              ? 'Too many wrong tries — wait 30 seconds.'
+              : 'Wrong PIN — ${5 - _wrong} tries left.';
         });
+        if (_wrong >= 5) _startCooldown();
       }
     }
   }
@@ -64,14 +203,14 @@ class _LockPageState extends State<LockPage>
           padding: const EdgeInsets.symmetric(horizontal: K.margin),
           child: Column(
             children: [
-              const Spacer(flex: 2),
+              const Spacer(),
               ScaleIn(
                 child: Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
+                  width: 64,
+                  height: 64,
+                  decoration: ShapeDecoration(
                     color: ink.forest,
-                    borderRadius: BorderRadius.circular(DTRadius.lg),
+                    shape: const AngledBoxShape(radius: 20),
                   ),
                   child: AppIcon(Icons.lock_outline, size: 36, color: ink.lime),
                 ),
@@ -79,7 +218,10 @@ class _LockPageState extends State<LockPage>
               const SizedBox(height: K.s20),
               Text('Khoroch locked', style: theme.textTheme.headlineLarge),
               const SizedBox(height: DTSpacing.xs),
-              Text('Enter PIN to unlock',
+              Text(
+                  _cooldown > 0
+                      ? 'Locked for $_cooldown seconds — too many wrong tries.'
+                      : 'Enter PIN to unlock',
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: ink.textMuted)),
               const SizedBox(height: K.s24),
@@ -158,6 +300,18 @@ class _LockPageState extends State<LockPage>
                 ),
               ),
               const Spacer(),
+              PressScale(
+                key: const ValueKey('forgot-pin'),
+                onTap: _forgotPin,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: K.s16, vertical: K.s8),
+                  child: Text('Forgot PIN?',
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(color: ink.lime)),
+                ),
+              ),
+              const SizedBox(height: K.s8),
               Text('by Naimur Rahman', style: theme.textTheme.labelMedium),
               const SizedBox(height: K.s16),
             ],
@@ -176,13 +330,15 @@ class _LockPageState extends State<LockPage>
         onTap: () => _digit(d),
         child: Container(
           height: 64,
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ink.surface,
-            borderRadius: BorderRadius.circular(DTRadius.lg),
-            boxShadow: DTElevation.card,
+            shape: const AngledBoxShape(radius: 20),
+            shadows: DTElevation.card,
           ),
           alignment: Alignment.center,
-          child: Text(d, style: theme.textTheme.headlineMedium),
+          child: Text(d,
+              style: theme.textTheme.headlineMedium
+                  ?.copyWith(color: _cooldown > 0 ? ink.textMuted : null)),
         ),
       ),
     );

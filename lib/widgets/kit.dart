@@ -132,6 +132,47 @@ class _NewBadgeState extends State<NewBadge> {
   }
 }
 
+/// Angled aka-baka box shape (Salman v10.2.1): every square /
+/// rectangular box in the app gets the hero card treatment —
+/// bottom edge slants, left side lower, right side higher.
+/// Subtle and professional; top corners stay softly rounded.
+/// No border line, ever — shape + fill + halka shadow only.
+class AngledBoxShape extends ShapeBorder {
+  final double radius;
+  final double slant;
+  const AngledBoxShape({this.radius = 20, this.slant = 14});
+
+  Path _path(Rect rect) {
+    final r = math.min(radius, rect.height / 2);
+    final s = math.min(slant, rect.height / 3);
+    return Path()
+      ..moveTo(rect.left + r, rect.top)
+      ..lineTo(rect.right - r, rect.top)
+      ..quadraticBezierTo(rect.right, rect.top, rect.right, rect.top + r)
+      ..lineTo(rect.right, rect.bottom - s - r * 0.6)
+      ..quadraticBezierTo(rect.right, rect.bottom - s, rect.right - r,
+          rect.bottom - s + r * 0.18)
+      ..lineTo(rect.left + r, rect.bottom - r * 0.18)
+      ..quadraticBezierTo(
+          rect.left, rect.bottom, rect.left, rect.bottom - r * 0.6)
+      ..lineTo(rect.left, rect.top + r)
+      ..quadraticBezierTo(rect.left, rect.top, rect.left + r, rect.top)
+      ..close();
+  }
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+  @override
+  ShapeBorder scale(double t) =>
+      AngledBoxShape(radius: radius * t, slant: slant * t);
+}
+
 class SectionHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
@@ -628,9 +669,9 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: ink.limeSoft,
-              borderRadius: BorderRadius.circular(DTRadius.lg),
+              shape: const AngledBoxShape(radius: 20),
             ),
             child: AppIcon(icon, size: DTIcon.xl, color: ink.forest),
           ),

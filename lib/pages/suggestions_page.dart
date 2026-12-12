@@ -229,9 +229,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                     FadeUp(
                       child: Container(
                         padding: const EdgeInsets.all(K.s20),
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: ink.forest,
-                          borderRadius: BorderRadius.circular(K.r24),
+                          shape: const AngledBoxShape(radius: 24),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,9 +290,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                       FadeUp(
                         child: Container(
                           padding: const EdgeInsets.all(K.s20),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: ink.limeSoft,
-                            borderRadius: BorderRadius.circular(K.r24),
+                            shape: const AngledBoxShape(radius: 24),
                           ),
                           child:
                               Text(_aiText!, style: theme.textTheme.bodyMedium),
@@ -312,10 +312,10 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                         child: Container(
                           margin: const EdgeInsets.only(bottom: K.s12),
                           padding: const EdgeInsets.all(K.s16),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: ink.surface,
-                            borderRadius: BorderRadius.circular(K.r24),
-                            boxShadow: DTElevation.card,
+                            shape: const AngledBoxShape(radius: 24),
+                            shadows: DTElevation.card,
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,

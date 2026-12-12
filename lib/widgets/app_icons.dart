@@ -90,7 +90,7 @@ const categoryIconNames = <String>[
 /// menu icons weren't matching). Every glyph is drawn on the
 /// same 24 grid with the same rounded stroke weight, caps and
 /// joins — Home, Debts, Insights, Categories, Settings, AI.
-enum KIconKind { home, debts, insights, categories, settings, ai }
+enum KIconKind { home, debts, insights, categories, settings, ai, plus }
 
 class KIcon extends StatelessWidget {
   final KIconKind kind;
@@ -197,15 +197,49 @@ class _KIconPainter extends CustomPainter {
           );
         }
       case KIconKind.settings:
-        canvas.drawCircle(o(12, 12), 3.3 * u, stroke);
-        for (var i = 0; i < 8; i++) {
-          final a = i * math.pi / 4;
-          canvas.drawLine(
-            o(12 + 5.6 * math.cos(a), 12 + 5.6 * math.sin(a)),
-            o(12 + 7.6 * math.cos(a), 12 + 7.6 * math.sin(a)),
-            stroke,
+        // Proper recognisable gear (Salman v10.2.1: the old
+        // circle-and-lines read as a sun, not settings).
+        // Eight trapezoidal teeth around a ring with a centre
+        // hole — the classic settings silhouette, same family.
+        final gear = Path()..fillType = PathFillType.evenOdd;
+        const teeth = 8;
+        for (var i = 0; i < teeth; i++) {
+          final a = i * math.pi * 2 / teeth - math.pi / 2;
+          // tooth: outer arc segment, valley arc segment
+          for (final (da, r) in [
+            (-0.20, 6.4),
+            (-0.13, 9.3),
+            (0.13, 9.3),
+            (0.20, 6.4),
+          ]) {
+            final p = o(12 + r * math.cos(a + da), 12 + r * math.sin(a + da));
+            if (i == 0 && da == -0.20) {
+              gear.moveTo(p.dx, p.dy);
+            } else {
+              gear.lineTo(p.dx, p.dy);
+            }
+          }
+          final va = a + math.pi / teeth;
+          final vp = o(12 + 6.4 * math.cos(va), 12 + 6.4 * math.sin(va));
+          gear.quadraticBezierTo(
+            12 * u + 6.9 * u * math.cos(a + math.pi / teeth),
+            12 * u + 6.9 * u * math.sin(a + math.pi / teeth),
+            vp.dx,
+            vp.dy,
           );
         }
+        gear.close();
+        gear.addOval(Rect.fromCircle(center: o(12, 12), radius: 3.1 * u));
+        canvas.drawPath(gear, fill);
+      case KIconKind.plus:
+        // Manual add (Salman v10.2.1): clean plus, same stroke.
+        final plus = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4 * u
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(o(12, 5.5), o(12, 18.5), plus);
+        canvas.drawLine(o(5.5, 12), o(18.5, 12), plus);
       case KIconKind.ai:
         _paintSpark(canvas, size, fill, core);
     }

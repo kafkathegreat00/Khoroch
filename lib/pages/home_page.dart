@@ -812,9 +812,23 @@ class _DashboardState extends State<_Dashboard> {
                           const SizedBox(width: K.s16),
                           Padding(
                             padding: const EdgeInsets.only(top: K.s8),
-                            child: ProfileAvatar(
-                                base64: store.profilePicBase64,
-                                name: store.userName),
+                            // Tap profile picture -> Settings
+                            // (Salman v10.2.1).
+                            child: Semantics(
+                              button: true,
+                              label: 'Open settings',
+                              child: PressScale(
+                                key: const ValueKey('profile-avatar-settings'),
+                                onTap: () => Navigator.of(context).push(
+                                  KPageRoute(
+                                      builder: (_) =>
+                                          SettingsPage(store: store)),
+                                ),
+                                child: ProfileAvatar(
+                                    base64: store.profilePicBase64,
+                                    name: store.userName),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -1065,9 +1079,9 @@ class _DashboardState extends State<_Dashboard> {
                                 horizontal: K.margin),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: K.s16, vertical: K.s8),
-                            decoration: BoxDecoration(
+                            decoration: ShapeDecoration(
                               color: ink.surface,
-                              borderRadius: BorderRadius.circular(K.r24),
+                              shape: const AngledBoxShape(radius: 24),
                             ),
                             child: Column(
                               children: [
@@ -1115,9 +1129,9 @@ class _DashboardState extends State<_Dashboard> {
                           margin:
                               const EdgeInsets.symmetric(horizontal: K.margin),
                           padding: const EdgeInsets.all(K.s16),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: ink.surface,
-                            borderRadius: BorderRadius.circular(K.r24),
+                            shape: const AngledBoxShape(radius: 24),
                           ),
                           child: CalendarMonth(
                             month: _calMonth,
@@ -1168,10 +1182,10 @@ class _DashboardState extends State<_Dashboard> {
                                 K.margin, K.s12, K.margin, 0),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: K.s16, vertical: K.s8),
-                            decoration: BoxDecoration(
+                            decoration: ShapeDecoration(
                               color: ink.surface,
-                              borderRadius: BorderRadius.circular(K.r24),
-                              boxShadow: DTElevation.card,
+                              shape: const AngledBoxShape(radius: 24),
+                              shadows: DTElevation.card,
                             ),
                             child: Column(
                               children: [
@@ -1420,22 +1434,21 @@ class _AiBar extends StatelessWidget {
 
   /// Collapsed: one round floating AI button above the bottom nav.
   Widget _roundButton(BuildContext context, String text, bool hasDraft) {
-    // v10.1 (Salman): smaller AI button, Settings gear pashapashi
-    // (side by side) — both float over the content.
+    // v10.2.1 (Salman): smaller AI button, PLUS pashapashi
+    // (side by side) for manual expense/income add — both
+    // float over the content. Settings lives on the avatar.
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Semantics(
           button: true,
-          label: 'Settings',
+          label: 'Add expense or income manually',
           child: Floaty(
             phase: 0.5,
             child: PressScale(
-              key: const ValueKey('settings-floating-button'),
-              onTap: () => Navigator.of(context).push(
-                KPageRoute(builder: (_) => SettingsPage(store: state.store)),
-              ),
+              key: const ValueKey('plus-floating-button'),
+              onTap: state.widget.onAdd,
               child: Container(
                 width: 46,
                 height: 46,
@@ -1445,7 +1458,7 @@ class _AiBar extends StatelessWidget {
                   // v10.2: no shadow on floating buttons.
                 ),
                 child: Center(
-                  child: KIcon(KIconKind.settings, size: 23, color: ink.text),
+                  child: KIcon(KIconKind.plus, size: 24, color: ink.text),
                 ),
               ),
             ),
@@ -1690,10 +1703,10 @@ class _AiBar extends StatelessWidget {
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.52),
       padding: const EdgeInsets.all(K.s16),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ink.surface,
-        borderRadius: BorderRadius.circular(K.r32),
-        boxShadow: DTElevation.raised,
+        shape: const AngledBoxShape(radius: 28, slant: 16),
+        shadows: DTElevation.raised,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -1725,10 +1738,10 @@ class _AiBar extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.only(top: K.s16),
                   padding: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s16),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: ink.surface2.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(DTRadius.lg),
-                    boxShadow: DTElevation.card,
+                    shape: const AngledBoxShape(radius: 20),
+                    shadows: DTElevation.card,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
