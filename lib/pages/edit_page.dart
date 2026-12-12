@@ -1,81 +1,43 @@
 // ignore_for_file: type=lint, deprecated_member_use
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/expense.dart';
-import '../services/parser.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
-import '../widgets/category_picker.dart';
+import '../widgets/kit.dart';
 import '../widgets/motion.dart';
 
-/// Add / edit expense — a standard iOS form on a dedicated page.
-/// Cancel left, Save right, both always visible. Delete is a
-/// labelled red button at the bottom when editing — never hidden
-/// behind a long-press or an icon only.
-/// Form spacing (Salman's system, in all apps): label → input 8px,
-/// between inputs 20px, content groups 24px, helper 4px.
+/// Add / edit expense — dedicated page, amount is the hero,
+/// CTA spells the amount ("Save ৳450"). Form spacing 8/20/24/4.
 class EditPage extends StatefulWidget {
   final Store store;
   final Expense? existing;
-  final double? initialAmount;
   final String? initialNote;
-  final String? initialCategoryId;
-
-  const EditPage({
-    super.key,
-    required this.store,
-    this.existing,
-    this.initialAmount,
-    this.initialNote,
-    this.initialCategoryId,
-  });
+  const EditPage(
+      {super.key, required this.store, this.existing, this.initialNote});
 
   @override
   State<EditPage> createState() => _EditPageState();
 }
 
 class _EditPageState extends State<EditPage> {
-  late final TextEditingController _amount;
-  late final TextEditingController _note;
-  late String _categoryId;
-  late DateTime _date;
-  bool _pinned = false;
+  late final _amount = TextEditingController(
+    text: widget.existing != null ? '${widget.existing!.amount.round()}' : '',
+  );
+  late final _note = TextEditingController(
+    text: widget.existing?.note ?? widget.initialNote ?? '',
+  );
+  late String _categoryId = widget.existing?.categoryId ?? 'food';
+  late DateTime _date = widget.existing?.date ?? DateTime.now();
+  late bool _pinned = widget.existing?.pinned ?? false;
+  late String _wallet = widget.existing?.wallet ?? 'Cash';
 
   Store get store => widget.store;
-  bool get _editing => widget.existing != null;
-
   double get _amountValue =>
-      double.tryParse(_amount.text.trim().replaceAll(',', '')) ?? 0;
-
-  @override
-  void initState() {
-    super.initState();
-    final e = widget.existing;
-    _amount = TextEditingController(
-      text: e != null
-          ? e.amount.round().toString()
-          : (widget.initialAmount != null
-              ? widget.initialAmount!.round().toString()
-              : ''),
-    );
-    _note = TextEditingController(
-      text: e?.note ?? widget.initialNote ?? '',
-    );
-    _categoryId = e?.categoryId ??
-        widget.initialCategoryId ??
-        extractCategoryId(_note.text);
-    if (!store.categories.any((c) => c.id == _categoryId)) {
-      _categoryId = 'other';
-    }
-    _date = e?.date ?? DateTime.now();
-    _pinned = e?.pinned ?? false;
-    _amount.addListener(() {
-      if (mounted) setState(() {});
-    });
-  }
+      double.tryParse(_amount.text.replaceAll(',', '').trim()) ?? 0;
+  bool get _canSave => _amountValue > 0;
 
   @override
   void dispose() {
@@ -85,69 +47,70 @@ class _EditPageState extends State<EditPage> {
   }
 
   Future<void> _pickDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      lastDate: now.add(const Duration(days: 365)),
     );
-    if (picked != null) {
-      HapticFeedback.selectionClick();
+    if (picked != null && mounted) {
+      tapHaptic();
       setState(() => _date = picked);
     }
   }
 
   Future<void> _save() async {
-    final amount = _amountValue;
-    if (amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add an amount first.')),
-      );
-      return;
-    }
+    if (!_canSave) return;
     final note = _note.text.trim().isEmpty
         ? store.categoryById(_categoryId).label
-        : cleanNote(_note.text.trim());
-    final now = DateTime.now();
-    if (_editing) {
+        : _note.text.trim();
+    HapticFeedback.mediumImpact();
+    if (widget.existing != null) {
       await store.updateExpense(widget.existing!.copyWith(
-        amount: amount,
+        amount: _amountValue,
         categoryId: _categoryId,
         note: note,
         date: _date,
         pinned: _pinned,
+        wallet: _wallet,
       ));
     } else {
+      final now = DateTime.now();
       await store.addExpense(Expense(
         id: 'e${now.microsecondsSinceEpoch}',
-        amount: amount,
+        amount: _amountValue,
         categoryId: _categoryId,
         note: note,
         date: _date,
         createdAt: now,
         pinned: _pinned,
+        wallet: _wallet,
       ));
     }
-    HapticFeedback.mediumImpact();
     if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _delete() async {
     final e = widget.existing;
     if (e == null) return;
+    final ink = InkTone.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete this expense?'),
-        content: Text('${e.note} · ${taka(e.amount)}'),
+        content: Text('${e.note} · ${taka(e.amount)} · ${dayLabel(e.date)}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: InkTone.of(context).danger,
+              backgroundColor: ink.danger,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999)),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete'),
@@ -165,195 +128,290 @@ class _EditPageState extends State<EditPage> {
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    final canSave = _amountValue > 0;
+    final editing = widget.existing != null;
     return Scaffold(
       appBar: AppBar(
-        leading: TextButton(
+        title: Text(editing ? 'Edit expense' : 'Add expense'),
+        leading: IconButton(
+          icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('Cancel',
-              style: theme.textTheme.bodyMedium?.copyWith(color: ink.primary)),
         ),
-        leadingWidth: 80,
-        title: Text(_editing ? 'Edit expense' : 'New expense'),
-        centerTitle: true,
-        actions: [
-          TextButton(
-            onPressed: canSave ? _save : null,
-            child: Text('Save',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: canSave ? ink.primary : ink.textMuted,
-                  fontWeight: FontWeight.w600,
-                )),
-          ),
-        ],
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.only(bottom: K.s24),
+          padding: const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, K.s32),
           children: [
-            // ---- Amount ----
-            const SectionLabel('Amount'),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: K.s16),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: K.s16, vertical: K.s12),
-              decoration: BoxDecoration(
-                color: ink.surface,
-                borderRadius: BorderRadius.circular(K.r16),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+            FadeUp(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '৳',
-                    style: theme.textTheme.displayMedium?.copyWith(
-                      fontSize: 34,
-                      color: ink.primary,
+                  Text('Amount', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _amount,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    autofocus: !editing,
+                    onChanged: (_) => setState(() {}),
+                    style: theme.textTheme.displayMedium,
+                    decoration: InputDecoration(
+                      prefixText: '৳ ',
+                      prefixStyle: theme.textTheme.headlineLarge
+                          ?.copyWith(color: ink.textMuted),
+                      hintText: '0',
                     ),
                   ),
-                  const SizedBox(width: K.s8),
-                  Expanded(
-                    child: TextField(
-                      controller: _amount,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      autofocus: !_editing,
-                      style: theme.textTheme.displayMedium,
-                      decoration: InputDecoration(
-                        hintText: '0',
-                        hintStyle: theme.textTheme.displayMedium?.copyWith(
-                          color: ink.textMuted.withValues(alpha: 0.4),
+                  const SizedBox(height: 4),
+                  Text(
+                    store.monthlyBudget > 0
+                        ? '${taka(store.monthlyBudget - store.monthTotal)} left of budget'
+                        : 'No budget set yet',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final v in [20, 50, 100, 500, 1000])
+                        PressScale(
+                          onTap: () {
+                            tapHaptic();
+                            setState(() => _amount.text = '$v');
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: ink.limeSoft,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child:
+                                Text('৳$v', style: theme.textTheme.labelLarge),
+                          ),
                         ),
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            FadeUp(
+              index: 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Title', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _note,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                        hintText: 'e.g. Cha, Rickshaw, Shirt'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            FadeUp(
+              index: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Category', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in store.categories)
+                        PressScale(
+                          onTap: () {
+                            tapHaptic();
+                            setState(() => _categoryId = c.id);
+                          },
+                          child: AnimatedContainer(
+                            duration: K.fast,
+                            curve: K.spring,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _categoryId == c.id
+                                  ? ink.forest
+                                  : ink.surface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: ink.line),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AppIcon(c.icon,
+                                    size: 17,
+                                    color:
+                                        _categoryId == c.id ? ink.lime : c.ink),
+                                const SizedBox(width: 7),
+                                Text(
+                                  c.label,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: _categoryId == c.id
+                                        ? ink.onForest
+                                        : ink.text,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            FadeUp(
+              index: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Wallet', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  Segmented<String>(
+                    options: const [
+                      (value: 'Cash', label: 'Cash'),
+                      (value: 'bKash', label: 'bKash'),
+                      (value: 'Bank', label: 'Bank'),
+                    ],
+                    selected: _wallet,
+                    onChanged: (w) => setState(() => _wallet = w),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            FadeUp(
+              index: 4,
+              child: Column(
+                children: [
+                  PressScale(
+                    onTap: _pickDate,
+                    child: Container(
+                      padding: const EdgeInsets.all(K.s16),
+                      decoration: BoxDecoration(
+                        color: ink.surface,
+                        borderRadius: BorderRadius.circular(K.r16),
+                        border: Border.all(color: ink.line),
+                      ),
+                      child: Row(
+                        children: [
+                          AppIcon(Icons.calendar_month_outlined,
+                              color: ink.textMuted),
+                          const SizedBox(width: K.s12),
+                          Expanded(
+                            child: Text('Date',
+                                style: theme.textTheme.titleMedium),
+                          ),
+                          Text(dayLabel(_date),
+                              style: theme.textTheme.titleMedium),
+                          const SizedBox(width: 4),
+                          AppIcon(Icons.chevron_right, color: ink.textMuted),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  PressScale(
+                    onTap: () {
+                      tapHaptic();
+                      setState(() => _pinned = !_pinned);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(K.s16),
+                      decoration: BoxDecoration(
+                        color: ink.surface,
+                        borderRadius: BorderRadius.circular(K.r16),
+                        border: Border.all(color: ink.line),
+                      ),
+                      child: Row(
+                        children: [
+                          AppIcon(
+                            _pinned ? Icons.bookmark : Icons.bookmark_border,
+                            color: _pinned ? ink.warning : ink.textMuted,
+                          ),
+                          const SizedBox(width: K.s12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Bookmark',
+                                    style: theme.textTheme.titleMedium),
+                                Text('Keeps it pinned at the top',
+                                    style: theme.textTheme.bodySmall),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: _pinned,
+                            activeThumbColor: ink.onLime,
+                            activeTrackColor: ink.lime,
+                            onChanged: (v) => setState(() => _pinned = v),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            // ---- Title ----
-            const SectionLabel('Title'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: K.s16),
-              child: TextField(
-                controller: _note,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Tea, Rickshaw fare…',
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: K.s16, top: K.s4),
-              child: Text(
-                'Short and clean — the AI keeps it tidy.',
-                style: theme.textTheme.bodySmall,
-              ),
-            ),
-            // ---- Category ----
-            const SectionLabel('Category'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: K.s16),
-              child: CategoryPicker(
-                store: store,
-                selectedId: _categoryId,
-                onChanged: (id) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _categoryId = id);
-                },
-              ),
-            ),
-            // ---- Date ----
-            const SectionLabel('Date'),
-            GroupCard(
-              children: [
-                PressScale(
-                  onTap: _pickDate,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: K.s16, vertical: 14),
-                    child: Row(
-                      children: [
-                        AppIcon(CupertinoIcons.calendar,
-                            size: 20, color: ink.primary),
-                        const SizedBox(width: K.s12),
-                        Text(dayLabel(_date),
-                            style: theme.textTheme.bodyMedium),
-                        const Spacer(),
-                        Text(
-                          '${_date.day} ${_month(_date.month)} ${_date.year}',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: ink.textMuted,
-                          ),
+            const SizedBox(height: 24),
+            FadeUp(
+              index: 5,
+              child: Column(
+                children: [
+                  PressScale(
+                    onTap: _canSave ? _save : null,
+                    child: AnimatedContainer(
+                      duration: K.fast,
+                      curve: K.spring,
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 17),
+                      decoration: BoxDecoration(
+                        color: _canSave ? ink.lime : ink.surface2,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _canSave
+                            ? 'Save ${taka(_amountValue)}'
+                            : 'Enter an amount',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: _canSave ? ink.onLime : ink.textMuted,
                         ),
-                        const SizedBox(width: K.s4),
-                        AppIcon(CupertinoIcons.chevron_right,
-                            size: 16, color: ink.textMuted),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: K.s16, vertical: 14),
-                  child: Row(
-                    children: [
-                      AppIcon(CupertinoIcons.pin,
-                          size: 20, color: ink.textMuted),
-                      const SizedBox(width: K.s12),
-                      Text('Pin to the top', style: theme.textTheme.bodyMedium),
-                      const Spacer(),
-                      Switch.adaptive(
-                        value: _pinned,
-                        activeColor: ink.primary,
-                        onChanged: (v) => setState(() => _pinned = v),
+                  if (editing) ...[
+                    const SizedBox(height: 12),
+                    PressScale(
+                      onTap: _delete,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: ink.danger),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text('Delete expense',
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(color: ink.danger)),
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            // ---- Save / Delete: always visible, always labelled ----
-            const SizedBox(height: K.s24),
-            BottomPill(
-              label: _editing ? 'Save changes' : 'Save expense',
-              icon: CupertinoIcons.check_mark,
-              enabled: canSave,
-              onPressed: _save,
-            ),
-            if (_editing) ...[
-              const SizedBox(height: K.s12),
-              Center(
-                child: TextButton(
-                  onPressed: _delete,
-                  child: Text('Delete expense',
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(color: ink.danger)),
-                ),
+                    ),
+                  ],
+                ],
               ),
-            ],
+            ),
           ],
         ),
       ),
     );
   }
 }
-
-String _month(int m) => const [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ][m - 1];

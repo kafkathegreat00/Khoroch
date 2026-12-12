@@ -1,17 +1,13 @@
 // ignore_for_file: type=lint, deprecated_member_use
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/motion.dart';
 
-/// First-open landing: standard iOS onboarding. Three plain
-/// pages — one thin icon in a grey circle, one 28pt title, one
-/// short line — dots, a labelled Next button, Skip top-right.
-/// Last page asks the name. No art, no posters, no big serif.
+/// First-open landing — value before data, three pages, Skip
+/// always visible, name asked last with a Salman default.
 class OnboardingPage extends StatefulWidget {
   final Store store;
   const OnboardingPage({super.key, required this.store});
@@ -22,17 +18,8 @@ class OnboardingPage extends StatefulWidget {
 
 class _OnboardingPageState extends State<OnboardingPage> {
   final _controller = PageController();
-  late final TextEditingController _name;
-  double _page = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _name = TextEditingController(text: widget.store.userName);
-    _controller.addListener(() {
-      if (mounted) setState(() => _page = _controller.page ?? 0);
-    });
-  }
+  final _name = TextEditingController(text: 'Salman');
+  int _page = 0;
 
   @override
   void dispose() {
@@ -42,164 +29,197 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> _finish() async {
-    HapticFeedback.mediumImpact();
-    await widget.store.completeOnboarding(_name.text.trim());
+    await widget.store.completeOnboarding(_name.text);
   }
 
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    final pages = const <Widget>[
-      _OnboardPage(
-        icon: CupertinoIcons.sparkles,
-        title: 'Type in Bangla',
-        body:
-            'Messy, half-finished, ancholik — type it the way you say it. The AI understands.',
+    final pages = <({IconData icon, String title, String body})>[
+      (
+        icon: Icons.auto_awesome,
+        title: 'Type it in\nBangla.',
+        body: '"cha 50, rickshaw 80, shirt 599" — messy, mixed, '
+            'self-corrected. Khoroch splits it, titles it, dates it.',
       ),
-      _OnboardPage(
-        icon: CupertinoIcons.doc_text,
-        title: 'See it clearly',
-        body:
-            'One long story becomes separate entries — title, category, date, amount. All done for you.',
+      (
+        icon: Icons.people_outline,
+        title: 'Debts,\nwithout the\ndrama.',
+        body: 'Who borrowed, who you owe, settle in one tap. '
+            'Type "Rahim 500 taka dhar nilo" and it is recorded.',
       ),
-      _OnboardPage(
-        icon: CupertinoIcons.person_2,
-        title: 'Who owes whom',
-        body: 'Lend, borrow, settle — every taka accounted for, in one place.',
+      (
+        icon: Icons.bar_chart_outlined,
+        title: 'One number\ntells the\ntruth.',
+        body: 'Left to spend, safe per day, where it went — '
+            'no chart wall, just the answer.',
       ),
     ];
-    final last = _page.round() >= 2;
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _finish,
-                child: Text(
-                  'Skip',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: ink.textMuted,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(K.margin, K.s16, K.margin, 0),
+              child: Row(
+                children: [
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: 'Khoroch',
+                          style: theme.textTheme.headlineLarge),
+                      TextSpan(
+                        text: '.',
+                        style: theme.textTheme.headlineLarge
+                            ?.copyWith(color: ink.lime),
+                      ),
+                    ]),
                   ),
-                ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _finish,
+                    child: Text('Skip', style: TextStyle(color: ink.textMuted)),
+                  ),
+                ],
               ),
             ),
             Expanded(
-              child: PageView(
+              child: PageView.builder(
                 controller: _controller,
-                children: pages,
-              ),
-            ),
-            // Dots.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < 3; i++)
-                  AnimatedContainer(
-                    duration: K.fast,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: (_page.round() == i) ? 22 : 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: _page.round() == i ? ink.lime : ink.surface2,
-                      borderRadius: BorderRadius.circular(999),
+                itemCount: pages.length + 1,
+                onPageChanged: (i) => setState(() => _page = i),
+                itemBuilder: (context, i) {
+                  if (i == pages.length) return _namePage(context);
+                  final p = pages[i];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: K.margin),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Spacer(flex: 2),
+                        // Shape-morph brand blob: radius breathes per page.
+                        AnimatedContainer(
+                          duration: K.slow,
+                          curve: K.spring,
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            color: ink.lime,
+                            borderRadius: BorderRadius.only(
+                              topLeft: Radius.circular(28 + i * 14.0),
+                              topRight: const Radius.circular(48),
+                              bottomLeft: const Radius.circular(48),
+                              bottomRight: Radius.circular(56 - i * 14.0),
+                            ),
+                          ),
+                          child: AppIcon(p.icon, size: 44, color: ink.onLime),
+                        ),
+                        const SizedBox(height: K.s32),
+                        Text(p.title, style: theme.textTheme.displayMedium),
+                        const SizedBox(height: K.s16),
+                        Text(
+                          p.body,
+                          style: theme.textTheme.bodyLarge
+                              ?.copyWith(color: ink.textMuted, height: 1.45),
+                        ),
+                        const Spacer(flex: 3),
+                      ],
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: K.s24),
-            if (last) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: K.s24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'WHAT SHOULD I CALL YOU?',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 2,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: K.s8),
-                    TextField(
-                      controller: _name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        hintText: 'Salman',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: K.s16),
-              BottomPill(
-                label: 'Begin',
-                onPressed: _finish,
-              ),
-            ] else
-              BottomPill(
-                label: 'Next',
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  _controller.nextPage(
-                    duration: K.med,
-                    curve: K.ease,
                   );
                 },
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(K.margin, 0, K.margin, K.s24),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i <= pages.length; i++)
+                        AnimatedContainer(
+                          duration: K.med,
+                          curve: K.spring,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: _page == i ? 26 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: _page == i ? ink.forest : ink.surface2,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: K.s24),
+                  PressScale(
+                    onTap: () {
+                      tapHaptic();
+                      if (_page < pages.length) {
+                        _controller.nextPage(duration: K.med, curve: K.spring);
+                      } else {
+                        _finish();
+                      }
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 17),
+                      decoration: BoxDecoration(
+                        color: ink.lime,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _page < pages.length ? 'Next' : 'Start using Khoroch',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: ink.onLime),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
-}
 
-class _OnboardPage extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String body;
-  const _OnboardPage({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _namePage(BuildContext context) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: K.s24),
+      padding: const EdgeInsets.symmetric(horizontal: K.margin),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Spacer(),
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: ink.surface2,
-              shape: BoxShape.circle,
-            ),
-            child: AppIcon(icon, size: 32),
-          ),
-          const SizedBox(height: K.s24),
-          Text(
-            title,
-            style: theme.textTheme.displayMedium,
-          ),
-          const SizedBox(height: K.s16),
-          Text(
-            body,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: ink.textMuted,
-              height: 1.5,
-            ),
-          ),
           const Spacer(flex: 2),
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: ink.forest,
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child:
+                AppIcon(Icons.waving_hand_outlined, size: 44, color: ink.lime),
+          ),
+          const SizedBox(height: K.s32),
+          Text('What should\nwe call you?',
+              style: theme.textTheme.displayMedium),
+          const SizedBox(height: K.s24),
+          Text('Name', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(hintText: 'Salman'),
+          ),
+          const SizedBox(height: 4),
+          Text('Only for the greeting. Change it anytime in Settings.',
+              style: theme.textTheme.bodySmall),
+          const Spacer(flex: 3),
         ],
       ),
     );

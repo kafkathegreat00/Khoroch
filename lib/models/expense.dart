@@ -58,13 +58,13 @@ const builtinCategories = <CategoryDef>[
       id: 'transport',
       label: 'Transport',
       iconName: 'transport',
-      inkValue: 0xFF30E48D,
+      inkValue: 0xFF2A9D8F,
       builtin: true),
   CategoryDef(
       id: 'food',
       label: 'Food',
       iconName: 'food',
-      inkValue: 0xFF9DBE00,
+      inkValue: 0xFFE4572E,
       builtin: true),
   CategoryDef(
       id: 'groceries',
@@ -76,59 +76,59 @@ const builtinCategories = <CategoryDef>[
       id: 'home',
       label: 'Home',
       iconName: 'home',
-      inkValue: 0xFF201F1F,
+      inkValue: 0xFF8A6D3B,
       builtin: true),
   CategoryDef(
       id: 'mobile',
       label: 'Mobile',
       iconName: 'mobile',
-      inkValue: 0xFF4CAF7D,
+      inkValue: 0xFF2E7D5B,
       builtin: true),
   CategoryDef(
       id: 'study',
       label: 'Study',
       iconName: 'study',
-      inkValue: 0xFF2E7D5B,
+      inkValue: 0xFF6C5B7B,
       builtin: true),
   CategoryDef(
       id: 'health',
       label: 'Health',
       iconName: 'health',
-      inkValue: 0xFF8FBF00,
+      inkValue: 0xFFC94F7C,
       builtin: true),
   CategoryDef(
       id: 'gaming',
       label: 'Gaming',
       iconName: 'gaming',
-      inkValue: 0xFFB8D400,
+      inkValue: 0xFF5B8C5A,
       builtin: true),
   CategoryDef(
       id: 'hangout',
       label: 'Hangout',
       iconName: 'hangout',
-      inkValue: 0xFF6B6B6B,
+      inkValue: 0xFFD9A441,
       builtin: true),
   CategoryDef(
       id: 'other',
       label: 'Other',
       iconName: 'receipt',
-      inkValue: 0xFF9E9E9E,
+      inkValue: 0xFF8A8D85,
       builtin: true),
 ];
 
 /// Ink palette handed out to AI/user-created categories.
-/// Spendrova family only: mint, lime, olive, charcoal, grey.
+/// Categorical, equal prominence, no blue, never the lime CTA colour.
 const categoryInkPalette = <int>[
-  0xFF30E48D,
-  0xFF9DBE00,
+  0xFFE4572E,
+  0xFF2A9D8F,
   0xFF7A9B00,
+  0xFFC94F7C,
+  0xFFD9A441,
+  0xFF6C5B7B,
   0xFF2E7D5B,
-  0xFF201F1F,
-  0xFF4CAF7D,
-  0xFFB8D400,
-  0xFF8FBF00,
-  0xFF6B6B6B,
-  0xFF9E9E9E,
+  0xFF8A6D3B,
+  0xFF5B8C5A,
+  0xFF8A8D85,
 ];
 
 String slugifyCategory(String label) {
@@ -148,6 +148,9 @@ class Expense {
   final DateTime createdAt;
   final bool pinned;
 
+  /// Cash / bKash / Bank — the local wallet model.
+  final String wallet;
+
   const Expense({
     required this.id,
     required this.amount,
@@ -156,6 +159,7 @@ class Expense {
     required this.date,
     required this.createdAt,
     this.pinned = false,
+    this.wallet = 'Cash',
   });
 
   Expense copyWith({
@@ -164,6 +168,7 @@ class Expense {
     String? note,
     DateTime? date,
     bool? pinned,
+    String? wallet,
   }) =>
       Expense(
         id: id,
@@ -173,6 +178,7 @@ class Expense {
         date: date ?? this.date,
         createdAt: createdAt,
         pinned: pinned ?? this.pinned,
+        wallet: wallet ?? this.wallet,
       );
 
   Map<String, dynamic> toJson() => {
@@ -183,6 +189,7 @@ class Expense {
         'date': date.toIso8601String(),
         'createdAt': createdAt.toIso8601String(),
         'pinned': pinned,
+        'wallet': wallet,
       };
 
   factory Expense.fromJson(Map<String, dynamic> j) => Expense(
@@ -193,6 +200,7 @@ class Expense {
         date: DateTime.parse(j['date'] as String),
         createdAt: DateTime.parse(j['createdAt'] as String),
         pinned: j['pinned'] as bool? ?? false,
+        wallet: j['wallet'] as String? ?? 'Cash',
       );
 
   static String encodeList(List<Expense> list) =>

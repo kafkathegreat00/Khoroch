@@ -1,64 +1,58 @@
 // ignore_for_file: type=lint, deprecated_member_use
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Khoroch v6.3 — the Spendrova rebuild.
+/// Khoroch v7 — a totally new app (Salman, 2026-12-12: "notun app
+/// bana totally", "everything", "ios bad").
 ///
-/// Visual language adapted from Roohi Mobile's Spendrova shot:
-/// vivid lime #CEF62E, white, dark charcoal #201F1F, mint #30E48D.
-/// Rounded geometric sans (Inter, SF-like), large bold amounts,
-/// small grey secondary labels. Lime hero card with a big percent
-/// and a thick hatched progress bar; Expenses History rows with a
-/// large amount, coloured dot + category underneath, date at the
-/// right, small circular outline action icons; calendar month view
-/// with lime-highlighted dates and category progress rows; a
-/// Balance screen with a large amount, segmented progress bar, a
-/// lime pill and a big donut gauge; bottom nav as four icons in a
-/// light-grey pill. No blue anywhere (Spendrova's blue dot is
-/// replaced with lime/mint). Motion is the same real iOS spring
-/// from v6.2 — weighty, settling, interruptible.
+/// Built fresh from the UI research round
+/// (~/workspace/ui-research-2026-12-12.md): Material 3 Expressive
+/// direction, bold fintech verdict home, typed Bangla AI as the
+/// hero product, lime discipline (lime is 5–10% of the screen,
+/// black text on lime, lime never colours an amount), money
+/// typography (tabular figures, 56pt hero, tight tracking, small
+/// ৳), premium motion (spatial spring with overshoot, effects
+/// damped, stagger capped, press 0.97, odometer total, container
+/// transform). No iOS/Cupertino look anywhere. No blue accent.
 class K {
   static const double s4 = 4, s8 = 8, s12 = 12, s16 = 16;
   static const double s20 = 20, s24 = 24, s32 = 32, s48 = 48;
-  static const double r12 = 12, r16 = 16, r20 = 20, r28 = 28;
+  static const double margin = 20;
+
+  /// Radius ladder by role: field 12, container 16, card 24,
+  /// sheet/hero 32, pill full.
+  static const double r12 = 12, r16 = 16, r24 = 24, r32 = 32;
+
   static const Duration micro = Duration(milliseconds: 100);
-  static const Duration fast = Duration(milliseconds: 150);
-  static const Duration med = Duration(milliseconds: 300);
-  static const Duration slow = Duration(milliseconds: 500);
+  static const Duration fast = Duration(milliseconds: 180);
+  static const Duration med = Duration(milliseconds: 320);
+  static const Duration slow = Duration(milliseconds: 480);
 
-  /// Long, calm deceleration (easeOutQuint family). Things arrive
-  /// quickly, then settle — the Apple HIG feel, no bounce.
-  static const Curve ease = Cubic(0.22, 1, 0.36, 1);
+  /// M3 emphasized-decelerate — things entering.
+  static const Curve ease = Cubic(0.05, 0.7, 0.1, 1);
 
-  /// Apple-style spring: underdamped, launches with weight and
-  /// settles with a whisper of overshoot (~2%). This is the one
-  /// motion curve for scale and position across the app — the
-  /// expand/collapse, the list entry, the press, the page
-  /// transition. It is interruptible: implicit animations driven
-  /// by it retarget mid-flight instead of snapping back, so a
-  /// second tap curves the motion around instead of restarting
-  /// it. Never drive opacity with it (the value briefly exceeds
-  /// 1); opacity always rides K.ease.
-  static const Curve spring = Cubic(0.22, 1.18, 0.36, 1);
+  /// M3 emphasized-accelerate — things leaving, shorter/faster.
+  static const Curve exit = Cubic(0.3, 0, 0.8, 0.15);
+
+  /// Expressive spatial spring — position/size/shape overshoot a
+  /// little and settle with weight. Never drive opacity with it.
+  static const Curve spring = Cubic(0.2, 1.28, 0.3, 1);
+
+  /// Tabular figures for every money number.
+  static const List<FontFeature> tnum = [FontFeature.tabularFigures()];
 }
 
 class InkTone {
   final Color bg, surface, surface2, text, textMuted, line;
   final Color primary, onPrimary, danger, success, warning;
 
-  /// Charcoal — the one dark. Filled shapes only.
-  final Color accent, onAccent;
+  /// Deep forest — hero canvas, AI bar, filled dark shapes.
+  final Color forest, onForest;
 
-  /// Vivid lime — the Spendrova accent. Hero cards, progress,
-  /// highlighted dates, pills. Dark text on it, never white.
-  final Color lime, onLime;
-
-  /// Mint — the second Spendrova green. Success, gauge segments.
+  /// Vivid lime — the one accent. CTA, active state, progress.
+  /// Black text on it, never white, never on an amount.
+  final Color lime, onLime, limeSoft;
   final Color mint;
-
-  /// Soft lime tint — quiet fills and selected states only.
-  final Color primarySoft;
 
   const InkTone({
     required this.bg,
@@ -72,133 +66,115 @@ class InkTone {
     required this.danger,
     required this.success,
     required this.warning,
-    required this.accent,
-    required this.onAccent,
+    required this.forest,
+    required this.onForest,
     required this.lime,
     required this.onLime,
+    required this.limeSoft,
     required this.mint,
-    required this.primarySoft,
   });
 
-  // Spendrova: iOS system grey bg (#F2F2F7), white cards, charcoal
-  // text (#201F1F), charcoal primary (black pills/buttons), vivid
-  // lime accent (#CEF62E), mint (#30E48D). No blue anywhere.
-  // Contrast on bg: text ~15:1, textMuted ~5.5:1, charcoal ~15:1.
+  // Light: warm-neutral canvas (not iOS grey), white cards,
+  // forest-black ink, lime accent used sparingly.
   static const light = InkTone(
-    bg: Color(0xFFF2F2F7), // iOS system grey
-    surface: Color(0xFFFFFFFF), // white card
-    surface2: Color(0xFFE5E5EA), // iOS separator grey
-    text: Color(0xFF201F1F), // dark charcoal
-    textMuted: Color(0xFF6B6B70),
-    line: Color(0x1E201F1F),
-    primary: Color(0xFF201F1F), // charcoal — black pills, active tab
-    onPrimary: Color(0xFFFFFFFF),
+    bg: Color(0xFFF3F4EE),
+    surface: Color(0xFFFFFFFF),
+    surface2: Color(0xFFE7E9DE),
+    text: Color(0xFF161A14),
+    textMuted: Color(0xFF5E665A),
+    line: Color(0x1C161A14),
+    primary: Color(0xFF17251C),
+    onPrimary: Color(0xFFF3F4EE),
     danger: Color(0xFFB3261E),
-    success: Color(0xFF30E48D), // mint
-    warning: Color(0xFF8A5A00),
-    accent: Color(0xFF201F1F), // charcoal, the one dark
-    onAccent: Color(0xFFFFFFFF),
-    lime: Color(0xFFCEF62E), // vivid lime
-    onLime: Color(0xFF201F1F),
-    mint: Color(0xFF30E48D),
-    primarySoft: Color(0xFFEFF7C9), // soft lime tint
+    success: Color(0xFF177A4C),
+    warning: Color(0xFF9A6500),
+    forest: Color(0xFF17251C),
+    onForest: Color(0xFFF3F4EE),
+    lime: Color(0xFFC8F542),
+    onLime: Color(0xFF161A14),
+    limeSoft: Color(0xFFEDF8C8),
+    mint: Color(0xFF2FBF8F),
   );
 
-  // Dark: charcoal bg, dark cards, white text, lime primary.
+  // Dark: near-black green canvas, lifted surfaces, lime primary.
   static const dark = InkTone(
-    bg: Color(0xFF201F1F),
-    surface: Color(0xFF2C2B2B),
-    surface2: Color(0xFF3A3939),
-    text: Color(0xFFFFFFFF),
-    textMuted: Color(0xFFA9A9B0),
-    line: Color(0x1AFFFFFF),
-    primary: Color(0xFFCEF62E), // lime — black pills become lime
-    onPrimary: Color(0xFF201F1F),
+    bg: Color(0xFF0F120E),
+    surface: Color(0xFF1B1F19),
+    surface2: Color(0xFF262B23),
+    text: Color(0xFFF2F4EC),
+    textMuted: Color(0xFFA8B09F),
+    line: Color(0x1AF2F4EC),
+    primary: Color(0xFFC8F542),
+    onPrimary: Color(0xFF161A14),
     danger: Color(0xFFF0AFA4),
-    success: Color(0xFF30E48D),
+    success: Color(0xFF5FD6A4),
     warning: Color(0xFFEFC25E),
-    accent: Color(0xFF201F1F),
-    onAccent: Color(0xFFFFFFFF),
-    lime: Color(0xFFCEF62E),
-    onLime: Color(0xFF201F1F),
-    mint: Color(0xFF30E48D),
-    primarySoft: Color(0xFF3A3D22), // dark lime tint
+    forest: Color(0xFF1E2B21),
+    onForest: Color(0xFFF2F4EC),
+    lime: Color(0xFFC8F542),
+    onLime: Color(0xFF161A14),
+    limeSoft: Color(0xFF333D1E),
+    mint: Color(0xFF2FBF8F),
   );
 
   static InkTone of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
-/// Inter throughout — the SF-like workhorse. Standard iOS sizes:
-/// large title 34, title 28, headline 17, body 17, footnote 13,
-/// caption 12. Hierarchy from size/weight only, never from
-/// decoration.
-TextTheme _khorochText(ThemeData base, Color text, Color muted) {
-  final body = GoogleFonts.interTextTheme(base.textTheme);
+/// Space Grotesk display (the authored type decision — hero
+/// numbers and headlines only) + Inter body with tabular figures.
+/// Extreme scale contrast: 56 hero, then 28/20/16/14/12 ladder.
+TextTheme _text(ThemeData base, Color text, Color muted) {
+  final inter = GoogleFonts.interTextTheme(base.textTheme);
+  TextStyle? disp(TextStyle? s, double size, FontWeight w, double ls) =>
+      GoogleFonts.spaceGrotesk(
+        textStyle: s,
+        color: text,
+        fontSize: size,
+        fontWeight: w,
+        letterSpacing: ls,
+        height: 1.0,
+        fontFeatures: K.tnum,
+      );
+  TextStyle? body(TextStyle? s, double size, FontWeight w, [Color? c]) =>
+      s?.copyWith(
+        color: c ?? text,
+        fontSize: size,
+        fontWeight: w,
+        fontFeatures: K.tnum,
+      );
   return base.textTheme.copyWith(
-    displayLarge: body.displayLarge?.copyWith(
-      color: text,
-      fontSize: 34,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.01,
-    ),
-    displayMedium: body.displayMedium?.copyWith(
-      color: text,
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.01,
-    ),
-    displaySmall: body.displaySmall?.copyWith(
-      color: text,
-      fontSize: 22,
-      fontWeight: FontWeight.w700,
-    ),
-    headlineLarge: body.headlineLarge?.copyWith(
-      color: text,
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
-    ),
-    headlineMedium: body.headlineMedium?.copyWith(
-      color: text,
-      fontSize: 22,
-      fontWeight: FontWeight.w600,
-    ),
-    headlineSmall: body.headlineSmall?.copyWith(
-      color: text,
-      fontSize: 17,
-      fontWeight: FontWeight.w600,
-    ),
-    titleLarge:
-        body.titleLarge?.copyWith(color: text, fontWeight: FontWeight.w600),
-    titleMedium:
-        body.titleMedium?.copyWith(color: text, fontWeight: FontWeight.w600),
-    titleSmall:
-        body.titleSmall?.copyWith(color: text, fontWeight: FontWeight.w600),
-    bodyLarge: body.bodyLarge?.copyWith(color: text, fontSize: 17),
-    bodyMedium: body.bodyMedium?.copyWith(color: text, fontSize: 17),
-    bodySmall: body.bodySmall?.copyWith(color: muted, fontSize: 15),
-    labelLarge:
-        body.labelLarge?.copyWith(color: text, fontWeight: FontWeight.w600),
-    labelMedium:
-        body.labelMedium?.copyWith(color: muted, fontWeight: FontWeight.w600),
-    labelSmall:
-        body.labelSmall?.copyWith(color: muted, fontWeight: FontWeight.w600),
+    displayLarge: disp(inter.displayLarge, 56, FontWeight.w700, -1.6),
+    displayMedium: disp(inter.displayMedium, 40, FontWeight.w700, -1.0),
+    displaySmall: disp(inter.displaySmall, 32, FontWeight.w700, -0.6),
+    headlineLarge: disp(inter.headlineLarge, 28, FontWeight.w700, -0.5),
+    headlineMedium: body(inter.headlineMedium, 20, FontWeight.w700),
+    headlineSmall: body(inter.headlineSmall, 17, FontWeight.w700),
+    titleLarge: body(inter.titleLarge, 18, FontWeight.w700),
+    titleMedium: body(inter.titleMedium, 16, FontWeight.w600),
+    titleSmall: body(inter.titleSmall, 14, FontWeight.w600),
+    bodyLarge: body(inter.bodyLarge, 16, FontWeight.w400),
+    bodyMedium: body(inter.bodyMedium, 15, FontWeight.w400),
+    bodySmall: body(inter.bodySmall, 13, FontWeight.w400, muted),
+    labelLarge: body(inter.labelLarge, 14, FontWeight.w700),
+    labelMedium: body(inter.labelMedium, 12, FontWeight.w600, muted),
+    labelSmall: body(inter.labelSmall, 11, FontWeight.w600, muted),
   );
 }
 
 ThemeData khorochTheme(Brightness brightness) {
   final ink = brightness == Brightness.dark ? InkTone.dark : InkTone.light;
   final scheme = ColorScheme.fromSeed(
-    seedColor: ink.primary,
+    seedColor: ink.forest,
     brightness: brightness,
   ).copyWith(
     surface: ink.bg,
     onSurface: ink.text,
     primary: ink.primary,
     onPrimary: ink.onPrimary,
-    secondary: ink.accent,
-    onSecondary: ink.onAccent,
-    primaryContainer: ink.primarySoft,
+    secondary: ink.lime,
+    onSecondary: ink.onLime,
+    primaryContainer: ink.limeSoft,
     onPrimaryContainer: ink.text,
     error: ink.danger,
     onError: ink.onPrimary,
@@ -210,22 +186,17 @@ ThemeData khorochTheme(Brightness brightness) {
     colorScheme: scheme,
     scaffoldBackgroundColor: ink.bg,
     useMaterial3: true,
-    pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      },
-    ),
     appBarTheme: AppBarTheme(
       backgroundColor: ink.bg,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: ink.text,
-      titleTextStyle: GoogleFonts.inter(
+      titleTextStyle: GoogleFonts.spaceGrotesk(
         color: ink.text,
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -241,21 +212,26 @@ ThemeData khorochTheme(Brightness brightness) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(K.r12),
-        borderSide: BorderSide(color: ink.primary, width: 1.5),
+        borderSide: BorderSide(color: ink.forest, width: 1.6),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: ink.text,
-      contentTextStyle: GoogleFonts.inter(color: ink.bg, fontSize: 15),
+      backgroundColor: ink.forest,
+      contentTextStyle: GoogleFonts.inter(color: ink.onForest, fontSize: 14),
+      actionTextColor: ink.lime,
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: ink.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r24)),
     ),
     dividerTheme: DividerThemeData(color: ink.line, thickness: 1, space: 1),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: ink.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.r24)),
+    ),
   );
-  return base.copyWith(textTheme: _khorochText(base, ink.text, ink.textMuted));
+  return base.copyWith(textTheme: _text(base, ink.text, ink.textMuted));
 }

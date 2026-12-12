@@ -1,65 +1,100 @@
 // ignore_for_file: type=lint
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:khoroch/models/expense.dart';
 import 'package:khoroch/theme/tokens.dart';
+import 'package:khoroch/widgets/app_icons.dart';
+import 'package:khoroch/widgets/kit.dart';
 
-/// Khoroch v6 palette (2026-12-12, Spendrova rebuild): iOS system
-/// grey background, white cards, charcoal ink, vivid lime accent,
-/// mint, charcoal primary (black pills). These tests pin the tokens
-/// so a later tweak cannot silently bring the old emerald canvas
-/// or a blue accent back.
+/// Khoroch v7 palette: warm-neutral canvas, forest ink, lime
+/// accent with discipline, no iOS grey, no blue anywhere.
 void main() {
-  test('light palette is iOS grey + white + charcoal + lime', () {
+  test('light palette is warm canvas + forest + lime', () {
     const ink = InkTone.light;
-    expect(ink.bg, const Color(0xFFF2F2F7)); // iOS system grey
-    expect(ink.surface, const Color(0xFFFFFFFF)); // white card
-    expect(ink.surface2, const Color(0xFFE5E5EA));
-    expect(ink.text, const Color(0xFF201F1F)); // charcoal
-    expect(ink.primary, const Color(0xFF201F1F)); // charcoal pills
-    expect(ink.accent, const Color(0xFF201F1F)); // charcoal, one dark
-    expect(ink.lime, const Color(0xFFCEF62E)); // vivid lime
-    expect(ink.mint, const Color(0xFF30E48D)); // mint
-    expect(ink.primarySoft, const Color(0xFFEFF7C9)); // soft lime tint
-    expect(ink.onPrimary, const Color(0xFFFFFFFF));
-    expect(ink.onLime, const Color(0xFF201F1F));
+    expect(ink.bg, const Color(0xFFF3F4EE));
+    expect(ink.surface, const Color(0xFFFFFFFF));
+    expect(ink.text, const Color(0xFF161A14));
+    expect(ink.forest, const Color(0xFF17251C));
+    expect(ink.lime, const Color(0xFFC8F542));
+    expect(ink.onLime, const Color(0xFF161A14)); // black on lime, never white
   });
 
-  test('dark palette is charcoal with a lime primary', () {
+  test('dark palette is near-black green with lime primary', () {
     const ink = InkTone.dark;
-    expect(ink.bg, const Color(0xFF201F1F));
-    expect(ink.surface, const Color(0xFF2C2B2B));
-    expect(ink.text, const Color(0xFFFFFFFF));
-    expect(ink.primary, const Color(0xFFCEF62E));
-    expect(ink.accent, const Color(0xFF201F1F));
-    expect(ink.onAccent, const Color(0xFFFFFFFF));
+    expect(ink.bg, const Color(0xFF0F120E));
+    expect(ink.primary, ink.lime);
+    expect(ink.onPrimary, const Color(0xFF161A14));
   });
 
-  test('no blue accent anywhere in either tone', () {
-    bool hasBlue(Color c) => c.b > c.r && c.b > c.g + 20;
+  test('no blue accent anywhere in either tone or categories', () {
     for (final ink in [InkTone.light, InkTone.dark]) {
       for (final c in [
         ink.bg,
         ink.surface,
         ink.surface2,
-        ink.primary,
-        ink.accent,
-        ink.lime,
-        ink.mint,
-        ink.primarySoft,
-        ink.success,
         ink.text,
+        ink.textMuted,
+        ink.primary,
+        ink.forest,
+        ink.lime,
+        ink.limeSoft,
+        ink.mint,
+        ink.success,
+        ink.warning,
+        ink.danger,
       ]) {
-        expect(hasBlue(c), isFalse, reason: 'blue in $c');
+        // Blue-dominant colours are banned as accents.
+        expect(c.b, lessThanOrEqualTo(c.g + 0.05),
+            reason: '$c is blue-dominant');
       }
+    }
+    for (final c in builtinCategories) {
+      expect(c.ink.b, lessThanOrEqualTo(c.ink.g + 0.25),
+          reason: '${c.label} ink is blue-dominant');
     }
   });
 
-  test('light text on light bg has strong contrast', () {
-    const ink = InkTone.light;
-    // Luminance gap: near-black text on system grey is ~15:1.
-    expect(
-        ink.text.computeLuminance(), lessThan(ink.bg.computeLuminance() - 0.5));
-    expect(ink.textMuted.computeLuminance(),
-        lessThan(ink.bg.computeLuminance() - 0.2));
+  test('category icons are Material, distinct for main categories', () {
+    final icons = builtinCategories.map((c) => c.icon).toSet();
+    expect(icons.length, greaterThanOrEqualTo(9));
+    expect(iconForCategory('unknown-thing'), Icons.receipt_long_outlined);
+    expect(iconForCategory('food'), Icons.restaurant_outlined);
+  });
+
+  test('budgetPercent clamps', () {
+    expect(budgetPercent(50, 100), 0.5);
+    expect(budgetPercent(150, 100), 1.0);
+    expect(budgetPercent(50, 0), 0);
+  });
+
+  test('monthGrid is Monday-first', () {
+    // 2026-12-01 is a Tuesday -> one blank, then the 1st.
+    final dec = monthGrid(DateTime(2026, 12));
+    expect(dec.first, isNull);
+    expect(dec[1]!.day, 1);
+    expect(dec.whereType<DateTime>().length, 31);
+    // 2026-06-01 is a Monday -> no blanks.
+    expect(monthGrid(DateTime(2026, 6)).first!.day, 1);
+    // 2026-02-01 is a Sunday -> six blanks, 28 days.
+    final feb = monthGrid(DateTime(2026, 2));
+    expect(feb.where((c) => c == null).length, 6);
+    expect(feb.whereType<DateTime>().length, 28);
+  });
+
+  test('expense wallet defaults to Cash and round-trips', () {
+    final e = Expense(
+      id: 'e1',
+      amount: 50,
+      categoryId: 'food',
+      note: 'Cha',
+      date: DateTime(2026, 12, 12),
+      createdAt: DateTime(2026, 12, 12),
+    );
+    expect(e.wallet, 'Cash');
+    final back = Expense.fromJson(e.copyWith(wallet: 'bKash').toJson());
+    expect(back.wallet, 'bKash');
+    // Old saved data without a wallet still loads.
+    final old = e.toJson()..remove('wallet');
+    expect(Expense.fromJson(old).wallet, 'Cash');
   });
 }

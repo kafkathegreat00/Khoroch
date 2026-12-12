@@ -1,0 +1,98 @@
+// ignore_for_file: type=lint
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:khoroch/models/expense.dart';
+import 'package:khoroch/pages/home_page.dart';
+import 'package:khoroch/services/store.dart';
+import 'package:khoroch/theme/tokens.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// v7: totally new app — verdict home, dominant typed-AI bar with
+/// review restate, labelled nav, wallets, calendar daily totals.
+void main() {
+  Future<Store> seededStore() async {
+    SharedPreferences.setMockInitialValues({});
+    final store = Store();
+    await store.load();
+    store.onboarded = true;
+    await store.setBudget(15000);
+    final now = DateTime.now();
+    await store.addExpense(Expense(
+      id: 'e1',
+      amount: 50,
+      categoryId: 'food',
+      note: 'Cha',
+      date: now,
+      createdAt: now,
+    ));
+    await store.addExpense(Expense(
+      id: 'e2',
+      amount: 80,
+      categoryId: 'transport',
+      note: 'Rickshaw',
+      date: now,
+      createdAt: now,
+      wallet: 'bKash',
+    ));
+    return store;
+  }
+
+  void tallView(WidgetTester tester) {
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  Widget app(Store store) => MaterialApp(
+        theme: khorochTheme(Brightness.light),
+        home: HomePage(store: store),
+      );
+
+  testWidgets('verdict home: left to spend, AI bar, labelled nav',
+      (tester) async {
+    tallView(tester);
+    final store = await seededStore();
+    await tester.pumpWidget(app(store));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('LEFT TO SPEND'), findsOneWidget);
+    expect(find.textContaining('14,870'), findsWidgets);
+    expect(find.text('Recent'), findsOneWidget);
+    expect(find.text('Cha'), findsWidgets);
+    // Dominant AI bar, always visible.
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.textContaining('Type in Bangla'), findsOneWidget);
+    // Labelled nav, all four.
+    for (final label in ['Home', 'Debts', 'Insights', 'Settings']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    // Wallet chips with month totals.
+    expect(find.textContaining('bKash'), findsWidgets);
+    expect(find.textContaining('Cash'), findsWidgets);
+  });
+
+  testWidgets('typing shows review restate with Save total', (tester) async {
+    final store = await seededStore();
+    await tester.pumpWidget(app(store));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.enterText(find.byType(TextField), 'cha 50 rickshaw 80');
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.textContaining('Save ৳130'), findsOneWidget);
+  });
+
+  testWidgets('empty home teaches the AI bar', (tester) async {
+    tallView(tester);
+    SharedPreferences.setMockInitialValues({});
+    final store = Store();
+    await store.load();
+    store.onboarded = true;
+    await tester.pumpWidget(app(store));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
+    expect(find.text('Your expenses will show up here'), findsOneWidget);
+    expect(find.text('Set budget'), findsOneWidget);
+  });
+}

@@ -1,73 +1,85 @@
 // ignore_for_file: type=lint
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
-/// The app's only icon set: standard iOS SF-Symbol-style icons
-/// (CupertinoIcons). Thin, minimal, one colour — never filled art,
-/// never a colour per icon, never decoration. An icon is ink by
-/// default; the charcoal primary is used only for the active tab and
-/// the primary action, never to decorate an icon.
+/// Material icons only — iOS/Cupertino is out (Salman, 2026-12-12).
+/// Outlined when quiet, filled when selected: M3 nav convention.
+/// One colour, ink by default; lime only marks the active state.
 class AppIcon extends StatelessWidget {
   final IconData icon;
   final double size;
   final Color? color;
-  const AppIcon(this.icon, {super.key, this.size = 20, this.color});
+  const AppIcon(this.icon, {super.key, this.size = 22, this.color});
 
   @override
-  Widget build(BuildContext context) {
-    return Icon(
-      icon,
-      size: size,
-      color: color ?? InkTone.of(context).text,
-    );
-  }
+  Widget build(BuildContext context) =>
+      Icon(icon, size: size, color: color ?? InkTone.of(context).text);
 }
 
-/// Category name → one thin standard icon. The names are the same
-/// strings stored in CategoryDef.iconName, so saved categories keep
-/// working; only the drawing changed.
 IconData iconForCategory(String name) {
   switch (name) {
     case 'transport':
-      return CupertinoIcons.car_fill;
+      return Icons.directions_bus_outlined;
     case 'food':
-      return CupertinoIcons.bag;
+      return Icons.restaurant_outlined;
     case 'groceries':
-      return CupertinoIcons.cart;
+      return Icons.shopping_basket_outlined;
     case 'home':
-      return CupertinoIcons.house;
+      return Icons.home_outlined;
     case 'mobile':
-      return CupertinoIcons.phone;
+      return Icons.smartphone_outlined;
     case 'study':
-      return CupertinoIcons.book;
+      return Icons.menu_book_outlined;
     case 'health':
-      return CupertinoIcons.heart;
+      return Icons.favorite_border;
     case 'gaming':
-      return CupertinoIcons.gamecontroller;
+      return Icons.sports_esports_outlined;
     case 'hangout':
-      return CupertinoIcons.person_2;
+      return Icons.groups_outlined;
     case 'smoking':
-      return CupertinoIcons.smoke;
+      return Icons.smoking_rooms_outlined;
     case 'shopping':
-      return CupertinoIcons.tag;
+      return Icons.local_mall_outlined;
     case 'gift':
-      return CupertinoIcons.gift;
+      return Icons.card_giftcard_outlined;
     case 'travel':
-      return CupertinoIcons.airplane;
+      return Icons.flight_outlined;
     case 'bills':
-      return CupertinoIcons.doc_text;
+      return Icons.receipt_long_outlined;
     case 'clothes':
-      return CupertinoIcons.tag;
+      return Icons.checkroom_outlined;
     case 'fitness':
-      return CupertinoIcons.bolt;
+      return Icons.fitness_center_outlined;
     case 'pet':
-      return CupertinoIcons.heart;
+      return Icons.pets_outlined;
     case 'work':
-      return CupertinoIcons.doc_text;
+      return Icons.work_outline;
     case 'heart':
-      return CupertinoIcons.heart;
+      return Icons.favorite_border;
     default:
-      return CupertinoIcons.doc_text;
+      return Icons.receipt_long_outlined;
   }
 }
+
+/// Icon names offered when creating/editing a category.
+const categoryIconNames = <String>[
+  'food',
+  'transport',
+  'groceries',
+  'home',
+  'mobile',
+  'study',
+  'health',
+  'gaming',
+  'hangout',
+  'shopping',
+  'gift',
+  'travel',
+  'bills',
+  'clothes',
+  'fitness',
+  'pet',
+  'work',
+  'receipt',
+];

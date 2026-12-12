@@ -1,5 +1,4 @@
 // ignore_for_file: type=lint, deprecated_member_use
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,12 +6,11 @@ import '../models/expense.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/kit.dart';
 import '../widgets/motion.dart';
 
-/// Debts — standard iOS list. One summary card, one labelled
-/// "Add debt" button that opens a clear form, one person per card
-/// with a labelled "Settle" button. No huge poster type, no art,
-/// no hidden actions. Settle asks first, and can be undone.
+/// Debts — net verdict first, then people. Who owes whom,
+/// settle with confirm + undo.
 class DebtsPage extends StatefulWidget {
   final Store store;
   const DebtsPage({super.key, required this.store});
@@ -22,11 +20,14 @@ class DebtsPage extends StatefulWidget {
 }
 
 class _DebtsPageState extends State<DebtsPage> {
+  bool _showForm = false;
   final _person = TextEditingController();
   final _amount = TextEditingController();
   final _note = TextEditingController();
   DebtDirection _direction = DebtDirection.owedToMe;
-  bool _showForm = false;
+  DateTime _date = DateTime.now();
+
+  Store get store => widget.store;
 
   @override
   void dispose() {
@@ -36,68 +37,65 @@ class _DebtsPageState extends State<DebtsPage> {
     super.dispose();
   }
 
-  Store get store => widget.store;
-
   void _snack(String message, {VoidCallback? onUndo}) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 6),
-        action: onUndo == null
-            ? null
-            : SnackBarAction(label: 'Undo', onPressed: onUndo),
-      ),
-    );
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      content: Text(message),
+      duration: const Duration(seconds: 6),
+      action: onUndo == null
+          ? null
+          : SnackBarAction(label: 'Undo', onPressed: onUndo),
+    ));
   }
 
   Future<void> _addDebt() async {
     final person = _person.text.trim();
-    final amount =
-        double.tryParse(_amount.text.trim().replaceAll(',', '')) ?? 0;
+    final amount = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
     if (person.isEmpty || amount <= 0) {
-      _snack('Add a person and an amount first.');
+      _snack('Name and amount lagbe — both, please.');
       return;
     }
     final now = DateTime.now();
-    final debt = Debt(
+    await store.addDebt(Debt(
       id: 'd${now.microsecondsSinceEpoch}',
       person: person,
       amount: amount,
       direction: _direction,
-      note: _note.text.trim().isEmpty
-          ? (_direction == DebtDirection.owedToMe
-              ? 'Loan to $person'
-              : 'Borrowed from $person')
-          : _note.text.trim(),
-      date: now,
+      note: _note.text.trim(),
+      date: _date,
       createdAt: now,
-    );
-    await store.addDebt(debt);
+    ));
     HapticFeedback.mediumImpact();
     _person.clear();
     _amount.clear();
     _note.clear();
     setState(() => _showForm = false);
-    _snack('Debt saved', onUndo: () => store.removeDebt(debt.id));
+    _snack(_direction == DebtDirection.owedToMe
+        ? '$person owes you ${taka(amount)}'
+        : 'You owe $person ${taka(amount)}');
   }
 
-  Future<void> _settle(String person, List<Debt> debts) async {
+  Future<void> _settlePerson(String person, List<Debt> debts) async {
+    final ink = InkTone.of(context);
+    final total = debts.fold<double>(0, (s, d) => s + d.amount);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Settle with $person?'),
-        content: Text(
-            '${debts.length} ${debts.length == 1 ? 'debt' : 'debts'} · ${taka(debts.fold<double>(0, (s, d) => s + d.amount))}'),
+        content: Text('${taka(total)} across ${debts.length} '
+            '${debts.length == 1 ? 'entry' : 'entries'} will be marked settled.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: TextStyle(color: ink.textMuted)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: InkTone.of(context).primary,
+              backgroundColor: ink.primary,
+              foregroundColor: ink.onPrimary,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999)),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Settle'),
@@ -106,15 +104,15 @@ class _DebtsPageState extends State<DebtsPage> {
       ),
     );
     if (ok != true) return;
+    final before = debts.map((d) => d.id).toSet();
     await store.settleDebtsForPerson(person);
     HapticFeedback.mediumImpact();
-    if (mounted) {
-      _snack('Settled with $person', onUndo: () async {
-        for (final d in debts) {
-          await store.updateDebt(d.copyWith(settled: false));
-        }
-      });
-    }
+    _snack('Settled with $person', onUndo: () async {
+      for (final d in store.debts.where((d) => before.contains(d.id))) {
+        await store
+            .updateDebt(d.copyWith(settled: false, clearSettledAt: true));
+      }
+    });
   }
 
   @override
@@ -124,172 +122,282 @@ class _DebtsPageState extends State<DebtsPage> {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
-        final open = store.debts.where((d) => !d.settled).toList();
-        final settled = store.debts.where((d) => d.settled).toList();
-        final people = <String, List<Debt>>{};
-        for (final d in open) {
-          people.putIfAbsent(d.person, () => []).add(d);
-        }
         final net = store.totalOwedToMe - store.totalIOwe;
+        // Group unsettled by person+direction.
+        final groups = <String, List<Debt>>{};
+        for (final d in store.unsettledDebts) {
+          groups
+              .putIfAbsent('${d.person}|${d.direction.name}', () => [])
+              .add(d);
+        }
+        final settled = store.debts.where((d) => d.settled).toList();
+
         return Scaffold(
           appBar: AppBar(
             title: const Text('Debts'),
             actions: [
-              TextButton(
-                onPressed: () {
-                  HapticFeedback.selectionClick();
+              PressScale(
+                onTap: () {
+                  tapHaptic();
                   setState(() => _showForm = !_showForm);
                 },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppIcon(
-                      _showForm ? CupertinoIcons.xmark : CupertinoIcons.plus,
-                      size: 18,
-                      color: ink.primary,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: K.margin),
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: ink.forest,
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(width: 2),
-                    Text(_showForm ? 'Close' : 'Add debt',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: ink.primary,
-                          fontSize: 17,
-                        )),
-                  ],
+                    child: AppIcon(_showForm ? Icons.close : Icons.add,
+                        size: 22, color: ink.lime),
+                  ),
                 ),
               ),
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: K.s24),
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
-              SpringFadeIn(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(K.s16, K.s8, K.s16, 0),
+              FadeUp(
+                child: Container(
+                  margin:
+                      const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, 0),
+                  padding: const EdgeInsets.all(K.s24),
+                  decoration: BoxDecoration(
+                    color: ink.forest,
+                    borderRadius: BorderRadius.circular(K.r32),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        net >= 0 ? 'Coming back' : 'Going out',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: ink.textMuted,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: ink.lime,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          net >= 0 ? 'PEOPLE OWE YOU, NET' : 'YOU OWE, NET',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: ink.onLime,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: K.s4),
+                      const SizedBox(height: K.s16),
                       AnimatedTaka(
                         value: net.abs(),
-                        style: theme.textTheme.displayLarge,
+                        style: theme.textTheme.displayLarge
+                            ?.copyWith(color: ink.onForest),
                       ),
-                      const SizedBox(height: K.s4),
-                      Text(
-                        'You are owed ${taka(store.totalOwedToMe)} · You owe ${taka(store.totalIOwe)}',
-                        style: theme.textTheme.bodySmall,
+                      const SizedBox(height: K.s16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Owed to you',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                            color: ink.onForest
+                                                .withValues(alpha: 0.65))),
+                                Text(taka(store.totalOwedToMe),
+                                    style: theme.textTheme.titleLarge
+                                        ?.copyWith(color: ink.onForest)),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('You owe',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                            color: ink.onForest
+                                                .withValues(alpha: 0.65))),
+                                Text(taka(store.totalIOwe),
+                                    style: theme.textTheme.titleLarge
+                                        ?.copyWith(color: ink.onForest)),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
               ),
-              if (_showForm) ...[
-                const SectionLabel('New debt'),
-                SpringFadeIn(
-                  key: const ValueKey('debt-form'),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: K.s16),
-                    padding: const EdgeInsets.all(K.s16),
-                    decoration: BoxDecoration(
-                      color: ink.surface,
-                      borderRadius: BorderRadius.circular(K.r16),
-                    ),
-                    child: _DebtForm(
-                      person: _person,
-                      amount: _amount,
-                      note: _note,
-                      direction: _direction,
-                      onDirection: (d) => setState(() => _direction = d),
-                      onSave: _addDebt,
-                      onCancel: () => setState(() => _showForm = false),
-                    ),
-                  ),
-                ),
-              ],
-              const SectionLabel('People'),
-              if (people.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: K.s16),
-                  child: Container(
-                    padding: const EdgeInsets.all(K.s24),
-                    decoration: BoxDecoration(
-                      color: ink.surface,
-                      borderRadius: BorderRadius.circular(K.r16),
-                    ),
-                    child: Column(
-                      children: [
-                        AppIcon(CupertinoIcons.person_2,
-                            size: 36, color: ink.textMuted),
-                        const SizedBox(height: K.s16),
-                        Text('No open debts',
-                            style: theme.textTheme.headlineSmall),
-                        const SizedBox(height: K.s8),
-                        Text(
-                          'Tap Add debt to lend or borrow.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: ink.textMuted,
-                          ),
+              AnimatedSize(
+                duration: K.med,
+                curve: K.spring,
+                alignment: Alignment.topCenter,
+                child: _showForm
+                    ? Container(
+                        margin: const EdgeInsets.fromLTRB(
+                            K.margin, K.s16, K.margin, 0),
+                        padding: const EdgeInsets.all(K.s20),
+                        decoration: BoxDecoration(
+                          color: ink.surface,
+                          borderRadius: BorderRadius.circular(K.r24),
                         ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                for (var i = 0; i < people.entries.length; i++)
-                  SpringFadeIn(
-                    key: ValueKey('person-${people.entries.elementAt(i).key}'),
-                    delay: Duration(milliseconds: (i * 50).clamp(0, 250)),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                          left: K.s16, right: K.s16, bottom: K.s12),
-                      child: _PersonCard(
-                        person: people.entries.elementAt(i).key,
-                        debts: people.entries.elementAt(i).value,
-                        onSettle: () => _settle(people.entries.elementAt(i).key,
-                            people.entries.elementAt(i).value),
-                        onDelete: (d) async {
-                          await store.removeDebt(d.id);
-                          _snack('Debt deleted',
-                              onUndo: () => store.addDebt(d));
-                        },
-                      ),
-                    ),
-                  ),
-              if (settled.isNotEmpty) ...[
-                const SectionLabel('Settled'),
-                GroupCard(
-                  children: [
-                    for (final d in settled)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: K.s16, vertical: 12),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AppIcon(CupertinoIcons.checkmark_circle,
-                                size: 20, color: ink.textMuted),
-                            const SizedBox(width: K.s12),
-                            Expanded(
-                              child: Text(
-                                '${d.person} · ${taka(d.amount)}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: ink.textMuted,
+                            Text('Add a debt',
+                                style: theme.textTheme.titleLarge),
+                            const SizedBox(height: 20),
+                            Segmented<DebtDirection>(
+                              options: const [
+                                (
+                                  value: DebtDirection.owedToMe,
+                                  label: 'They owe me'
                                 ),
+                                (
+                                  value: DebtDirection.iOwe,
+                                  label: 'I owe them'
+                                ),
+                              ],
+                              selected: _direction,
+                              onChanged: (d) => setState(() => _direction = d),
+                            ),
+                            const SizedBox(height: 20),
+                            Text('Person', style: theme.textTheme.labelLarge),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _person,
+                              textCapitalization: TextCapitalization.words,
+                              decoration:
+                                  const InputDecoration(hintText: 'e.g. Rahim'),
+                            ),
+                            const SizedBox(height: 20),
+                            Text('Amount', style: theme.textTheme.labelLarge),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _amount,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              decoration: const InputDecoration(
+                                  prefixText: '৳ ', hintText: '0'),
+                            ),
+                            const SizedBox(height: 20),
+                            Text('Note (optional)',
+                                style: theme.textTheme.labelLarge),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _note,
+                              decoration: const InputDecoration(
+                                  hintText: 'e.g. Lunch money'),
+                            ),
+                            const SizedBox(height: 20),
+                            PressScale(
+                              onTap: () async {
+                                final now = DateTime.now();
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _date,
+                                  firstDate: DateTime(2020),
+                                  lastDate: now.add(const Duration(days: 365)),
+                                );
+                                if (picked != null && mounted) {
+                                  setState(() => _date = picked);
+                                }
+                              },
+                              child: Row(
+                                children: [
+                                  AppIcon(Icons.calendar_month_outlined,
+                                      color: ink.textMuted),
+                                  const SizedBox(width: K.s8),
+                                  Text(dayLabel(_date),
+                                      style: theme.textTheme.titleMedium),
+                                ],
                               ),
                             ),
-                            Text(
-                              dayLabel(d.date),
-                              style: theme.textTheme.bodySmall,
+                            const SizedBox(height: 24),
+                            PressScale(
+                              onTap: _addDebt,
+                              child: Container(
+                                width: double.infinity,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
+                                decoration: BoxDecoration(
+                                  color: ink.lime,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text('Add debt',
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(color: ink.onLime)),
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                  ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              if (groups.isEmpty)
+                FadeUp(
+                  index: 1,
+                  child: EmptyState(
+                    icon: Icons.people_outline,
+                    title: 'No open debts',
+                    body:
+                        'Type "Rahim 500 taka dhar nilo" on Home, or add one here.',
+                    actionLabel: 'Add a debt',
+                    onAction: () => setState(() => _showForm = true),
+                  ),
+                )
+              else ...[
+                const SectionHeader('Open'),
+                for (var i = 0; i < groups.entries.length; i++)
+                  FadeUp(
+                    index: i + 1,
+                    child: _personCard(groups.entries.elementAt(i).value),
+                  ),
+              ],
+              if (settled.isNotEmpty) ...[
+                const SectionHeader('Settled'),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: K.margin),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: K.s16, vertical: K.s8),
+                  decoration: BoxDecoration(
+                    color: ink.surface,
+                    borderRadius: BorderRadius.circular(K.r24),
+                  ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < settled.length; i++) ...[
+                        if (i > 0) Divider(height: 1, color: ink.line),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Row(
+                            children: [
+                              AppIcon(Icons.check_circle_outline,
+                                  size: 20, color: ink.success),
+                              const SizedBox(width: K.s12),
+                              Expanded(
+                                child: Text(
+                                  '${settled[i].person} · ${dayLabel(settled[i].date)}',
+                                  style: theme.textTheme.bodyMedium
+                                      ?.copyWith(color: ink.textMuted),
+                                ),
+                              ),
+                              Text(taka(settled[i].amount),
+                                  style: theme.textTheme.bodyMedium
+                                      ?.copyWith(color: ink.textMuted)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ],
@@ -298,224 +406,101 @@ class _DebtsPageState extends State<DebtsPage> {
       },
     );
   }
-}
 
-class _PersonCard extends StatelessWidget {
-  final String person;
-  final List<Debt> debts;
-  final VoidCallback onSettle;
-  final ValueChanged<Debt> onDelete;
-  const _PersonCard({
-    required this.person,
-    required this.debts,
-    required this.onSettle,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _personCard(List<Debt> debts) {
     final ink = InkTone.of(context);
     final theme = Theme.of(context);
-    final owedToMe = debts
-        .where((d) => d.direction == DebtDirection.owedToMe)
-        .fold<double>(0, (s, d) => s + d.amount);
-    final iOwe = debts
-        .where((d) => d.direction == DebtDirection.iOwe)
-        .fold<double>(0, (s, d) => s + d.amount);
-    final net = owedToMe - iOwe;
+    final first = debts.first;
+    final total = debts.fold<double>(0, (s, d) => s + d.amount);
+    final owedToMe = first.direction == DebtDirection.owedToMe;
     return Container(
+      margin: const EdgeInsets.fromLTRB(K.margin, 0, K.margin, K.s12),
+      padding: const EdgeInsets.all(K.s20),
       decoration: BoxDecoration(
         color: ink.surface,
-        borderRadius: BorderRadius.circular(K.r16),
+        borderRadius: BorderRadius.circular(K.r24),
       ),
-      padding: const EdgeInsets.all(K.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: ink.lime,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  person.isNotEmpty ? person[0].toUpperCase() : '?',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: ink.onLime,
-                  ),
+                  first.person.isEmpty ? '?' : first.person[0].toUpperCase(),
+                  style:
+                      theme.textTheme.titleLarge?.copyWith(color: ink.onLime),
                 ),
               ),
               const SizedBox(width: K.s12),
               Expanded(
-                child: Text(
-                  person,
-                  style: theme.textTheme.headlineSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(first.person, style: theme.textTheme.titleLarge),
+                    Text(
+                      owedToMe ? 'owes you' : 'you owe',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: K.s12),
-              Text(
-                taka(net.abs()),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: net >= 0 ? ink.primary : ink.danger,
-                ),
-              ),
+              MoneyText(total,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: owedToMe ? ink.success : ink.danger,
+                  )),
             ],
-          ),
-          const SizedBox(height: K.s4),
-          Text(
-            net >= 0 ? 'owes you' : 'you owe',
-            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: K.s12),
           for (final d in debts)
             Padding(
-              padding: const EdgeInsets.only(bottom: K.s8),
+              padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      '${d.note.isEmpty ? 'Loan' : d.note} · ${dayLabel(d.date)}',
-                      style: theme.textTheme.bodyMedium,
+                      '${d.note.isEmpty ? 'Debt' : d.note} · ${dayLabel(d.date)}',
+                      style: theme.textTheme.bodySmall,
                     ),
                   ),
-                  Text(
-                    taka(d.amount),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(width: K.s12),
+                  Text(taka(d.amount), style: theme.textTheme.bodyMedium),
+                  const SizedBox(width: K.s8),
                   PressScale(
-                    onTap: () => onDelete(d),
-                    child: AppIcon(CupertinoIcons.trash,
-                        size: 18, color: ink.danger),
+                    onTap: () async {
+                      await store.removeDebt(d.id);
+                      _snack('Removed', onUndo: () => store.addDebt(d));
+                    },
+                    child: AppIcon(Icons.delete_outline,
+                        size: 19, color: ink.textMuted),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: K.s8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: ink.primary,
-                foregroundColor: ink.onPrimary,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999)),
+          const SizedBox(height: K.s12),
+          PressScale(
+            onTap: () => _settlePerson(first.person, debts),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              decoration: BoxDecoration(
+                color: ink.forest,
+                borderRadius: BorderRadius.circular(999),
               ),
-              onPressed: onSettle,
-              child: Text('Settle with $person'),
+              alignment: Alignment.center,
+              child: Text('Settle ${taka(total)}',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(color: ink.onForest)),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DebtForm extends StatelessWidget {
-  final TextEditingController person;
-  final TextEditingController amount;
-  final TextEditingController note;
-  final DebtDirection direction;
-  final ValueChanged<DebtDirection> onDirection;
-  final VoidCallback onSave;
-  final VoidCallback onCancel;
-  const _DebtForm({
-    required this.person,
-    required this.amount,
-    required this.note,
-    required this.direction,
-    required this.onDirection,
-    required this.onSave,
-    required this.onCancel,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = InkTone.of(context);
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Center(
-          child: Segmented<DebtDirection>(
-            options: const [
-              (DebtDirection.owedToMe, 'They owe me'),
-              (DebtDirection.iOwe, 'I owe them'),
-            ],
-            selected: direction,
-            onChanged: onDirection,
-          ),
-        ),
-        const SizedBox(height: K.s24),
-        Text('PERSON',
-            style: theme.textTheme.labelMedium?.copyWith(
-              letterSpacing: 2,
-              fontSize: 11,
-            )),
-        const SizedBox(height: K.s8),
-        TextField(
-          controller: person,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Rahim'),
-        ),
-        const SizedBox(height: K.s20),
-        Text('AMOUNT',
-            style: theme.textTheme.labelMedium?.copyWith(
-              letterSpacing: 2,
-              fontSize: 11,
-            )),
-        const SizedBox(height: K.s8),
-        TextField(
-          controller: amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(hintText: '500'),
-        ),
-        const SizedBox(height: K.s20),
-        Text('NOTE',
-            style: theme.textTheme.labelMedium?.copyWith(
-              letterSpacing: 2,
-              fontSize: 11,
-            )),
-        const SizedBox(height: K.s8),
-        TextField(
-          controller: note,
-          decoration: const InputDecoration(hintText: 'Optional'),
-        ),
-        const SizedBox(height: K.s24),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999)),
-                ),
-                onPressed: onCancel,
-                child: const Text('Cancel'),
-              ),
-            ),
-            const SizedBox(width: K.s12),
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: ink.primary,
-                  foregroundColor: ink.onPrimary,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999)),
-                ),
-                onPressed: onSave,
-                child: const Text('Save debt'),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
