@@ -106,8 +106,7 @@ class _DebtsPageState extends State<DebtsPage> {
             style: FilledButton.styleFrom(
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DTRadius.pill)),
+              shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Settle'),
@@ -181,9 +180,10 @@ class _DebtsPageState extends State<DebtsPage> {
                   margin:
                       const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, 0),
                   padding: const EdgeInsets.all(K.s24),
-                  decoration: ShapeDecoration(
+                  decoration: BoxDecoration(
                     color: ink.forest,
-                    shape: const AngledBoxShape(radius: 28, slant: 16),
+                    borderRadius:
+                        BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +193,7 @@ class _DebtsPageState extends State<DebtsPage> {
                             horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
                           color: ink.lime,
-                          borderRadius: BorderRadius.circular(DTRadius.pill),
+                          borderRadius: DTShape.badge,
                         ),
                         child: Text(
                           net >= 0 ? 'PEOPLE OWE YOU, NET' : 'YOU OWE, NET',
@@ -258,9 +258,9 @@ class _DebtsPageState extends State<DebtsPage> {
                         margin: const EdgeInsets.fromLTRB(
                             K.margin, K.s16, K.margin, 0),
                         padding: const EdgeInsets.all(K.s20),
-                        decoration: ShapeDecoration(
+                        decoration: BoxDecoration(
                           color: ink.surface,
-                          shape: const AngledBoxShape(radius: 24),
+                          borderRadius: BorderRadius.circular(DTRadius.xl),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,8 +344,7 @@ class _DebtsPageState extends State<DebtsPage> {
                                     vertical: DTSpacing.lg),
                                 decoration: BoxDecoration(
                                   color: ink.lime,
-                                  borderRadius:
-                                      BorderRadius.circular(DTRadius.pill),
+                                  borderRadius: DTShape.button,
                                 ),
                                 alignment: Alignment.center,
                                 child: Text('Add debt',
@@ -384,9 +383,9 @@ class _DebtsPageState extends State<DebtsPage> {
                   margin: const EdgeInsets.symmetric(horizontal: K.margin),
                   padding: const EdgeInsets.symmetric(
                       horizontal: K.s16, vertical: K.s8),
-                  decoration: ShapeDecoration(
+                  decoration: BoxDecoration(
                     color: ink.surface,
-                    shape: const AngledBoxShape(radius: 24),
+                    borderRadius: BorderRadius.circular(DTRadius.xl),
                   ),
                   child: Column(
                     children: [
@@ -433,9 +432,9 @@ class _DebtsPageState extends State<DebtsPage> {
     return Container(
       margin: const EdgeInsets.fromLTRB(K.margin, 0, K.margin, K.s12),
       padding: const EdgeInsets.all(K.s20),
-      decoration: ShapeDecoration(
+      decoration: BoxDecoration(
         color: ink.surface,
-        shape: const AngledBoxShape(radius: 24),
+        borderRadius: BorderRadius.circular(DTRadius.xl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,7 +446,7 @@ class _DebtsPageState extends State<DebtsPage> {
                 height: 46,
                 decoration: BoxDecoration(
                   color: ink.lime,
-                  borderRadius: BorderRadius.circular(DTRadius.md),
+                  borderRadius: DTShape.iconTile,
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -508,7 +507,7 @@ class _DebtsPageState extends State<DebtsPage> {
               padding: const EdgeInsets.symmetric(vertical: 13),
               decoration: BoxDecoration(
                 color: ink.forest,
-                borderRadius: BorderRadius.circular(DTRadius.pill),
+                borderRadius: DTShape.button,
               ),
               alignment: Alignment.center,
               child: Text('Settle ${taka(total)}',

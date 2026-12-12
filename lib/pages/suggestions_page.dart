@@ -229,9 +229,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                     FadeUp(
                       child: Container(
                         padding: const EdgeInsets.all(K.s20),
-                        decoration: ShapeDecoration(
+                        decoration: BoxDecoration(
                           color: ink.forest,
-                          shape: const AngledBoxShape(radius: 24),
+                          borderRadius: BorderRadius.circular(DTRadius.xl),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,8 +273,7 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                             padding: const EdgeInsets.symmetric(vertical: 15),
                             decoration: BoxDecoration(
                               color: ink.lime,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.button,
                             ),
                             alignment: Alignment.center,
                             child: _busy
@@ -290,9 +289,9 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                       FadeUp(
                         child: Container(
                           padding: const EdgeInsets.all(K.s20),
-                          decoration: ShapeDecoration(
+                          decoration: BoxDecoration(
                             color: ink.limeSoft,
-                            shape: const AngledBoxShape(radius: 24),
+                            borderRadius: BorderRadius.circular(DTRadius.xl),
                           ),
                           child:
                               Text(_aiText!, style: theme.textTheme.bodyMedium),
@@ -312,10 +311,10 @@ class _SuggestionsPageState extends State<SuggestionsPage> {
                         child: Container(
                           margin: const EdgeInsets.only(bottom: K.s12),
                           padding: const EdgeInsets.all(K.s16),
-                          decoration: ShapeDecoration(
+                          decoration: BoxDecoration(
                             color: ink.surface,
-                            shape: const AngledBoxShape(radius: 24),
-                            shadows: DTElevation.card,
+                            borderRadius: BorderRadius.circular(DTRadius.xl),
+                            boxShadow: DTElevation.card,
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +420,7 @@ class _ApplyLimitChipState extends State<_ApplyLimitChip> {
             horizontal: DTSpacing.md, vertical: DTSpacing.sm),
         decoration: BoxDecoration(
           color: _applied ? ink.success : ink.lime,
-          borderRadius: BorderRadius.circular(DTRadius.pill),
+          borderRadius: DTShape.button,
         ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),

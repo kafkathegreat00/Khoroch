@@ -88,9 +88,10 @@ class StatsPage extends StatelessWidget {
                   margin:
                       const EdgeInsets.fromLTRB(K.margin, K.s8, K.margin, 0),
                   padding: const EdgeInsets.all(K.s24),
-                  decoration: ShapeDecoration(
+                  decoration: BoxDecoration(
                     color: ink.forest,
-                    shape: const AngledBoxShape(radius: 28, slant: 16),
+                    borderRadius:
+                        BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,8 +103,7 @@ class StatsPage extends StatelessWidget {
                                 horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               color: ink.lime,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.badge,
                             ),
                             child: Text(
                               'THIS MONTH',
@@ -195,9 +195,9 @@ class StatsPage extends StatelessWidget {
                         margin:
                             const EdgeInsets.symmetric(horizontal: K.margin),
                         padding: const EdgeInsets.all(K.s20),
-                        decoration: ShapeDecoration(
+                        decoration: BoxDecoration(
                           color: ink.surface,
-                          shape: const AngledBoxShape(radius: 24),
+                          borderRadius: BorderRadius.circular(DTRadius.xl),
                         ),
                         child: Column(
                           children: [
@@ -283,9 +283,9 @@ class StatsPage extends StatelessWidget {
                         margin:
                             const EdgeInsets.symmetric(horizontal: K.margin),
                         padding: const EdgeInsets.all(K.s20),
-                        decoration: ShapeDecoration(
+                        decoration: BoxDecoration(
                           color: ink.surface,
-                          shape: const AngledBoxShape(radius: 24),
+                          borderRadius: BorderRadius.circular(DTRadius.xl),
                         ),
                         child: WeekBars(days: store.last7Days),
                       ),
@@ -303,9 +303,9 @@ class StatsPage extends StatelessWidget {
                             const EdgeInsets.symmetric(horizontal: K.margin),
                         padding: const EdgeInsets.symmetric(
                             horizontal: K.s16, vertical: K.s8),
-                        decoration: ShapeDecoration(
+                        decoration: BoxDecoration(
                           color: ink.surface,
-                          shape: const AngledBoxShape(radius: 24),
+                          borderRadius: BorderRadius.circular(DTRadius.xl),
                         ),
                         child: Column(
                           children: [

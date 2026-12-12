@@ -262,6 +262,83 @@ class DTRadius {
   static const double pill = 999;
 }
 
+/// Geometric shape play (Salman v10.2.2): angled aka-baka boxes
+/// everywhere looked bad, so cards are clean rectangular rounded
+/// again and the hero is the ONLY angled shape. Buttons and
+/// small elements instead share ONE quiet geometric language:
+/// diagonal-pair asymmetric radius — top-left + bottom-right
+/// corners generous, top-right + bottom-left tighter (a leaf /
+/// petal read), squircle-leaf icon tiles, a cut-corner badge and
+/// a small diamond dot accent. Subtle, premium, consistent;
+/// never slanted, never a border line.
+class DTShape {
+  /// Primary button: pill whose tight diagonal corners read as
+  /// one cut-corner accent pair.
+  static const BorderRadius button = BorderRadius.only(
+    topLeft: Radius.circular(28),
+    topRight: Radius.circular(12),
+    bottomRight: Radius.circular(28),
+    bottomLeft: Radius.circular(12),
+  );
+
+  /// Chip: leaf pill (round diagonal, tighter other diagonal).
+  static const BorderRadius chip = BorderRadius.only(
+    topLeft: Radius.circular(DTRadius.pill),
+    topRight: Radius.circular(12),
+    bottomRight: Radius.circular(DTRadius.pill),
+    bottomLeft: Radius.circular(12),
+  );
+
+  /// Tiny badge (NEW): leaf pill with a sharper cut corner.
+  static const BorderRadius badge = BorderRadius.only(
+    topLeft: Radius.circular(DTRadius.pill),
+    topRight: Radius.circular(4),
+    bottomRight: Radius.circular(DTRadius.pill),
+    bottomLeft: Radius.circular(4),
+  );
+
+  /// Icon container tile: squircle-leaf.
+  static const BorderRadius iconTile = BorderRadius.only(
+    topLeft: Radius.circular(16),
+    topRight: Radius.circular(7),
+    bottomRight: Radius.circular(16),
+    bottomLeft: Radius.circular(7),
+  );
+
+  /// Avatar: same leaf language, a touch softer.
+  static const BorderRadius avatar = BorderRadius.only(
+    topLeft: Radius.circular(18),
+    topRight: Radius.circular(8),
+    bottomRight: Radius.circular(18),
+    bottomLeft: Radius.circular(8),
+  );
+
+  /// Segmented track / thumb: leaf pill, thumb tighter.
+  static const BorderRadius segmentedTrack = BorderRadius.only(
+    topLeft: Radius.circular(DTRadius.pill),
+    topRight: Radius.circular(16),
+    bottomRight: Radius.circular(DTRadius.pill),
+    bottomLeft: Radius.circular(16),
+  );
+  static const BorderRadius segmentedThumb = BorderRadius.only(
+    topLeft: Radius.circular(DTRadius.pill),
+    topRight: Radius.circular(12),
+    bottomRight: Radius.circular(DTRadius.pill),
+    bottomLeft: Radius.circular(12),
+  );
+
+  /// Squircle-leaf for a square element of [size] (floating AI
+  /// button, nav active indicator, AI send button): generous
+  /// diagonal, tighter other diagonal. Circle+bar/squircle combos
+  /// come from pairing this with a plain circle neighbour.
+  static BorderRadius squircle(double size) => BorderRadius.only(
+        topLeft: Radius.circular(size * 0.42),
+        topRight: Radius.circular(size * 0.18),
+        bottomRight: Radius.circular(size * 0.42),
+        bottomLeft: Radius.circular(size * 0.18),
+      );
+}
+
 /// Icon sizes + minimum touch target.
 class DTIcon {
   static const double xs = 14;

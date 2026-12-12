@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import '../services/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_icons.dart';
-import '../widgets/kit.dart';
 import '../widgets/motion.dart';
 import 'dart:math' as _math;
 
@@ -131,8 +130,8 @@ class _LockPageState extends State<LockPage>
               style: FilledButton.styleFrom(
                 backgroundColor: ink.lime,
                 foregroundColor: ink.onLime,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+                shape:
+                    const RoundedRectangleBorder(borderRadius: DTShape.button),
               ),
               onPressed: () {
                 if (stage == 0) {
@@ -208,9 +207,9 @@ class _LockPageState extends State<LockPage>
                 child: Container(
                   width: 64,
                   height: 64,
-                  decoration: ShapeDecoration(
+                  decoration: BoxDecoration(
                     color: ink.forest,
-                    shape: const AngledBoxShape(radius: 20),
+                    borderRadius: DTShape.squircle(64),
                   ),
                   child: AppIcon(Icons.lock_outline, size: 36, color: ink.lime),
                 ),
@@ -330,10 +329,10 @@ class _LockPageState extends State<LockPage>
         onTap: () => _digit(d),
         child: Container(
           height: 64,
-          decoration: ShapeDecoration(
+          decoration: BoxDecoration(
             color: ink.surface,
-            shape: const AngledBoxShape(radius: 20),
-            shadows: DTElevation.card,
+            borderRadius: BorderRadius.circular(DTRadius.lg),
+            boxShadow: DTElevation.card,
           ),
           alignment: Alignment.center,
           child: Text(d,

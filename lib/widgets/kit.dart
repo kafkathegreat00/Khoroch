@@ -107,19 +107,26 @@ class _NewBadgeState extends State<NewBadge> {
                               horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
                             color: ink.lime,
-                            borderRadius: BorderRadius.circular(DTRadius.pill),
+                            borderRadius: DTShape.badge,
                           ),
-                          child: Text(
-                            'NEW',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: ink.onLime,
-                                  fontSize: DTFontSize.micro,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              DiamondDot(size: 5, color: ink.onLime),
+                              const SizedBox(width: 4),
+                              Text(
+                                'NEW',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: ink.onLime,
+                                      fontSize: DTFontSize.micro,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.8,
+                                    ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -132,45 +139,29 @@ class _NewBadgeState extends State<NewBadge> {
   }
 }
 
-/// Angled aka-baka box shape (Salman v10.2.1): every square /
-/// rectangular box in the app gets the hero card treatment —
-/// bottom edge slants, left side lower, right side higher.
-/// Subtle and professional; top corners stay softly rounded.
-/// No border line, ever — shape + fill + halka shadow only.
-class AngledBoxShape extends ShapeBorder {
-  final double radius;
-  final double slant;
-  const AngledBoxShape({this.radius = 20, this.slant = 14});
+/// Small diamond dot accent (v10.2.2 geometric play): a tiny
+/// rotated square used sparingly — NEW badges, nav active
+/// indicator, credit-card bar. Never a border, never slanted
+/// boxes; just one quiet geometric punctuation mark.
+class DiamondDot extends StatelessWidget {
+  final double size;
+  final Color color;
+  const DiamondDot({super.key, this.size = 6, required this.color});
 
-  Path _path(Rect rect) {
-    final r = math.min(radius, rect.height / 2);
-    final s = math.min(slant, rect.height / 3);
-    return Path()
-      ..moveTo(rect.left + r, rect.top)
-      ..lineTo(rect.right - r, rect.top)
-      ..quadraticBezierTo(rect.right, rect.top, rect.right, rect.top + r)
-      ..lineTo(rect.right, rect.bottom - s - r * 0.6)
-      ..quadraticBezierTo(rect.right, rect.bottom - s, rect.right - r,
-          rect.bottom - s + r * 0.18)
-      ..lineTo(rect.left + r, rect.bottom - r * 0.18)
-      ..quadraticBezierTo(
-          rect.left, rect.bottom, rect.left, rect.bottom - r * 0.6)
-      ..lineTo(rect.left, rect.top + r)
-      ..quadraticBezierTo(rect.left, rect.top, rect.left + r, rect.top)
-      ..close();
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: math.pi / 4,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(size * 0.28),
+        ),
+      ),
+    );
   }
-
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
-  @override
-  ShapeBorder scale(double t) =>
-      AngledBoxShape(radius: radius * t, slant: slant * t);
 }
 
 class SectionHeader extends StatelessWidget {
@@ -228,7 +219,7 @@ class ExpenseRow extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 color: category.ink.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(DTRadius.sm),
+                borderRadius: DTShape.iconTile,
               ),
               child: AppIcon(category.icon, size: 21, color: category.ink),
             ),
@@ -669,9 +660,9 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: ShapeDecoration(
+            decoration: BoxDecoration(
               color: ink.limeSoft,
-              shape: const AngledBoxShape(radius: 20),
+              borderRadius: DTShape.squircle(56),
             ),
             child: AppIcon(icon, size: DTIcon.xl, color: ink.forest),
           ),
@@ -687,8 +678,8 @@ class EmptyState extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: ink.primary,
                 foregroundColor: ink.onPrimary,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+                shape:
+                    const RoundedRectangleBorder(borderRadius: DTShape.button),
                 padding: const EdgeInsets.symmetric(
                     horizontal: DTSpacing.xl, vertical: 14),
               ),
@@ -722,7 +713,7 @@ class Segmented<T> extends StatelessWidget {
       padding: const EdgeInsets.all(DTSpacing.xs),
       decoration: BoxDecoration(
         color: ink.surface2,
-        borderRadius: BorderRadius.circular(DTRadius.pill),
+        borderRadius: DTShape.segmentedTrack,
       ),
       child: Row(
         children: [
@@ -736,18 +727,31 @@ class Segmented<T> extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: K.fast,
                   curve: K.spring,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                   decoration: BoxDecoration(
                     color: o.value == selected
                         ? ink.forest
                         : DTColorTokens.transparent,
-                    borderRadius: BorderRadius.circular(DTRadius.pill),
+                    borderRadius: DTShape.segmentedThumb,
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    o.label,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: o.value == selected ? ink.onForest : ink.textMuted,
+                  // Equal-width segments (Expanded above); label is
+                  // ALWAYS one line — FittedBox shrinks long labels
+                  // ('Immediately') instead of wrapping/breaking.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      o.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontSize: DTFontSize.bodySm,
+                        fontWeight:
+                            o.value == selected ? FontWeight.w800 : null,
+                        color:
+                            o.value == selected ? ink.onForest : ink.textMuted,
+                      ),
                     ),
                   ),
                 ),
@@ -782,7 +786,7 @@ class ProfileAvatar extends StatelessWidget {
       child = _initial(context, ink);
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(DTRadius.md),
+      borderRadius: DTShape.avatar,
       child: SizedBox(width: size, height: size, child: child),
     );
   }

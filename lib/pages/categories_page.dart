@@ -95,7 +95,7 @@ class CategoriesPage extends StatelessWidget {
                             const EdgeInsets.symmetric(vertical: DTSpacing.lg),
                         decoration: BoxDecoration(
                           color: ink.lime,
-                          borderRadius: BorderRadius.circular(DTRadius.pill),
+                          borderRadius: DTShape.button,
                         ),
                         alignment: Alignment.center,
                         child: Row(
@@ -149,10 +149,10 @@ class _CategoryTile extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: K.s12),
         padding: const EdgeInsets.all(K.s16),
-        decoration: ShapeDecoration(
+        decoration: BoxDecoration(
           color: ink.surface,
-          shape: const AngledBoxShape(radius: 24),
-          shadows: DTElevation.card,
+          borderRadius: BorderRadius.circular(DTRadius.xl),
+          boxShadow: DTElevation.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +164,7 @@ class _CategoryTile extends StatelessWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     color: category.ink.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(DTRadius.md),
+                    borderRadius: DTShape.iconTile,
                   ),
                   child: AppIcon(category.icon,
                       size: DTIcon.lg, color: category.ink),
@@ -251,9 +251,9 @@ class CategoryDetailPage extends StatelessWidget {
                   FadeUp(
                     child: Container(
                       padding: const EdgeInsets.all(K.s20),
-                      decoration: ShapeDecoration(
+                      decoration: BoxDecoration(
                         color: ink.forest,
-                        shape: const AngledBoxShape(radius: 24),
+                        borderRadius: BorderRadius.circular(DTRadius.xl),
                       ),
                       child: Row(
                         children: [
@@ -262,7 +262,7 @@ class CategoryDetailPage extends StatelessWidget {
                             height: 52,
                             decoration: BoxDecoration(
                               color: category.ink.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(DTRadius.md),
+                              borderRadius: DTShape.iconTile,
                             ),
                             child: AppIcon(category.icon,
                                 size: 26, color: ink.onForest),
@@ -303,9 +303,9 @@ class CategoryDetailPage extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: K.s16, vertical: K.s8),
-                      decoration: ShapeDecoration(
+                      decoration: BoxDecoration(
                         color: ink.surface,
-                        shape: const AngledBoxShape(radius: 24),
+                        borderRadius: BorderRadius.circular(DTRadius.xl),
                       ),
                       child: Column(
                         children: [
@@ -399,7 +399,7 @@ Future<void> editCategorySheet(
                       height: 46,
                       decoration: BoxDecoration(
                         color: iconName == name ? ink.forest : ink.surface2,
-                        borderRadius: BorderRadius.circular(DTRadius.sm),
+                        borderRadius: DTShape.iconTile,
                       ),
                       child: AppIcon(
                         iconForCategory(name),
@@ -444,7 +444,7 @@ Future<void> editCategorySheet(
                 padding: const EdgeInsets.symmetric(vertical: DTSpacing.lg),
                 decoration: BoxDecoration(
                   color: ink.lime,
-                  borderRadius: BorderRadius.circular(DTRadius.pill),
+                  borderRadius: DTShape.button,
                 ),
                 alignment: Alignment.center,
                 child: Text('Save category',
@@ -469,7 +469,7 @@ Future<void> editCategorySheet(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
                     boxShadow: DTElevation.card,
-                    borderRadius: BorderRadius.circular(DTRadius.pill),
+                    borderRadius: DTShape.button,
                   ),
                   alignment: Alignment.center,
                   child: Text('Delete category',

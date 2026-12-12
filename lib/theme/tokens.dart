@@ -198,8 +198,7 @@ ThemeData khorochTheme(Brightness brightness) {
       selectedColor: c.accentSoft,
       labelStyle: DTTypography.label(c.ink),
       side: BorderSide.none,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DTRadius.pill)),
+      shape: const RoundedRectangleBorder(borderRadius: DTShape.chip),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -207,8 +206,7 @@ ThemeData khorochTheme(Brightness brightness) {
         foregroundColor: ink.onPrimary,
         textStyle:
             DTTypography.label(ink.onPrimary, size: DTFontSize.bodySm + 1),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DTRadius.pill)),
+        shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
         minimumSize: const Size(0, DTIcon.touch + DTSpacing.xs),
       ),
     ),

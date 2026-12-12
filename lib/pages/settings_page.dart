@@ -223,8 +223,8 @@ class _SettingsPageState extends State<SettingsPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: ink.lime,
                 foregroundColor: ink.onLime,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+                shape:
+                    const RoundedRectangleBorder(borderRadius: DTShape.button),
               ),
               onPressed: () {
                 String? e;
@@ -304,8 +304,8 @@ class _SettingsPageState extends State<SettingsPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: ink.lime,
                 foregroundColor: ink.onLime,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+                shape:
+                    const RoundedRectangleBorder(borderRadius: DTShape.button),
               ),
               onPressed: () {
                 if (store.verifyPin(current.text)) {
@@ -383,8 +383,8 @@ class _SettingsPageState extends State<SettingsPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: ink.lime,
                 foregroundColor: ink.onLime,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(DTRadius.pill)),
+                shape:
+                    const RoundedRectangleBorder(borderRadius: DTShape.button),
               ),
               onPressed: () {
                 if (question.text.trim().isEmpty ||
@@ -564,8 +564,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             decoration: BoxDecoration(
                               color: ink.forest,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.button,
                             ),
                             alignment: Alignment.center,
                             child: Text('Save key',
@@ -582,8 +581,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             decoration: BoxDecoration(
                               color: ink.lime,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.button,
                             ),
                             alignment: Alignment.center,
                             child: _testing
@@ -725,53 +723,89 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
               ),
             ),
-            // Credit card (Salman): designed, not a plain line.
+            // Credit card (Salman v10.2.2): elegant, unique —
+            // no generic tagline, no plain "made by" line.
             FadeUp(
               index: 6,
               child: Container(
                 key: const ValueKey('credit-card'),
                 margin: const EdgeInsets.fromLTRB(K.margin, K.s24, K.margin, 0),
                 padding: const EdgeInsets.all(K.s24),
-                decoration: ShapeDecoration(
+                decoration: BoxDecoration(
                   color: ink.forest,
-                  shape: const AngledBoxShape(radius: 28, slant: 16),
-                  shadows: DTElevation.hero,
+                  borderRadius:
+                      BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
+                  boxShadow: DTElevation.hero,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        AiMark(size: 30, color: ink.lime),
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: ink.lime,
+                            borderRadius: DTShape.squircle(44),
+                          ),
+                          child: AiMark(size: 27, color: ink.onLime),
+                        ),
                         const SizedBox(width: K.s12),
                         Text('KHOROCH',
                             style: theme.textTheme.headlineSmall
                                 ?.copyWith(color: ink.onForest)),
+                        const SizedBox(width: DTSpacing.sm),
+                        DiamondDot(size: 6, color: ink.lime),
                         const Spacer(),
-                        Text('v10.2.1',
-                            style: theme.textTheme.labelLarge
-                                ?.copyWith(color: ink.lime)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: ink.onForest.withValues(alpha: 0.12),
+                            borderRadius: DTShape.badge,
+                          ),
+                          child: Text('v10.2.2',
+                              style: theme.textTheme.labelLarge
+                                  ?.copyWith(color: ink.lime)),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: K.s24),
-                    Text('MADE BY',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                            color: ink.onForestMuted, letterSpacing: 2)),
+                    const SizedBox(height: K.s32),
+                    Text('Dreamed, designed & built by',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                            color: ink.onForestMuted,
+                            fontStyle: FontStyle.italic)),
                     const SizedBox(height: DTSpacing.xs),
                     Text('Naimur Rahman',
-                        style: theme.textTheme.headlineMedium
+                        style: theme.textTheme.headlineLarge
                             ?.copyWith(color: ink.onForest)),
-                    const SizedBox(height: K.s12),
-                    Container(
-                      height: 4,
-                      width: 64,
-                      decoration: BoxDecoration(
-                        color: ink.lime,
-                        borderRadius: BorderRadius.circular(DTRadius.pill),
-                      ),
+                    const SizedBox(height: K.s16),
+                    Row(
+                      children: [
+                        Container(
+                          height: 4,
+                          width: 64,
+                          decoration: BoxDecoration(
+                            color: ink.lime,
+                            borderRadius: DTShape.badge,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        DiamondDot(size: 7, color: ink.lime),
+                        const SizedBox(width: 10),
+                        Container(
+                          height: 4,
+                          width: 18,
+                          decoration: BoxDecoration(
+                            color: ink.onForest.withValues(alpha: 0.35),
+                            borderRadius: DTShape.badge,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: K.s12),
-                    Text('Type it like you say it. Know what\'s left.',
+                    const SizedBox(height: K.s16),
+                    Text('Where every taka finds its place.',
                         style: theme.textTheme.bodyMedium
                             ?.copyWith(color: ink.onForestMuted)),
                   ],
@@ -789,10 +823,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Container(
       margin: const EdgeInsets.fromLTRB(K.margin, K.s16, K.margin, 0),
       padding: const EdgeInsets.all(K.s20),
-      decoration: ShapeDecoration(
+      decoration: BoxDecoration(
         color: ink.surface,
-        shape: const AngledBoxShape(radius: 24),
-        shadows: DTElevation.card,
+        borderRadius: BorderRadius.circular(DTRadius.xl),
+        boxShadow: DTElevation.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -813,9 +847,9 @@ class _SettingsPageState extends State<SettingsPage> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(K.s16),
-        decoration: ShapeDecoration(
+        decoration: BoxDecoration(
           color: ink.surface2,
-          shape: const AngledBoxShape(radius: 20),
+          borderRadius: BorderRadius.circular(DTRadius.lg),
         ),
         child: Row(
           children: [

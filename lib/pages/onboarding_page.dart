@@ -172,7 +172,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       padding: const EdgeInsets.symmetric(vertical: 17),
                       decoration: BoxDecoration(
                         color: ink.lime,
-                        borderRadius: BorderRadius.circular(DTRadius.pill),
+                        borderRadius: DTShape.button,
                       ),
                       alignment: Alignment.center,
                       child: Text(

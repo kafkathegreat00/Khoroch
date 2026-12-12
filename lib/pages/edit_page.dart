@@ -113,8 +113,7 @@ class _EditPageState extends State<EditPage> {
             style: FilledButton.styleFrom(
               backgroundColor: ink.danger,
               foregroundColor: ink.onHero,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DTRadius.pill)),
+              shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete'),
@@ -210,8 +209,7 @@ class _EditPageState extends State<EditPage> {
                                 horizontal: 14, vertical: DTSpacing.sm),
                             decoration: BoxDecoration(
                               color: ink.limeSoft,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.chip,
                             ),
                             child:
                                 Text('৳$v', style: theme.textTheme.labelLarge),
@@ -269,7 +267,7 @@ class _EditPageState extends State<EditPage> {
                               horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: ink.limeSoft,
-                            borderRadius: BorderRadius.circular(DTRadius.pill),
+                            borderRadius: DTShape.chip,
                             boxShadow: DTElevation.card,
                           ),
                           child: Row(
@@ -300,8 +298,7 @@ class _EditPageState extends State<EditPage> {
                               color: _categoryId == c.id
                                   ? ink.forest
                                   : ink.surface,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.chip,
                               boxShadow: DTElevation.card,
                             ),
                             child: Row(
@@ -354,8 +351,7 @@ class _EditPageState extends State<EditPage> {
                                 horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
                               color: _wallet == w ? ink.forest : ink.surface,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.chip,
                               boxShadow: DTElevation.card,
                             ),
                             child: Text(
@@ -380,10 +376,11 @@ class _EditPageState extends State<EditPage> {
                     onTap: _pickDate,
                     child: Container(
                       padding: const EdgeInsets.all(K.s16),
-                      decoration: ShapeDecoration(
+                      decoration: BoxDecoration(
                         color: ink.surface,
-                        shape: const AngledBoxShape(radius: 16, slant: 10),
-                        shadows: DTElevation.card,
+                        borderRadius:
+                            BorderRadius.circular(DTRadius.lg - DTSpacing.xs),
+                        boxShadow: DTElevation.card,
                       ),
                       child: Row(
                         children: [
@@ -410,10 +407,11 @@ class _EditPageState extends State<EditPage> {
                     },
                     child: Container(
                       padding: const EdgeInsets.all(K.s16),
-                      decoration: ShapeDecoration(
+                      decoration: BoxDecoration(
                         color: ink.surface,
-                        shape: const AngledBoxShape(radius: 16, slant: 10),
-                        shadows: DTElevation.card,
+                        borderRadius:
+                            BorderRadius.circular(DTRadius.lg - DTSpacing.xs),
+                        boxShadow: DTElevation.card,
                       ),
                       child: Row(
                         children: [
@@ -460,7 +458,7 @@ class _EditPageState extends State<EditPage> {
                       padding: const EdgeInsets.symmetric(vertical: 17),
                       decoration: BoxDecoration(
                         color: _canSave ? ink.lime : ink.surface2,
-                        borderRadius: BorderRadius.circular(DTRadius.pill),
+                        borderRadius: DTShape.button,
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -484,7 +482,7 @@ class _EditPageState extends State<EditPage> {
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         decoration: BoxDecoration(
                           boxShadow: DTElevation.card,
-                          borderRadius: BorderRadius.circular(DTRadius.pill),
+                          borderRadius: DTShape.button,
                         ),
                         alignment: Alignment.center,
                         child: Text(

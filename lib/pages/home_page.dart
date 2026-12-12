@@ -112,7 +112,7 @@ class _HomePageState extends State<HomePage> {
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: ink.forest,
-                    borderRadius: BorderRadius.circular(DTRadius.pill),
+                    borderRadius: DTShape.segmentedTrack,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -140,14 +140,29 @@ class _HomePageState extends State<HomePage> {
                                 color: _tab == i
                                     ? ink.lime
                                     : DTColorTokens.transparent,
-                                shape: BoxShape.circle,
+                                // Squircle-leaf active indicator
+                                // (v10.2.2 geometric play).
+                                borderRadius: DTShape.squircle(52),
                               ),
                               alignment: Alignment.center,
-                              child: KIcon(
-                                tabs[i].icon,
-                                size: 24,
-                                color:
-                                    _tab == i ? ink.onLime : ink.onForestMuted,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  KIcon(
+                                    tabs[i].icon,
+                                    size: 24,
+                                    color: _tab == i
+                                        ? ink.onLime
+                                        : ink.onForestMuted,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  AnimatedOpacity(
+                                    duration: DTMotion.fast,
+                                    opacity: _tab == i ? 1 : 0,
+                                    child:
+                                        DiamondDot(size: 5, color: ink.onLime),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -242,6 +257,18 @@ class _DashboardState extends State<_Dashboard> {
   String _draftSignature = '';
   bool _reviewOpen = false;
   bool _aiExpanded = false;
+
+  /// Preserved AI-box state (Salman v10.2.2): OK shows review
+  /// cards ONLY; back returns to the AI box exactly as it was —
+  /// typed text + cursor live in [_typed], scroll offset and
+  /// selection are remembered here before switching to cards.
+  final ScrollController _aiScroll = ScrollController();
+  double _savedAiScroll = 0;
+  TextSelection? _savedAiSelection;
+
+  /// Typing-feedback tick: every keystroke bumps this, restarting
+  /// the AI-mark pulse so typing visibly animates.
+  int _typeTick = 0;
 
   /// Gmail-style undo window: a swiped expense hides instantly but
   /// is only really deleted after 5s, so Undo always works.
@@ -351,6 +378,39 @@ class _DashboardState extends State<_Dashboard> {
     _focus.unfocus();
   }
 
+  /// Remember the AI box exactly as it is, then show ONLY the
+  /// review cards (AI input hidden). Drafts stay editable;
+  /// nothing auto-saves.
+  void _showReview() {
+    _savedAiSelection = _typed.selection;
+    if (_aiScroll.hasClients) _savedAiScroll = _aiScroll.offset;
+    _focus.unfocus();
+    setState(() {
+      _reviewOpen = true;
+      _aiExpanded = true;
+    });
+  }
+
+  /// Back from review cards: AI box returns exactly as it was —
+  /// same text, cursor/selection, scroll, expanded, keyboard back.
+  /// Card edits are kept too (same text re-OKs to the same drafts).
+  void backToAiBox() {
+    setState(() {
+      _reviewOpen = false;
+      _aiExpanded = true;
+    });
+    final sel = _savedAiSelection;
+    if (sel != null && sel.isValid) _typed.selection = sel;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focus.requestFocus();
+      if (_aiScroll.hasClients && _savedAiScroll > 0) {
+        _aiScroll.jumpTo(
+            _savedAiScroll.clamp(0, _aiScroll.position.maxScrollExtent));
+      }
+    });
+  }
+
   @override
   void dispose() {
     for (final d in _drafts) {
@@ -361,6 +421,7 @@ class _DashboardState extends State<_Dashboard> {
       c.dispose();
     }
     _typed.dispose();
+    _aiScroll.dispose();
     _focus.dispose();
     _flashTimer?.cancel();
     for (final t in _deleteTimers.values) {
@@ -441,8 +502,7 @@ class _DashboardState extends State<_Dashboard> {
             style: FilledButton.styleFrom(
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DTRadius.pill)),
+              shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Do it'),
@@ -466,8 +526,7 @@ class _DashboardState extends State<_Dashboard> {
             style: FilledButton.styleFrom(
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DTRadius.pill)),
+              shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Done'),
@@ -479,6 +538,8 @@ class _DashboardState extends State<_Dashboard> {
 
   void _clearComposer() {
     _typed.clear();
+    _savedAiScroll = 0;
+    _savedAiSelection = null;
     _draftSignature = '';
     _drafts.clear();
     setState(() {
@@ -561,10 +622,7 @@ class _DashboardState extends State<_Dashboard> {
       if (preview.isNotEmpty) {
         // Visible, editable review card BEFORE anything is saved.
         syncDrafts(text, preview);
-        setState(() {
-          _reviewOpen = true;
-          _aiExpanded = true;
-        });
+        _showReview();
         return;
       }
     }
@@ -598,10 +656,7 @@ class _DashboardState extends State<_Dashboard> {
       final entries = parseLocallyAll(text);
       if (entries.isNotEmpty) {
         syncDrafts(text, entries);
-        setState(() {
-          _reviewOpen = true;
-          _aiExpanded = true;
-        });
+        _showReview();
         return;
       }
       if (error != null && error.trim().isNotEmpty) {
@@ -626,10 +681,7 @@ class _DashboardState extends State<_Dashboard> {
       ];
       if (entries.isNotEmpty) {
         syncDrafts('ai:$text', entries);
-        setState(() {
-          _reviewOpen = true;
-          _aiExpanded = true;
-        });
+        _showReview();
         return;
       }
     }
@@ -719,8 +771,7 @@ class _DashboardState extends State<_Dashboard> {
             style: FilledButton.styleFrom(
               backgroundColor: ink.primary,
               foregroundColor: ink.onPrimary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DTRadius.pill)),
+              shape: const RoundedRectangleBorder(borderRadius: DTShape.button),
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Save budget'),
@@ -783,439 +834,487 @@ class _DashboardState extends State<_Dashboard> {
         // no reserved bottom bar, no blank block. End padding
         // only lets the last item scroll just clear of the
         // floating menu.
-        return Stack(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 156),
-                children: [
-                  // v10.2 (Salman): huge greeting typography first,
-                  // then the main content. Super minimal.
-                  FadeUp(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          K.margin, K.s24, K.margin, 0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '${greetingFor(now)},\n${store.userName}',
-                                style: DTTypography.display(ink.text, size: 58),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: K.s16),
-                          Padding(
-                            padding: const EdgeInsets.only(top: K.s8),
-                            // Tap profile picture -> Settings
-                            // (Salman v10.2.1).
-                            child: Semantics(
-                              button: true,
-                              label: 'Open settings',
-                              child: PressScale(
-                                key: const ValueKey('profile-avatar-settings'),
-                                onTap: () => Navigator.of(context).push(
-                                  KPageRoute(
-                                      builder: (_) =>
-                                          SettingsPage(store: store)),
-                                ),
-                                child: ProfileAvatar(
-                                    base64: store.profilePicBase64,
-                                    name: store.userName),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Verdict card is BACK (v10.2): espresso, edge to
-                  // edge (no side spacing), bottom edge angled —
-                  // left lower, right higher. Geometric, modern.
-                  FadeUp(
-                    index: 1,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: K.s32),
-                      child: ClipPath(
-                        key: const ValueKey('hero-angled-card'),
-                        clipper: const _AngledCardClipper(),
-                        child: Container(
-                          width: double.infinity,
-                          color: ink.forest,
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s32, K.margin, 64),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        budget > 0
-                                            ? 'LEFT TO SPEND'
-                                            : 'SPENT THIS MONTH',
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                          color: ink.lime,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 1.6,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: DTSpacing.sm),
-                                  NewBadge('home-hero'),
-                                  const Spacer(),
-                                  Text(
-                                    '${now.day}/${daysInMonth}',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(color: ink.onForestMuted),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: K.s16),
-                              PressScale(
-                                onTap: _setBudgetDialog,
-                                child: AnimatedTaka(
-                                  value: budget > 0 ? left : store.monthTotal,
-                                  style: theme.textTheme.displayLarge
-                                      ?.copyWith(color: ink.onForest),
-                                ),
-                              ),
-                              const SizedBox(height: K.s24),
-                              ProgressTrack(
-                                value: budget > 0
-                                    ? budgetPercent(store.monthTotal, budget)
-                                    : 0,
-                                fill: ink.lime,
-                                track: ink.onForest.withValues(alpha: 0.16),
-                                height: 10,
-                              ),
-                              const SizedBox(height: K.s20),
-                              Row(
-                                children: [
-                                  _HeroStat(
-                                      label: 'Today',
-                                      value: taka(store.todayTotal)),
-                                  _HeroStat(
-                                    label: 'Safe to use',
-                                    value: safe == null ? '—' : taka(safe),
-                                  ),
-                                ],
-                              ),
-                              if (store.recoveryPlan != null) ...[
-                                const SizedBox(height: K.s16),
-                                Text(
-                                  store.recoveryPlan!,
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(color: ink.onForestMuted),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Category stacked bar (donut lives in Insights)
-                  if (store.monthByCategory.isNotEmpty)
+        final reviewShowing = _reviewOpen && _drafts.isNotEmpty;
+        return PopScope(
+          canPop: !reviewShowing && !_aiExpanded,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (reviewShowing) {
+              // Back from cards: AI box, exactly as it was.
+              backToAiBox();
+            } else if (_aiExpanded) {
+              _focus.unfocus();
+              setState(() => _aiExpanded = false);
+            }
+          },
+          child: Stack(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 156),
+                  children: [
+                    // Home header (Salman v10.2.2): KHOROCH
+                    // wordmark left, profile picture right, same
+                    // row and same height (46) — wordmark
+                    // letterforms stretched wide so it spans much
+                    // of the screen. Greeting below, a bit lower
+                    // with breathing space, huge typography.
                     FadeUp(
-                      index: 2,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
                             K.margin, K.s24, K.margin, 0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            StackedBar(
-                              segments: [
-                                for (final e in store.monthByCategory.take(6))
-                                  (
-                                    color: store.categoryById(e.key).ink,
-                                    value: e.value,
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  FadeUp(
-                    index: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          K.margin, K.s20, K.margin, 0),
-                      child: PressScale(
-                        onTap: () {
-                          SeenNew.instance.dismiss('home-suggestions');
-                          Navigator.of(context).push(
-                            KPageRoute(
-                                builder: (_) => SuggestionsPage(store: store)),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: K.s16, vertical: 13),
-                          decoration: BoxDecoration(
-                            color: ink.surface,
-                            borderRadius: BorderRadius.circular(DTRadius.pill),
-                          ),
-                          child: Row(
-                            children: [
-                              Pulse(
-                                child: AiMark(size: 24, color: ink.lime),
-                              ),
-                              const SizedBox(width: K.s8),
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text('AI Suggestions',
-                                          style: theme.textTheme.titleMedium
-                                              ?.copyWith(color: ink.text),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis),
-                                    ),
-                                    const SizedBox(width: DTSpacing.sm),
-                                    NewBadge('home-suggestions'),
-                                  ],
-                                ),
-                              ),
-                              AppIcon(Icons.chevron_right,
-                                  size: DTIcon.md, color: ink.textMuted),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Wallets — Bangladesh wallets
-                  FadeUp(
-                    index: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          K.margin, K.s20, K.margin, 0),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final w in ['All', 'Cash', 'bKash', 'Bank'])
-                              Padding(
-                                padding:
-                                    const EdgeInsets.only(right: DTSpacing.sm),
-                                child: PressScale(
-                                  onTap: () {
-                                    tapHaptic();
-                                    setState(() => _wallet = w);
-                                  },
-                                  child: AnimatedContainer(
-                                    duration: K.fast,
-                                    curve: Curves.easeOutCubic,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: DTSpacing.lg, vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color: _wallet == w
-                                          ? ink.forest
-                                          : ink.surface,
-                                      borderRadius:
-                                          BorderRadius.circular(DTRadius.pill),
-                                    ),
-                                    child: Text(
-                                      w == 'All'
-                                          ? 'All wallets'
-                                          : '$w · ${taka(walletTotals[w] ?? 0)}',
-                                      style:
-                                          theme.textTheme.labelLarge?.copyWith(
-                                        color: _wallet == w
-                                            ? ink.onForest
-                                            : ink.text,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 46,
+                                    child: FittedBox(
+                                      // Fill = wide stretched
+                                      // letterforms, height locked
+                                      // to the profile picture.
+                                      fit: BoxFit.fill,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        'KHOROCH',
+                                        key: const ValueKey('home-wordmark'),
+                                        style: DTTypography.display(ink.text,
+                                                size: 46)
+                                            .copyWith(letterSpacing: 4),
                                       ),
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: K.s12),
+                                DiamondDot(size: 7, color: ink.lime),
+                                const SizedBox(width: K.s12),
+                                // Tap profile picture -> Settings
+                                // (Salman v10.2.1).
+                                Semantics(
+                                  button: true,
+                                  label: 'Open settings',
+                                  child: PressScale(
+                                    key: const ValueKey(
+                                        'profile-avatar-settings'),
+                                    onTap: () => Navigator.of(context).push(
+                                      KPageRoute(
+                                          builder: (_) =>
+                                              SettingsPage(store: store)),
+                                    ),
+                                    child: ProfileAvatar(
+                                        base64: store.profilePicBase64,
+                                        name: store.userName),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: K.s32),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '${greetingFor(now)},\n${store.userName}',
+                                key: const ValueKey('home-greeting'),
+                                style: DTTypography.display(ink.text, size: 58),
                               ),
+                            ),
                           ],
                         ),
                       ),
                     ),
-                  ),
-                  // Feed
-                  FadeUp(
-                    index: 4,
-                    child: SectionHeader(
-                      'Recent',
-                      trailing: feedAll.length > 8
-                          ? TextButton(
-                              onPressed: () {
-                                tapHaptic();
-                                setState(() => _showAll = !_showAll);
-                              },
-                              child: Text(_showAll ? 'Show less' : 'See all'),
-                            )
-                          : null,
-                    ),
-                  ),
-                  FadeUp(
-                    index: 5,
-                    child: feed.isEmpty
-                        ? EmptyState(
-                            icon: Icons.receipt_long_outlined,
-                            title: 'Your expenses will show up here',
-                            body:
-                                'Type below in Bangla — "cha 50, rickshaw 80" — and Khoroch organises it.',
-                            actionLabel: 'Add manually',
-                            onAction: widget.onAdd,
-                          )
-                        : Container(
-                            margin: const EdgeInsets.symmetric(
-                                horizontal: K.margin),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: K.s16, vertical: K.s8),
-                            decoration: ShapeDecoration(
-                              color: ink.surface,
-                              shape: const AngledBoxShape(radius: 24),
-                            ),
+                    // Verdict card is BACK (v10.2): espresso, edge to
+                    // edge (no side spacing), bottom edge angled —
+                    // left lower, right higher. Geometric, modern.
+                    FadeUp(
+                      index: 1,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: K.s32),
+                        child: ClipPath(
+                          key: const ValueKey('hero-angled-card'),
+                          clipper: const _AngledCardClipper(),
+                          child: Container(
+                            width: double.infinity,
+                            color: ink.forest,
+                            padding: const EdgeInsets.fromLTRB(
+                                K.margin, K.s32, K.margin, 64),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                for (var i = 0; i < feed.length; i++) ...[
-                                  if (i > 0) SizedBox(height: DTSpacing.sm),
-                                  Dismissible(
-                                    key: ValueKey(feed[i].id),
-                                    direction: DismissDirection.endToStart,
-                                    background: Container(
-                                      color: ink.danger,
-                                      alignment: Alignment.centerRight,
-                                      padding:
-                                          const EdgeInsets.only(right: K.s16),
-                                      child: AppIcon(Icons.delete_outline,
-                                          size: 22, color: ink.onHero),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          budget > 0
+                                              ? 'LEFT TO SPEND'
+                                              : 'SPENT THIS MONTH',
+                                          style: theme.textTheme.labelMedium
+                                              ?.copyWith(
+                                            color: ink.lime,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 1.6,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    onDismissed: (_) =>
-                                        _deleteWithUndo(feed[i]),
-                                    child: ExpenseRow(
-                                      expense: feed[i],
-                                      category: store
-                                          .categoryById(feed[i].categoryId),
-                                      onTap: () => Navigator.of(context).push(
-                                        KPageRoute(
-                                          builder: (_) => EditPage(
-                                              store: store, existing: feed[i]),
+                                    const SizedBox(width: DTSpacing.sm),
+                                    NewBadge('home-hero'),
+                                    const Spacer(),
+                                    Text(
+                                      '${now.day}/${daysInMonth}',
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(color: ink.onForestMuted),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: K.s16),
+                                PressScale(
+                                  onTap: _setBudgetDialog,
+                                  child: AnimatedTaka(
+                                    value: budget > 0 ? left : store.monthTotal,
+                                    style: theme.textTheme.displayLarge
+                                        ?.copyWith(color: ink.onForest),
+                                  ),
+                                ),
+                                const SizedBox(height: K.s24),
+                                ProgressTrack(
+                                  value: budget > 0
+                                      ? budgetPercent(store.monthTotal, budget)
+                                      : 0,
+                                  fill: ink.lime,
+                                  track: ink.onForest.withValues(alpha: 0.16),
+                                  height: 10,
+                                ),
+                                const SizedBox(height: K.s20),
+                                Row(
+                                  children: [
+                                    _HeroStat(
+                                        label: 'Today',
+                                        value: taka(store.todayTotal)),
+                                    _HeroStat(
+                                      label: 'Safe to use',
+                                      value: safe == null ? '—' : taka(safe),
+                                    ),
+                                  ],
+                                ),
+                                if (store.recoveryPlan != null) ...[
+                                  const SizedBox(height: K.s16),
+                                  Text(
+                                    store.recoveryPlan!,
+                                    style: theme.textTheme.bodyMedium
+                                        ?.copyWith(color: ink.onForestMuted),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Category stacked bar (donut lives in Insights)
+                    if (store.monthByCategory.isNotEmpty)
+                      FadeUp(
+                        index: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                              K.margin, K.s24, K.margin, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              StackedBar(
+                                segments: [
+                                  for (final e in store.monthByCategory.take(6))
+                                    (
+                                      color: store.categoryById(e.key).ink,
+                                      value: e.value,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    FadeUp(
+                      index: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.margin, K.s20, K.margin, 0),
+                        child: PressScale(
+                          onTap: () {
+                            SeenNew.instance.dismiss('home-suggestions');
+                            Navigator.of(context).push(
+                              KPageRoute(
+                                  builder: (_) =>
+                                      SuggestionsPage(store: store)),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: K.s16, vertical: 13),
+                            decoration: BoxDecoration(
+                              color: ink.surface,
+                              borderRadius: DTShape.button,
+                            ),
+                            child: Row(
+                              children: [
+                                Pulse(
+                                  child: AiMark(size: 24, color: ink.lime),
+                                ),
+                                const SizedBox(width: K.s8),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text('AI Suggestions',
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(color: ink.text),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis),
+                                      ),
+                                      const SizedBox(width: DTSpacing.sm),
+                                      NewBadge('home-suggestions'),
+                                    ],
+                                  ),
+                                ),
+                                AppIcon(Icons.chevron_right,
+                                    size: DTIcon.md, color: ink.textMuted),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Wallets — Bangladesh wallets
+                    FadeUp(
+                      index: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            K.margin, K.s20, K.margin, 0),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final w in ['All', 'Cash', 'bKash', 'Bank'])
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                      right: DTSpacing.sm),
+                                  child: PressScale(
+                                    onTap: () {
+                                      tapHaptic();
+                                      setState(() => _wallet = w);
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: K.fast,
+                                      curve: Curves.easeOutCubic,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: DTSpacing.lg,
+                                          vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: _wallet == w
+                                            ? ink.forest
+                                            : ink.surface,
+                                        borderRadius: DTShape.chip,
+                                      ),
+                                      child: Text(
+                                        w == 'All'
+                                            ? 'All wallets'
+                                            : '$w · ${taka(walletTotals[w] ?? 0)}',
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                          color: _wallet == w
+                                              ? ink.onForest
+                                              : ink.text,
                                         ),
                                       ),
                                     ),
                                   ),
-                                ],
-                              ],
-                            ),
-                          ),
-                  ),
-                  // Calendar with daily totals
-                  FadeUp(
-                    index: 6,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SectionHeader('Calendar',
-                            isNew: true, newId: 'calendar'),
-                        Container(
-                          margin:
-                              const EdgeInsets.symmetric(horizontal: K.margin),
-                          padding: const EdgeInsets.all(K.s16),
-                          decoration: ShapeDecoration(
-                            color: ink.surface,
-                            shape: const AngledBoxShape(radius: 24),
-                          ),
-                          child: CalendarMonth(
-                            month: _calMonth,
-                            dayTotals: _calDayTotals,
-                            selected: _calSelectedDay,
-                            onMonthChanged: (m) =>
-                                setState(() => _calMonth = m),
-                            onDaySelected: (d) =>
-                                setState(() => _calSelected = d),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              K.margin, K.s12, K.margin, 0),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(dayLabel(_calSelectedDay),
-                                    style: theme.textTheme.titleMedium),
-                              ),
-                              MoneyText(store.totalOn(_calSelectedDay),
-                                  style: theme.textTheme.headlineSmall),
+                                ),
                             ],
                           ),
                         ),
-                        // Selected day's entries — real content
-                        // below the calendar, never blank space.
-                        Builder(builder: (context) {
-                          final dayEntries = visible
-                              .where((e) =>
-                                  e.date.year == _calSelectedDay.year &&
-                                  e.date.month == _calSelectedDay.month &&
-                                  e.date.day == _calSelectedDay.day)
-                              .toList();
-                          if (dayEntries.isEmpty) {
-                            return Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                  K.margin, K.s12, K.margin, 0),
-                              child: Text(
-                                'No entries on this day.',
-                                style: theme.textTheme.bodyMedium
-                                    ?.copyWith(color: ink.textMuted),
+                      ),
+                    ),
+                    // Feed
+                    FadeUp(
+                      index: 4,
+                      child: SectionHeader(
+                        'Recent',
+                        trailing: feedAll.length > 8
+                            ? TextButton(
+                                onPressed: () {
+                                  tapHaptic();
+                                  setState(() => _showAll = !_showAll);
+                                },
+                                child: Text(_showAll ? 'Show less' : 'See all'),
+                              )
+                            : null,
+                      ),
+                    ),
+                    FadeUp(
+                      index: 5,
+                      child: feed.isEmpty
+                          ? EmptyState(
+                              icon: Icons.receipt_long_outlined,
+                              title: 'Your expenses will show up here',
+                              body:
+                                  'Type below in Bangla — "cha 50, rickshaw 80" — and Khoroch organises it.',
+                              actionLabel: 'Add manually',
+                              onAction: widget.onAdd,
+                            )
+                          : Container(
+                              margin: const EdgeInsets.symmetric(
+                                  horizontal: K.margin),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: K.s16, vertical: K.s8),
+                              decoration: BoxDecoration(
+                                color: ink.surface,
+                                borderRadius:
+                                    BorderRadius.circular(DTRadius.xl),
                               ),
-                            );
-                          }
-                          return Container(
-                            margin: const EdgeInsets.fromLTRB(
-                                K.margin, K.s12, K.margin, 0),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: K.s16, vertical: K.s8),
-                            decoration: ShapeDecoration(
-                              color: ink.surface,
-                              shape: const AngledBoxShape(radius: 24),
-                              shadows: DTElevation.card,
-                            ),
-                            child: Column(
-                              children: [
-                                for (var i = 0; i < dayEntries.length; i++) ...[
-                                  if (i > 0) SizedBox(height: DTSpacing.sm),
-                                  ExpenseRow(
-                                    expense: dayEntries[i],
-                                    category: store
-                                        .categoryById(dayEntries[i].categoryId),
-                                    onTap: () => Navigator.of(context).push(
-                                      KPageRoute(
-                                        builder: (_) => EditPage(
-                                            store: store,
-                                            existing: dayEntries[i]),
+                              child: Column(
+                                children: [
+                                  for (var i = 0; i < feed.length; i++) ...[
+                                    if (i > 0) SizedBox(height: DTSpacing.sm),
+                                    Dismissible(
+                                      key: ValueKey(feed[i].id),
+                                      direction: DismissDirection.endToStart,
+                                      background: Container(
+                                        color: ink.danger,
+                                        alignment: Alignment.centerRight,
+                                        padding:
+                                            const EdgeInsets.only(right: K.s16),
+                                        child: AppIcon(Icons.delete_outline,
+                                            size: 22, color: ink.onHero),
+                                      ),
+                                      onDismissed: (_) =>
+                                          _deleteWithUndo(feed[i]),
+                                      child: ExpenseRow(
+                                        expense: feed[i],
+                                        category: store
+                                            .categoryById(feed[i].categoryId),
+                                        onTap: () => Navigator.of(context).push(
+                                          KPageRoute(
+                                            builder: (_) => EditPage(
+                                                store: store,
+                                                existing: feed[i]),
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
+                              ),
+                            ),
+                    ),
+                    // Calendar with daily totals
+                    FadeUp(
+                      index: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SectionHeader('Calendar',
+                              isNew: true, newId: 'calendar'),
+                          Container(
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: K.margin),
+                            padding: const EdgeInsets.all(K.s16),
+                            decoration: BoxDecoration(
+                              color: ink.surface,
+                              borderRadius: BorderRadius.circular(DTRadius.xl),
+                            ),
+                            child: CalendarMonth(
+                              month: _calMonth,
+                              dayTotals: _calDayTotals,
+                              selected: _calSelectedDay,
+                              onMonthChanged: (m) =>
+                                  setState(() => _calMonth = m),
+                              onDaySelected: (d) =>
+                                  setState(() => _calSelected = d),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                K.margin, K.s12, K.margin, 0),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(dayLabel(_calSelectedDay),
+                                      style: theme.textTheme.titleMedium),
+                                ),
+                                MoneyText(store.totalOn(_calSelectedDay),
+                                    style: theme.textTheme.headlineSmall),
                               ],
                             ),
-                          );
-                        }),
-                      ],
+                          ),
+                          // Selected day's entries — real content
+                          // below the calendar, never blank space.
+                          Builder(builder: (context) {
+                            final dayEntries = visible
+                                .where((e) =>
+                                    e.date.year == _calSelectedDay.year &&
+                                    e.date.month == _calSelectedDay.month &&
+                                    e.date.day == _calSelectedDay.day)
+                                .toList();
+                            if (dayEntries.isEmpty) {
+                              return Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                    K.margin, K.s12, K.margin, 0),
+                                child: Text(
+                                  'No entries on this day.',
+                                  style: theme.textTheme.bodyMedium
+                                      ?.copyWith(color: ink.textMuted),
+                                ),
+                              );
+                            }
+                            return Container(
+                              margin: const EdgeInsets.fromLTRB(
+                                  K.margin, K.s12, K.margin, 0),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: K.s16, vertical: K.s8),
+                              decoration: BoxDecoration(
+                                color: ink.surface,
+                                borderRadius:
+                                    BorderRadius.circular(DTRadius.xl),
+                                boxShadow: DTElevation.card,
+                              ),
+                              child: Column(
+                                children: [
+                                  for (var i = 0;
+                                      i < dayEntries.length;
+                                      i++) ...[
+                                    if (i > 0) SizedBox(height: DTSpacing.sm),
+                                    ExpenseRow(
+                                      expense: dayEntries[i],
+                                      category: store.categoryById(
+                                          dayEntries[i].categoryId),
+                                      onTap: () => Navigator.of(context).push(
+                                        KPageRoute(
+                                          builder: (_) => EditPage(
+                                              store: store,
+                                              existing: dayEntries[i]),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            _AiBar(state: this, ink: ink, theme: theme),
-          ],
+              _AiBar(state: this, ink: ink, theme: theme),
+            ],
+          ),
         );
       },
     );
@@ -1223,7 +1322,10 @@ class _DashboardState extends State<_Dashboard> {
 }
 
 /// Angled hero card: bottom edge slants — left side lower,
-/// right side higher (Salman v10.2). Not a 90° rectangle.
+/// right side higher (Salman v10.2). v10.2.2: this hero is the
+/// ONLY angled box in the app; every other card went back to a
+/// clean rectangular rounded shape (aka-baka everywhere looked
+/// bad, Salman).
 class _AngledCardClipper extends CustomClipper<Path> {
   const _AngledCardClipper();
   @override
@@ -1341,8 +1443,10 @@ class _AiBar extends StatelessWidget {
     final text = state._typed.text.trim();
     final drafts = state._drafts;
     // v10 (Salman): while typing, NO review cards show. Cards
-    // appear only after the OK/send side button is clicked
-    // (_submit sets _reviewOpen), never live while typing.
+    // appear only after the OK/send side button is clicked,
+    // never live while typing. v10.2.2: after OK the cards show
+    // ONLY — the AI input box is hidden until back is pressed,
+    // which restores it exactly as it was (see backToAiBox).
     final showCard = drafts.isNotEmpty && state._reviewOpen;
     final draftTotal = drafts.fold<double>(0, (s, d) => s + d.value);
     final suggestions = text.isEmpty
@@ -1353,14 +1457,18 @@ class _AiBar extends StatelessWidget {
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
     final expanded = state._aiExpanded;
 
-    // v10.1: floats over the content (above the floating menu),
-    // lifting above the keyboard when it opens. Reserves no
-    // layout space in the page.
+    // Floating window (Salman v10.2.2): almost full screen
+    // width (10px side margins), floating above the keyboard,
+    // large writing area. Reserves no layout space in the page.
     final safeBottom = MediaQuery.of(context).padding.bottom;
-    final bottom = keyboard > 0 ? keyboard + K.s8 : 88 + safeBottom;
+    final bottom = keyboard > 0 ? keyboard + 10 : 88 + safeBottom;
+    // Tall writing area, capped so the window never runs off
+    // the top above the keyboard.
+    final avail = MediaQuery.of(context).size.height - keyboard - bottom;
+    final fieldLines = ((avail - 235) / 24).floor().clamp(3, 8);
     return Positioned(
-      left: K.s12,
-      right: K.s12,
+      left: 10,
+      right: 10,
       bottom: bottom,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1378,7 +1486,7 @@ class _AiBar extends StatelessWidget {
                       horizontal: DTSpacing.md, vertical: 6),
                   decoration: BoxDecoration(
                     color: ink.lime,
-                    borderRadius: BorderRadius.circular(DTRadius.pill),
+                    borderRadius: DTShape.badge,
                   ),
                   child: Text('Saved ✓',
                       style: theme.textTheme.labelLarge
@@ -1386,15 +1494,6 @@ class _AiBar extends StatelessWidget {
                 ),
               ),
             ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 380),
-            curve: Curves.easeOutCubic,
-            clipBehavior: Clip.hardEdge,
-            alignment: Alignment.bottomCenter,
-            child: !(expanded && showCard)
-                ? const SizedBox.shrink()
-                : _reviewCard(context, drafts, draftTotal),
-          ),
           // v9.1 (Salman): round floating AI button; click morphs
           // it open into a completely redesigned text expand box,
           // growing upward from the button's corner.
@@ -1416,16 +1515,26 @@ class _AiBar extends StatelessWidget {
                 parent: animation,
                 curve: const Interval(0, 0.55, curve: Curves.easeOut),
               );
-              return ScaleTransition(
-                scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(
-                    parent: animation, curve: Curves.easeOutCubic)),
-                alignment: Alignment.bottomRight,
-                child: FadeTransition(opacity: fade, child: child),
+              final curved = CurvedAnimation(
+                  parent: animation, curve: Curves.easeOutCubic);
+              return SlideTransition(
+                position: Tween(begin: const Offset(0, 0.04), end: Offset.zero)
+                    .animate(curved),
+                child: ScaleTransition(
+                  scale: Tween(begin: 0.96, end: 1.0).animate(curved),
+                  alignment: Alignment.bottomCenter,
+                  child: FadeTransition(opacity: fade, child: child),
+                ),
               );
             },
-            child: expanded
-                ? _expandedBox(context, suggestions, text)
-                : _roundButton(context, text, drafts.isNotEmpty),
+            // Three states, smooth both ways: collapsed pair ->
+            // AI writing box -> review cards ONLY (box hidden).
+            // Back from cards returns to the box as it was.
+            child: (expanded && showCard)
+                ? _reviewCard(context, drafts, draftTotal)
+                : expanded
+                    ? _expandedBox(context, suggestions, text, fieldLines)
+                    : _roundButton(context, text, drafts.isNotEmpty),
           ),
         ],
       ),
@@ -1481,8 +1590,10 @@ class _AiBar extends StatelessWidget {
                     height: 46,
                     decoration: BoxDecoration(
                       color: ink.forest,
-                      shape: BoxShape.circle,
-                      // v10.2: no shadow on floating buttons.
+                      // Circle + squircle pair (v10.2.2 shape
+                      // play): plus stays a circle, AI is a
+                      // squircle-leaf. No shadow.
+                      borderRadius: DTShape.squircle(46),
                     ),
                     child: Center(
                       child: Pulse(
@@ -1495,16 +1606,9 @@ class _AiBar extends StatelessWidget {
                     top: -7, right: -5, child: NewBadge('ai-button')),
                 if (text.isNotEmpty || hasDraft)
                   Positioned(
-                    bottom: 2,
-                    right: 2,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: ink.lime,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                    bottom: 1,
+                    right: 1,
+                    child: DiamondDot(size: 10, color: ink.lime),
                   ),
               ],
             ),
@@ -1514,12 +1618,14 @@ class _AiBar extends StatelessWidget {
     );
   }
 
-  /// Expanded: brand-new text box (v9.1). Header + close, big
-  /// multiline field growing upward, example chips, footer with
-  /// round send button in thumb reach. Close collapses back to
-  /// the round button, keeping the typed text/draft.
-  Widget _expandedBox(
-      BuildContext context, List<String> suggestions, String text) {
+  /// Expanded: large floating writing window (v10.2.2: almost
+  /// full width, above the keyboard, tall field). Typing
+  /// animates: the field grows smoothly as text wraps
+  /// (AnimatedSize), the AI mark pulses on every keystroke, and
+  /// the send button morphs disabled -> active. Close collapses
+  /// back to the floating pair, keeping the typed text/draft.
+  Widget _expandedBox(BuildContext context, List<String> suggestions,
+      String text, int fieldLines) {
     return Container(
       key: const ValueKey('ai-expand-box'),
       width: double.infinity,
@@ -1535,14 +1641,24 @@ class _AiBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: ink.limeSoft,
-                  shape: BoxShape.circle,
+              // Typing pulse: restarts on every keystroke
+              // (_typeTick), a small spongy pop of the AI mark.
+              TweenAnimationBuilder<double>(
+                key: ValueKey('ai-typing-pulse-${state._typeTick}'),
+                tween: Tween(begin: 1.16, end: 1.0),
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, child) =>
+                    Transform.scale(scale: v, child: child),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: ink.limeSoft,
+                    borderRadius: DTShape.squircle(42),
+                  ),
+                  child: AiMark(size: 25, color: ink.lime),
                 ),
-                child: AiMark(size: 24, color: ink.lime),
               ),
               const SizedBox(width: K.s12),
               Expanded(
@@ -1569,7 +1685,7 @@ class _AiBar extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     color: ink.surface2,
-                    shape: BoxShape.circle,
+                    borderRadius: DTShape.squircle(38),
                   ),
                   child: AppIcon(Icons.keyboard_arrow_down,
                       size: DTIcon.lg, color: ink.text),
@@ -1578,42 +1694,53 @@ class _AiBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: K.s12),
-          TextField(
-            controller: state._typed,
-            focusNode: state._focus,
-            // Multiline, growing UPWARD: full line always visible,
-            // never hidden sideways.
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-            minLines: 2,
-            maxLines: 6,
-            onChanged: (_) => state.update(() => state._reviewOpen = false),
-            style: theme.textTheme.bodyLarge?.copyWith(color: ink.text),
-            cursorColor: ink.lime,
-            decoration: InputDecoration(
-              hintText: state._busy
-                  ? state._busyLabel
-                  : 'Type in Bangla… cha 50, rickshaw 80',
-              hintStyle:
-                  theme.textTheme.bodyMedium?.copyWith(color: ink.textFaint),
-              filled: true,
-              fillColor: ink.surface2,
-              border: OutlineInputBorder(
-                borderRadius:
-                    BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
-                borderSide: BorderSide.none,
+          // Smooth height growth as text wraps/grows while typing.
+          AnimatedSize(
+            key: const ValueKey('ai-field-animated-size'),
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.bottomCenter,
+            child: TextField(
+              controller: state._typed,
+              focusNode: state._focus,
+              scrollController: state._aiScroll,
+              // Large writing area, growing UPWARD: full line
+              // always visible, never hidden sideways.
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              minLines: 4,
+              maxLines: fieldLines < 4 ? 4 : fieldLines,
+              onChanged: (_) => state.update(() {
+                state._reviewOpen = false;
+                state._typeTick++;
+              }),
+              style: theme.textTheme.bodyLarge?.copyWith(color: ink.text),
+              cursorColor: ink.lime,
+              decoration: InputDecoration(
+                hintText: state._busy
+                    ? state._busyLabel
+                    : 'Type in Bangla… cha 50, rickshaw 80',
+                hintStyle:
+                    theme.textTheme.bodyMedium?.copyWith(color: ink.textFaint),
+                filled: true,
+                fillColor: ink.surface2,
+                border: OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.all(K.s16),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius:
-                    BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius:
-                    BorderRadius.circular(DTRadius.lg - DTSpacing.xxs),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.all(K.s16),
             ),
           ),
           if (suggestions.isNotEmpty)
@@ -1633,7 +1760,7 @@ class _AiBar extends StatelessWidget {
                               selection:
                                   TextSelection.collapsed(offset: s.length + 1),
                             );
-                            state.refresh();
+                            state.update(() => state._typeTick++);
                             state._focus.requestFocus();
                           },
                           child: Container(
@@ -1641,8 +1768,7 @@ class _AiBar extends StatelessWidget {
                                 horizontal: DTSpacing.md, vertical: 7),
                             decoration: BoxDecoration(
                               color: ink.surface,
-                              borderRadius:
-                                  BorderRadius.circular(DTRadius.pill),
+                              borderRadius: DTShape.chip,
                               boxShadow: DTElevation.card,
                             ),
                             child: Text(s,
@@ -1670,21 +1796,34 @@ class _AiBar extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 14),
                       child: ThinkingDots(),
                     )
-                  : PressScale(
-                      key: const ValueKey('ai-send-button'),
-                      onTap: () => state._submit(state._typed.text),
-                      child: AnimatedContainer(
-                        duration: K.fast,
-                        curve: Curves.easeOutCubic,
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: text.isEmpty ? ink.surface2 : ink.lime,
-                          shape: BoxShape.circle,
+                  : Semantics(
+                      button: true,
+                      label: 'OK — review before saving',
+                      child: PressScale(
+                        key: const ValueKey('ai-send-button'),
+                        onTap: () => state._submit(state._typed.text),
+                        // Send morph: small quiet squircle while
+                        // empty, grows + turns orange with text.
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic,
+                          width: text.isEmpty ? 46 : 56,
+                          height: text.isEmpty ? 46 : 56,
+                          decoration: BoxDecoration(
+                            color: text.isEmpty ? ink.surface2 : ink.lime,
+                            borderRadius:
+                                DTShape.squircle(text.isEmpty ? 46 : 56),
+                          ),
+                          child: AnimatedScale(
+                            scale: text.isEmpty ? 0.9 : 1.0,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutCubic,
+                            child: AppIcon(Icons.arrow_upward,
+                                size: 25,
+                                color:
+                                    text.isEmpty ? ink.textFaint : ink.onLime),
+                          ),
                         ),
-                        child: AppIcon(Icons.arrow_upward,
-                            size: 24,
-                            color: text.isEmpty ? ink.textFaint : ink.onLime),
                       ),
                     ),
             ],
@@ -1699,14 +1838,13 @@ class _AiBar extends StatelessWidget {
     final store = state.store;
     return Container(
       key: const ValueKey('ai-review-card'),
-      margin: const EdgeInsets.only(bottom: K.s8),
       constraints:
-          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.52),
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.72),
       padding: const EdgeInsets.all(K.s16),
-      decoration: ShapeDecoration(
+      decoration: BoxDecoration(
         color: ink.surface,
-        shape: const AngledBoxShape(radius: 28, slant: 16),
-        shadows: DTElevation.raised,
+        borderRadius: BorderRadius.circular(DTRadius.xl + DTSpacing.xs),
+        boxShadow: DTElevation.raised,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -1716,9 +1854,26 @@ class _AiBar extends StatelessWidget {
             FadeUp(
               child: Row(
                 children: [
-                  AppIcon(Icons.auto_awesome,
-                      size: DTIcon.sm, color: ink.textMuted),
-                  const SizedBox(width: 6),
+                  // Back: AI box returns exactly as it was.
+                  Semantics(
+                    button: true,
+                    label: 'Back to AI writing',
+                    child: PressScale(
+                      key: const ValueKey('ai-review-back'),
+                      onTap: state.backToAiBox,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: ink.surface2,
+                          borderRadius: DTShape.squircle(38),
+                        ),
+                        child: AppIcon(Icons.arrow_back,
+                            size: DTIcon.md, color: ink.text),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: K.s12),
                   Expanded(
                     child: Text(
                       'AI understood — edit, then Save',
@@ -1729,8 +1884,9 @@ class _AiBar extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: DTSpacing.xs),
-            Text('Nothing is saved until you tap Save.',
+            const SizedBox(height: DTSpacing.sm),
+            Text(
+                'Nothing is saved until you tap Save. Back returns to your writing.',
                 style: theme.textTheme.bodySmall),
             for (var i = 0; i < drafts.length; i++)
               FadeUp(
@@ -1738,10 +1894,10 @@ class _AiBar extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.only(top: K.s16),
                   padding: const EdgeInsets.fromLTRB(K.s16, 0, K.s16, K.s16),
-                  decoration: ShapeDecoration(
+                  decoration: BoxDecoration(
                     color: ink.surface2.withValues(alpha: 0.55),
-                    shape: const AngledBoxShape(radius: 20),
-                    shadows: DTElevation.card,
+                    borderRadius: BorderRadius.circular(DTRadius.lg),
+                    boxShadow: DTElevation.card,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1755,7 +1911,7 @@ class _AiBar extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           decoration: BoxDecoration(
                             color: ink.primary,
-                            borderRadius: BorderRadius.circular(DTRadius.pill),
+                            borderRadius: DTShape.button,
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -1783,7 +1939,7 @@ class _AiBar extends StatelessWidget {
                         horizontal: 18, vertical: 13),
                     decoration: BoxDecoration(
                       boxShadow: DTElevation.card,
-                      borderRadius: BorderRadius.circular(DTRadius.pill),
+                      borderRadius: DTShape.button,
                     ),
                     child: Text('Cancel',
                         style: theme.textTheme.labelLarge
@@ -1799,7 +1955,7 @@ class _AiBar extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       decoration: BoxDecoration(
                         color: ink.lime,
-                        borderRadius: BorderRadius.circular(DTRadius.pill),
+                        borderRadius: DTShape.button,
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -1914,7 +2070,7 @@ class _AiBar extends StatelessWidget {
                             color: d.categoryId == c.id
                                 ? ink.forest
                                 : ink.surface2,
-                            borderRadius: BorderRadius.circular(DTRadius.pill),
+                            borderRadius: DTShape.chip,
                           ),
                           child: Text(
                             c.label,
@@ -1951,7 +2107,7 @@ class _AiBar extends StatelessWidget {
                               horizontal: 14, vertical: 11),
                           decoration: BoxDecoration(
                             color: d.wallet == w ? ink.forest : ink.surface2,
-                            borderRadius: BorderRadius.circular(DTRadius.pill),
+                            borderRadius: DTShape.chip,
                           ),
                           child: Text(
                             w,
@@ -1983,7 +2139,7 @@ class _AiBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: ink.surface2,
-                borderRadius: BorderRadius.circular(DTRadius.pill),
+                borderRadius: DTShape.chip,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
