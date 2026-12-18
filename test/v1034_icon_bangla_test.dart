@@ -22,7 +22,7 @@ void main() {
 
   test('version, icon safe-zone files, Bangla Groq prompt', () {
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 10.3.5+32'));
+        contains('version: 10.3.6+33'));
     for (final p in [
       'widget/android/app/src/main/res/drawable/ic_launcher_foreground.png.b64',
       'widget/android/app/src/main/res/mipmap-mdpi/ic_launcher.png.b64',

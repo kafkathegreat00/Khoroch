@@ -806,19 +806,125 @@ class Store extends ChangeNotifier {
   }
 
   String exportCsv() {
-    final buf = StringBuffer('date,note,category,amount\n');
+    String cell(String s) => '"${s.replaceAll('"', '""')}"';
+    final buf = StringBuffer('date,note,category,type,wallet,amount\n');
     final sorted = [...expenses]..sort((a, b) => a.date.compareTo(b.date));
     for (final e in sorted) {
-      final note = e.note.replaceAll('"', '""');
+      final type =
+          e.isTransfer ? 'transfer' : (e.isIncome ? 'income' : 'expense');
       buf.writeln(
-          '${e.date.toIso8601String().substring(0, 10)},"$note",${categoryById(e.categoryId).label},${e.amount.round()}');
+          '${e.date.toIso8601String().substring(0, 10)},${cell(e.note)},${cell(categoryById(e.categoryId).label)},$type,${cell(e.wallet)},${e.amount.round()}');
     }
     buf.writeln('\nperson,direction,amount,settled,note');
     for (final d in debts) {
-      final note = d.note.replaceAll('"', '""');
       buf.writeln(
-          '"${d.person}",${d.direction == DebtDirection.owedToMe ? 'owes me' : 'I owe'},${d.amount.round()},${d.settled},"$note"');
+          '${cell(d.person)},${d.direction == DebtDirection.owedToMe ? 'owes me' : 'I owe'},${d.amount.round()},${d.settled},${cell(d.note)}');
     }
     return buf.toString();
+  }
+
+  /// Full backup (v10.3.6): everything needed to move to a new
+  /// phone — entries, debts, categories, budget, name, language,
+  /// theme. Secrets never leave the phone: no PIN, no security
+  /// answer, no Groq key in the backup.
+  String exportBackup() => jsonEncode({
+        'app': 'baksho',
+        'format': 1,
+        'exportedAt': DateTime.now().toIso8601String(),
+        'expenses': expenses.map((e) => e.toJson()).toList(),
+        'debts': debts.map((d) => d.toJson()).toList(),
+        'categories': categories.map((c) => c.toJson()).toList(),
+        'monthlyBudget': monthlyBudget,
+        'userName': userName,
+        'language': language.name,
+        'themeMode': themeMode.name,
+      });
+
+  /// Parse + validate a backup without touching current data.
+  /// Throws [FormatException] on anything that is not a Baksho
+  /// backup, so a wrong paste can never wipe the ledger.
+  ({int expenses, int debts}) previewBackup(String raw) {
+    final b = _decodeBackup(raw);
+    return (expenses: b.expenses.length, debts: b.debts.length);
+  }
+
+  ({
+    List<Expense> expenses,
+    List<Debt> debts,
+    List<CategoryDef> categories,
+    double monthlyBudget,
+    String userName,
+    AppLanguage language,
+    ThemeMode themeMode,
+  }) _decodeBackup(String raw) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw.trim());
+    } catch (_) {
+      throw const FormatException('not json');
+    }
+    if (decoded is! Map<String, dynamic> ||
+        decoded['app'] != 'baksho' ||
+        decoded['format'] != 1 ||
+        decoded['expenses'] is! List ||
+        decoded['debts'] is! List) {
+      throw const FormatException('not a baksho backup');
+    }
+    try {
+      final cats = decoded['categories'] is List
+          ? (decoded['categories'] as List)
+              .map((e) => CategoryDef.fromJson(e as Map<String, dynamic>))
+              .toList()
+          : <CategoryDef>[];
+      return (
+        expenses: (decoded['expenses'] as List)
+            .map((e) => Expense.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        debts: (decoded['debts'] as List)
+            .map((e) => Debt.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        categories: cats.isEmpty ? List.of(builtinCategories) : cats,
+        monthlyBudget: (decoded['monthlyBudget'] as num?)?.toDouble() ?? 0,
+        userName: (decoded['userName'] as String?)?.trim().isNotEmpty == true
+            ? (decoded['userName'] as String).trim()
+            : userName,
+        language: decoded['language'] == 'bangla'
+            ? AppLanguage.bangla
+            : AppLanguage.english,
+        themeMode: switch (decoded['themeMode']) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        },
+      );
+    } catch (e) {
+      if (e is FormatException) rethrow;
+      throw const FormatException('backup entries unreadable');
+    }
+  }
+
+  /// Replace current data with a validated backup. Returns the
+  /// previous state as a backup string so the caller can offer
+  /// Undo. PIN / security question / Groq key stay untouched.
+  Future<String> restoreBackup(String raw) async {
+    final previous = exportBackup();
+    final b = _decodeBackup(raw);
+    expenses = b.expenses;
+    debts = b.debts;
+    categories = b.categories;
+    monthlyBudget = b.monthlyBudget;
+    userName = b.userName;
+    language = b.language;
+    L10n.current = language;
+    themeMode = b.themeMode;
+    _sortAll();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_budgetKey, monthlyBudget);
+    await prefs.setString(_nameKey, userName);
+    await prefs.setString(_languageKey, language.name);
+    await prefs.setString(_themeKey, themeMode.name);
+    await _persist();
+    return previous;
   }
 }

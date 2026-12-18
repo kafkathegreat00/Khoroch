@@ -353,6 +353,94 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// Restore (v10.3.6): paste a backup, see what is inside,
+  /// confirm, then replace — with Undo on the toast. A wrong
+  /// paste is rejected before anything changes.
+  Future<void> _restoreBackup() async {
+    final controller = TextEditingController();
+    String? error;
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text('Restore backup'.tr),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Paste a Baksho backup. It replaces the entries on this phone. Your PIN stays as it is.'
+                    .tr,
+              ),
+              const SizedBox(height: DTSpacing.md),
+              TextField(
+                key: const ValueKey('restore-backup-field'),
+                controller: controller,
+                maxLines: 5,
+                decoration: InputDecoration(
+                  hintText: 'Paste backup here'.tr,
+                  errorText: error,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('Cancel'.tr),
+            ),
+            TextButton(
+              key: const ValueKey('restore-backup-check'),
+              onPressed: () {
+                try {
+                  store.previewBackup(controller.text);
+                  Navigator.of(context).pop(controller.text);
+                } on FormatException {
+                  setLocal(() =>
+                      error = 'This is not a Baksho backup.'.tr);
+                }
+              },
+              child: Text('Check backup'.tr),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (raw == null || !mounted) return;
+    final preview = store.previewBackup(raw);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Replace everything?'.tr),
+        content: Text(
+          'Backup has ${preview.expenses} entries and ${preview.debts} debts. '
+          'This phone has ${store.expenses.length} entries and ${store.debts.length} debts. '
+          'Restoring replaces them.'
+              .tr,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('Cancel'.tr),
+          ),
+          TextButton(
+            key: const ValueKey('restore-backup-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('Restore'.tr),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final previous = await store.restoreBackup(raw);
+    if (!mounted) return;
+    showBakshoToast(
+      context,
+      'Backup restored.'.tr,
+      onUndo: () => store.restoreBackup(previous),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = InkTone.of(context);
@@ -668,6 +756,25 @@ class _SettingsPageState extends State<SettingsPage> {
                           ClipboardData(text: store.exportCsv()));
                       _snack('CSV copied — paste it anywhere'.tr);
                     },
+                  ),
+                  const SizedBox(height: DTSpacing.md),
+                  _rowButton(
+                    context,
+                    Icons.backup_outlined,
+                    'Copy full backup'.tr,
+                    () async {
+                      await Clipboard.setData(
+                          ClipboardData(text: store.exportBackup()));
+                      _snack(
+                          'Backup copied — keep it somewhere safe'.tr);
+                    },
+                  ),
+                  const SizedBox(height: DTSpacing.md),
+                  _rowButton(
+                    context,
+                    Icons.restore_outlined,
+                    'Restore backup'.tr,
+                    _restoreBackup,
                   ),
                   const SizedBox(height: DTSpacing.md),
                   _rowButton(

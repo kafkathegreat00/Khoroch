@@ -62,6 +62,12 @@ class L10n {
 
   static final _patterns = <(RegExp, String Function(Match))>[
     (RegExp(r'^(\d+) entries$'), (m) => '${m[1]}টি এন্ট্রি'),
+    (
+      RegExp(
+          r'^Backup has (\d+) entries and (\d+) debts\. This phone has (\d+) entries and (\d+) debts\. Restoring replaces them\.$'),
+      (m) =>
+          'ব্যাকআপে ${m[1]}টি এন্ট্রি ও ${m[2]}টি দেনা-পাওনা আছে। এই ফোনে ${m[3]}টি এন্ট্রি ও ${m[4]}টি দেনা-পাওনা আছে। পুনরুদ্ধার করলে সেগুলো বদলে যাবে।'
+    ),
     (RegExp(r'^Cut (.+)$'), (m) => '${m[1]} কমান'),
     (RegExp(r'^Saves (.+)/month\.$'), (m) => 'মাসে ${m[1]} সাশ্রয় হবে।'),
     (RegExp(r'^Keep it within (.+)\.$'), (m) => '${m[1]}-এর মধ্যে রাখুন।'),
@@ -423,6 +429,18 @@ class L10n {
     'Copy CSV export': 'CSV রপ্তানি অনুলিপি করুন',
     'CSV copied — paste it anywhere':
         'CSV অনুলিপি করা হয়েছে — যেকোনো জায়গায় বসান',
+    'Copy full backup': 'সম্পূর্ণ ব্যাকআপ অনুলিপি করুন',
+    'Backup copied — keep it somewhere safe':
+        'ব্যাকআপ অনুলিপি করা হয়েছে — নিরাপদ জায়গায় রাখুন',
+    'Restore backup': 'ব্যাকআপ পুনরুদ্ধার করুন',
+    'Paste a Baksho backup. It replaces the entries on this phone. Your PIN stays as it is.':
+        'একটি Baksho ব্যাকআপ বসান। এটি এই ফোনের এন্ট্রিগুলো বদলে দেবে। আপনার পিন আগের মতোই থাকবে।',
+    'Paste backup here': 'এখানে ব্যাকআপ বসান',
+    'This is not a Baksho backup.': 'এটি Baksho ব্যাকআপ নয়।',
+    'Check backup': 'ব্যাকআপ যাচাই করুন',
+    'Replace everything?': 'সবকিছু বদলে ফেলবেন?',
+    'Restore': 'পুনরুদ্ধার করুন',
+    'Backup restored.': 'ব্যাকআপ পুনরুদ্ধার করা হয়েছে।',
     'Replay the intro': 'ভূমিকা আবার দেখুন',
     'Intro will show on next open': 'পরেরবার খুললে ভূমিকা দেখা যাবে',
     'Created by': 'তৈরি করেছেন',

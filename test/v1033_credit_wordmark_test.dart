@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   test('version + wordmark font token', () {
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 10.3.5+32'));
+        contains('version: 10.3.6+33'));
     final tokens = File('lib/theme/design_tokens.dart').readAsStringSync();
     expect(tokens.contains('GoogleFonts.baloo2'), isTrue);
     expect(tokens.contains('static TextStyle wordmark'), isTrue);
