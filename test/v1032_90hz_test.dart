@@ -32,9 +32,9 @@ void main() {
     expect(kt.contains(': FlutterActivity()'), isTrue);
   });
 
-  test('version 10.3.4+31 in pubspec, credit has no version', () {
+  test('version 10.3.5+32 in pubspec, credit has no version', () {
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 10.3.4+31'));
+        contains('version: 10.3.5+32'));
     final s = File('lib/pages/settings_page.dart').readAsStringSync();
     expect(s.contains("Text('v10.3.2'"), isFalse);
   });
